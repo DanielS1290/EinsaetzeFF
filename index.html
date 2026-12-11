@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b1c20">
+<title>Einsätze FF</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/rubik@5/index.css">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root{color-scheme:dark;--bg:#1b1c20;--card:#26282e;--line:#2f3138;--mut:#9a9ca4;--blue:#2563eb}
+  *{box-sizing:border-box}
+  body{font-family:'Rubik Variable',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;margin:0 auto;background:var(--bg);color:#fff;max-width:520px;padding-bottom:84px}
+  h1{font-size:21px;font-weight:800;margin:6px 0 10px}
+  h2{margin:26px 0 10px;font-size:21px;font-weight:800}
+  h3{margin:0 0 12px;font-size:17px;font-weight:700}
+  label{display:block;margin:10px 0 4px;font-size:13px;color:var(--mut)}
+  input,select,button{width:100%;padding:14px;font-size:16px;border-radius:16px;border:0;background:var(--card);color:#fff;font-family:inherit}
+  input[type=checkbox]{width:auto}
+  button{margin-top:12px;font-weight:700;background:var(--card);cursor:pointer}
+  button.primary{background:var(--blue);padding:20px;font-size:19px;border-radius:24px}
+  button.small{width:auto;margin:0;padding:6px 12px;font-size:14px;border-radius:10px;background:#34363d}
+  button.red{background:#7f1d1d}
+  #status{position:fixed;left:20px;right:20px;max-width:480px;margin:0 auto;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:60;padding:12px 14px;border-radius:16px;background:#33363d;box-shadow:0 6px 24px rgba(0,0,0,.55);white-space:pre-wrap;font-size:15px}
+  #status:empty{display:none}
+  .ok{color:#6ee787}.err{color:#ff7b7b}.mut{color:var(--mut);font-size:13px}
+  section{display:none;padding:14px 20px}
+  section.on{display:block}
+  @keyframes fromR{from{opacity:.25;transform:translateX(34px)}to{opacity:1;transform:none}}
+  @keyframes fromL{from{opacity:.25;transform:translateX(-34px)}to{opacity:1;transform:none}}
+  section.fr{animation:fromR .2s ease-out}
+  section.fl{animation:fromL .2s ease-out}
+  nav{padding-bottom:env(safe-area-inset-bottom,0);position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--bg);border-top:1px solid var(--line);max-width:520px;margin:0 auto;z-index:30}
+  nav button{flex:1;margin:0;border-top:3px solid transparent;border-radius:0;background:transparent;color:var(--mut);padding:15px 0;font-size:12.5px;font-weight:600}
+  nav button.on{color:#fff;border-top-color:var(--blue)}
+  nav button.ico{flex:0 0 64px}
+  .card{background:var(--card);border-radius:24px;padding:18px;margin:14px 0}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+  .kpi{background:var(--card);border-radius:22px;padding:16px 6px;text-align:center}
+  .kpi b{display:block;font-size:26px;font-weight:800}
+  .kpi span{font-size:13px;color:var(--mut)}
+  .dn{display:flex;flex-direction:column;align-items:center;gap:14px}
+  .dn svg{max-width:100%;height:auto}
+  .legend{width:100%}
+  .lg{display:flex;align-items:center;gap:8px;font-size:14px;padding:3px 0}
+  .lg i{width:12px;height:12px;border-radius:4px;flex:none}
+  .lg span{flex:1}.lg b{min-width:28px;text-align:right}.lg em{min-width:38px;text-align:right;color:var(--mut);font-style:normal}
+  .l2{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
+  .hb{display:grid;grid-template-columns:150px 1fr 30px;align-items:center;gap:8px;font-size:13.5px;margin:7px 0}
+  .hb span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hb div{background:#33353c;border-radius:6px;height:16px}
+  .hb u{display:block;height:16px;border-radius:6px}
+  .hb b{text-align:right}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+  th{color:var(--mut);font-weight:600}
+  td:first-child,th:first-child{text-align:left}
+  tr.grp td{color:var(--mut);font-size:12px;padding-top:14px;border-bottom:0;font-weight:700}
+  .sel{display:flex;justify-content:space-between;align-items:center;text-align:left;margin:0;font-weight:700;font-size:15px}
+  .sel:after{content:'';width:8px;height:8px;border-right:2px solid #9a9ca4;border-bottom:2px solid #9a9ca4;transform:rotate(45deg);margin:-4px 4px 0 0}
+  .sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:flex;align-items:center;justify-content:center;padding:14px}
+  .sheet[hidden]{display:none}
+  .sheet-in{background:var(--card);border-radius:26px;width:100%;max-width:500px;padding:16px;max-height:88vh;overflow-y:auto}
+  .sheet-t{font-weight:800;font-size:19px;margin:4px 4px 10px}
+  .opts{display:grid;grid-template-columns:repeat(var(--c,1),1fr);gap:8px}
+  .opts button{margin:0;background:#33353c;font-weight:600;padding:13px 14px;font-size:15px;text-align:center}
+  .opts button.on{background:var(--blue)}
+  .ein{padding:12px 0;border-bottom:1px solid var(--line)}
+  .e1{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:700}
+  .e1 .dt{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .e1 .dt .wd{color:var(--mut);display:inline-block;width:26px}
+  .e1 .sw{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .badge{font-size:11.5px;font-weight:700;padding:3px 7px;border-radius:8px;white-space:nowrap}
+  .e2{font-size:13px;color:var(--mut);margin:3px 0 0 90px;line-height:1.55}
+  .e2 b{color:#fff;font-weight:600}
+  .e2 .fz{display:inline-block;width:42px;color:#fff;font-weight:700}
+  .yh{color:var(--mut);font-weight:800;font-size:15px;margin:18px 0 2px}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .g5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .g5 input,.g2 input,.g2 select{padding:11px 8px;font-size:15px;border-radius:12px;background:#33353c;text-align:center}
+  .g5 label,.g2 label{margin:6px 0 3px;font-size:11.5px;text-align:center}
+  .fzh{margin:18px 0 0;font-weight:800;font-size:16px}
+  .drop{border:2px dashed #3a3d45;border-radius:24px;padding:26px 16px;text-align:center;color:var(--mut);margin:14px 0}
+  .drop.over{border-color:var(--blue);color:#fff}
+  .res{padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+  .seg{display:flex;gap:8px;margin:0 0 12px}
+  .seg button{margin:0;padding:9px 14px;font-size:13px;font-weight:600;width:auto;background:#33353c;border-radius:12px}
+  .seg button.on{background:var(--blue)}
+  code{background:#33353c;padding:1px 5px;border-radius:5px}
+  .warn{color:#ffc857}
+</style>
+</head>
+<body>
+
+<div id="status"></div>
+
+<section id="t-dash">
+  <h1>Dashboard</h1>
+  <button type="button" class="sel" id="jbtn"><span id="jlab"></span></button>
+  <div class="kpis" id="kpis"></div>
+  <div class="card"><h3>Einsatzarten</h3><div id="c-art"></div></div>
+  <div class="card"><h3>Einsätze pro Jahr</h3><div id="c-jahr"></div></div>
+  <div class="card"><h3>Zeiten und Personal</h3><div id="c-zeit"></div></div>
+  <div class="card"><h3>Uhrzeit der Alarmierung</h3><div id="c-std"></div></div>
+  <div class="card"><h3>Monate</h3><div id="c-mon"></div></div>
+  <div class="card"><h3>Häufigste Meldebilder</h3><div id="c-top"></div></div>
+</section>
+
+<section id="t-list" class="on">
+  <h1>Einsätze</h1>
+  <div id="elist"></div>
+</section>
+
+<section id="t-imp">
+  <h1>Import</h1>
+  <div class="mut">Einsatzbericht aus dem BKS-Portal als Excel (.xlsx) oder PDF. Übernommen werden die Daten von 08/44 (MLF) und 08/19 (MTF).</div>
+  <div class="drop" id="drop">Dateien hierher ziehen<br>oder</div>
+  <input type="file" id="file" accept=".xlsx,.xls,.pdf" multiple hidden>
+  <button class="primary" id="pickfile" style="margin-top:0">Bericht auswählen</button>
+  <h2>Ergebnis</h2>
+  <div id="ires"><div class="mut">Noch nichts importiert.</div></div>
+</section>
+
+<section id="t-set">
+  <h2 style="margin-top:6px">Sync</h2>
+  <label>Daten-Repo (Besitzer/Name)</label>
+  <input id="repo" placeholder="DanielS1290/EinsaetzeFF_data">
+  <label>GitHub-Token</label>
+  <input id="token" type="password" placeholder="github_pat_...">
+  <label><input id="auto" type="checkbox"> Beim Öffnen und nach dem Import automatisch synchronisieren</label>
+  <button id="save">Speichern</button>
+  <button id="sync" class="primary">Jetzt synchronisieren</button>
+  <div class="mut" style="margin-top:12px;line-height:1.6" id="stand"></div>
+  <div class="mut" style="margin-top:12px">Die Einsätze liegen in <code>data/einsaetze.json</code>, die Original-Berichte in <code>berichte/</code>.</div>
+
+  <h2>Anzeige</h2>
+  <label><input id="fsauto" type="checkbox"> Vollbild beim ersten Antippen</label>
+  <button type="button" id="fsbtn">Vollbild ein/aus</button>
+
+  <h2>Lokale Daten</h2>
+  <button id="reset" class="red">Lokale Daten löschen und neu aus dem Repo laden</button>
+  <div class="mut" style="margin-top:16px" id="ver"></div>
+</section>
+
+<div id="sheet" class="sheet" hidden><div class="sheet-in" id="sheetin"></div></div>
+
+<nav>
+  <button data-tab="t-dash">Dashboard</button>
+  <button data-tab="t-list" class="on">Einsätze</button>
+  <button data-tab="t-imp">Import</button>
+  <button data-tab="t-set" class="ico" aria-label="Einstellungen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+</nav>
+
+<script>
+const VERSION = '2026-12-10.1';
+// Historie aus EinsätzeFF.xlsx (Blatt „Dateneingabe“): m = 08/44 (MLF), t = 08/19 (MTF)
+const HIST = [{"d":"2025-01-03","sw":"B2.07","mb":"BMA","art":"BMA","rs":3,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":5,"al":"10:52:37","s3":"10:55:23","s4":"11:00:01","ein":"Ja","s1":"11:17:41","s2":"11:28:17"},"t":{"zf":0,"gf":1,"ma":1,"ges":2,"agt":0,"al":"10:52:37","s3":"10:57:55","s4":"11:01:44","ein":"Ja","s1":"11:17:57","s2":"11:26:27"}},{"d":"2025-01-11","sw":"B2.07","mb":"BMA","art":"BMA","rs":3,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":4,"al":"07:46:22","s3":"07:49:41","s4":"07:53:59","ein":"Ja","s1":"08:00:03","s2":"08:12:09"},"t":{"zf":0,"gf":0,"ma":0,"ges":0,"agt":0,"al":"07:46:22","s3":"07:51:19","s4":"07:54:57","ein":"Ja","s1":"08:00:19","s2":"08:06:31"}},{"d":"2025-01-12","sw":"B2.07","mb":"BMA","art":"BMA","rs":4,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":5,"al":"14:21:55","s3":"14:24:45","s4":"14:28:51","ein":"Ja","s1":"14:33:35","s2":"14:52:01"},"t":{"zf":0,"gf":1,"ma":7,"ges":8,"agt":3,"al":"14:21:55","s3":"14:25:41","s4":"14:29:43","ein":"Ja","s1":"14:33:57","s2":"14:40:27"}},{"d":"2025-01-22","sw":"B2.04","mb":"Kaminbrand","art":"Brand","rs":4,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":6,"al":"19:12:41","s3":"19:15:41","s4":"19:20:02","ein":"Ja","s1":"21:05:57","s2":"21:22:29"},"t":{"zf":0,"gf":1,"ma":8,"ges":9,"agt":5,"al":"19:12:41","s3":"19:16:59","s4":"19:21:21","ein":"Ja","s1":"20:59:59","s2":"21:11:00"}},{"d":"2025-01-26","sw":"B2.07","mb":"BMA","art":"BMA","rs":1,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":3,"al":"12:27:10","s3":"12:31:55","s4":"12:35:51","ein":"Ja","s1":"12:45:16","s2":"12:59:35"},"t":{"zf":0,"gf":0,"ma":0,"ges":0,"agt":0,"al":"12:27:10","s3":null,"s4":null,"ein":"Ja","s1":null,"s2":"12:59:35"}},{"d":"2025-02-15","sw":"H2.01","mb":"Türöffnen dringend","art":"überörtlich TH","rs":4,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":4,"al":"13:30:32","s3":"13:32:49","s4":"13:37:42","ein":"Ja","s1":"14:15:46","s2":"14:22:22"},"t":{"zf":0,"gf":1,"ma":8,"ges":9,"agt":0,"al":"13:30:32","s3":"13:34:36","s4":"13:37:43","ein":"Ja","s1":"14:06:03","s2":"14:12:18"}},{"d":"2025-02-19","sw":"B2.07","mb":"BMA","art":"BMA","rs":3,"m":{"zf":0,"gf":1,"ma":3,"ges":4,"agt":3,"al":"08:41:26","s3":"08:46:29","s4":"08:51:01","ein":"Ja","s1":"09:01:04","s2":"09:11:13"},"t":{"zf":0,"gf":0,"ma":0,"ges":0,"agt":0,"al":"08:41:26","s3":null,"s4":null,"ein":"Ja","s1":null,"s2":"09:11:13"}},{"d":"2025-03-04","sw":"B3.01","mb":"Gebäudebrand mit MR","art":"überörtlich Brand","rs":3,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":6,"al":"20:18:36","s3":"20:21:29","s4":"20:24:25","ein":"Ja","s1":"21:14:05","s2":"21:30:47"},"t":{"zf":0,"gf":1,"ma":8,"ges":9,"agt":4,"al":"20:18:36","s3":"20:22:44","s4":"20:25:34","ein":"Ja","s1":"21:06:53","s2":"21:11:10"}},{"d":"2025-03-24","sw":"H2.04","mb":"Person in Zwangslage","art":"TH","rs":4,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":5,"al":"18:08:45","s3":"18:11:08","s4":"18:11:37","ein":"Ja","s1":null,"s2":"18:49:26"},"t":{"zf":0,"gf":1,"ma":8,"ges":9,"agt":4,"al":"18:08:45","s3":"18:12:07","s4":"18:12:37","ein":"Ja","s1":null,"s2":"18:36:01"}},{"d":"2025-04-12","sw":"G1.01","mb":"Ölspur","art":"TH","rs":2,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":0,"al":"10:46:00","s3":"10:50:45","s4":"10:52:49","ein":"Ja","s1":"12:15:43","s2":"12:21:59"},"t":{"zf":0,"gf":0,"ma":3,"ges":3,"agt":0,"al":"10:46:00","s3":"10:53:02","s4":"10:57:13","ein":"Ja","s1":"12:20:56","s2":"12:21:03"}},{"d":"2025-05-02","sw":"B1.01","mb":"Müllbrand","art":"Brand","rs":3,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":5,"al":"16:03:05","s3":"16:06:09","s4":"16:07:14","ein":"Ja","s1":"16:45:37","s2":"16:48:24"},"t":{"zf":0,"gf":1,"ma":4,"ges":5,"agt":1,"al":"16:03:05","s3":"16:07:09","s4":"16:09:33","ein":"Ja","s1":"16:43:43","s2":"16:45:59"}},{"d":"2025-05-14","sw":"B2.07","mb":"BMA","art":"BMA","rs":3,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":4,"al":"11:37:08","s3":"11:40:21","s4":"11:44:26","ein":"Ja","s1":"12:07:07","s2":"12:26:17"},"t":{"zf":0,"gf":0,"ma":0,"ges":0,"agt":0,"al":"11:37:07","s3":null,"s4":null,"ein":"Ja","s1":null,"s2":"12:13:55"}},{"d":"2025-06-29","sw":"B2.01","mb":"Rauchentwicklung aus Geb","art":"überörtlich Brand","rs":4,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":6,"al":"16:27:57","s3":"16:31:00","s4":"16:34:58","ein":"Ja","s1":"17:22:25","s2":"17:36:44"},"t":{"zf":0,"gf":1,"ma":8,"ges":9,"agt":2,"al":"16:27:56","s3":"16:33:04","s4":"16:36:41","ein":"Ja","s1":"17:22:33","s2":"17:30:00"}},{"d":"2025-07-01","sw":"B2.02","mb":"Flächenbrand groß","art":"überörtlich Brand","rs":3,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":6,"al":"16:37:45","s3":"16:40:54","s4":"16:47:07","ein":"Ja","s1":"17:13:14","s2":"17:38:23"},"t":{"zf":0,"gf":1,"ma":6,"ges":7,"agt":1,"al":"16:37:45","s3":"16:43:45","s4":"16:48:24","ein":"Ja","s1":"17:14:03","s2":"17:20:34"}},{"d":"2025-07-03","sw":"B1.04","mb":"Brandnachschau","art":"Brand","rs":3,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":5,"al":"17:19:19","s3":"17:21:57","s4":"17:23:42","ein":"Ja","s1":"18:04:56","s2":"18:10:11"},"t":{"zf":0,"gf":1,"ma":4,"ges":5,"agt":0,"al":"17:19:19","s3":null,"s4":null,"ein":"Ja","s1":null,"s2":"18:09:27"}},{"d":"2025-08-25","sw":"B2.01","mb":"Rauchentwicklung aus Geb","art":"überörtlich Brand","rs":1,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":6,"al":"13:52:46","s3":"13:55:38","s4":"13:57:22","ein":"Ja","s1":"15:18:21","s2":"16:00:31"},"t":{"zf":0,"gf":1,"ma":2,"ges":3,"agt":1,"al":"13:52:45","s3":"13:57:21","s4":null,"ein":"Ja","s1":"15:14:20","s2":"16:42:27"}},{"d":"2025-10-26","sw":"H1.02","mb":"Absicherung Gefahrenstelle","art":"TH","rs":1,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":0,"al":"14:52:40","s3":"14:55:30","s4":"14:56:46","ein":"Ja","s1":"15:15:04","s2":"15:16:48"},"t":{"zf":0,"gf":0,"ma":0,"ges":0,"agt":0,"al":"14:52:40","s3":null,"s4":null,"ein":"Ja","s1":null,"s2":"15:15:16"}},{"d":"2025-10-29","sw":"B2.07","mb":"BMA","art":"BMA","rs":1,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":6,"al":"10:02:56","s3":"10:06:23","s4":"10:10:15","ein":"Ja","s1":"10:21:08","s2":"10:36:34"},"t":{"zf":0,"gf":0,"ma":0,"ges":0,"agt":0,"al":"10:02:55","s3":null,"s4":null,"ein":"Ja","s1":null,"s2":"10:18:29"}},{"d":"2025-11-17","sw":"G2.03","mb":"Geruch chemisch unklar","art":"überörtlich Brand","rs":2,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":6,"al":"12:23:23","s3":null,"s4":null,"ein":"Ja","s1":null,"s2":"14:39:46"},"t":{"zf":0,"gf":1,"ma":2,"ges":3,"agt":2,"al":"12:23:22","s3":"12:28:03","s4":"12:32:35","ein":"Ja","s1":null,"s2":"14:39:50"}},{"d":"2025-11-17","sw":"B2.08","mb":"Kellerbrand","art":"überörtlich Brand","rs":2,"m":{"zf":0,"gf":1,"ma":4,"ges":5,"agt":5,"al":null,"s3":"14:40:14","s4":"14:45:57","ein":"Ja","s1":"16:10:37","s2":"16:49:39"},"t":{"zf":0,"gf":0,"ma":0,"ges":0,"agt":0,"al":null,"s3":"14:40:12","s4":null,"ein":"Ja","s1":"15:46:02","s2":"15:46:13"}},{"d":"2025-11-22","sw":"B2.06","mb":"Heimrauchmelder","art":"Brand","rs":2,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":6,"al":"07:23:44","s3":"07:26:59","s4":"07:27:49","ein":"Ja","s1":"08:30:43","s2":"08:50:48"},"t":{"zf":0,"gf":0,"ma":0,"ges":0,"agt":0,"al":"07:23:43","s3":null,"s4":null,"ein":"Ja","s1":null,"s2":"08:12:18"}},{"d":"2025-11-29","sw":"G1.01","mb":"Ölspur","art":"Brand","rs":3,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":4,"al":"15:06:23","s3":"15:10:31","s4":"15:10:39","ein":"Ja","s1":"16:08:45","s2":"16:11:15"},"t":{"zf":0,"gf":0,"ma":0,"ges":0,"agt":0,"al":"15:06:23","s3":null,"s4":null,"ein":"Ja","s1":null,"s2":"16:15:33"}},{"d":"2025-11-30","sw":"H1.01","mb":"Türöffnung ohne Dringlichkeit","art":"überörtlich TH","rs":4,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":0,"al":"19:16:20","s3":"19:19:21","s4":"19:23:52","ein":"Ja","s1":"19:44:55","s2":"19:54:52"},"t":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":0,"al":"19:16:20","s3":"19:21:47","s4":"19:25:52","ein":"Ja","s1":"19:46:03","s2":"19:53:16"}},{"d":"2025-12-10","sw":"G3.03","mb":"Gasausströmung","art":"Kreisbereitschaft","rs":null,"m":{"zf":0,"gf":0,"ma":0,"ges":0,"agt":0,"al":null,"s3":null,"s4":null,"ein":"Ja","s1":null,"s2":null},"t":{"zf":0,"gf":0,"ma":0,"ges":0,"agt":0,"al":"19:29:45","s3":"19:50:31","s4":null,"ein":"Ja","s1":"21:57:33","s2":"22:00:28"}},{"d":"2025-12-16","sw":"B2.08","mb":"Kellerbrand","art":"überörtlich Brand","rs":2,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":4,"al":"11:13:50","s3":"11:16:44","s4":"11:21:39","ein":"Ja","s1":"12:31:39","s2":"12:54:41"},"t":{"zf":0,"gf":0,"ma":0,"ges":0,"agt":0,"al":"11:13:49","s3":null,"s4":null,"ein":"Ja","s1":null,"s2":"12:32:19"}},{"d":"2025-12-20","sw":"B2.05","mb":"Nebengebäudebrand","art":"überörtlich Brand","rs":2,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":5,"al":"15:09:23","s3":"15:12:34","s4":"15:16:49","ein":"Ja","s1":"16:00:43","s2":"16:20:19"},"t":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":1,"al":"15:09:23","s3":"15:14:44","s4":"15:17:56","ein":"Ja","s1":"16:00:17","s2":"16:20:12"}},{"d":"2026-01-09","sw":"H2.03","mb":"VU mit eingeklmmter Person","art":"TH","rs":3,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":0,"al":"13:55:42","s3":"13:58:18","s4":"14:02:16","ein":"Ja","s1":"14:15:00","s2":"14:12:50"},"t":{"zf":0,"gf":1,"ma":8,"ges":9,"agt":0,"al":"13:55:42","s3":"14:01:15","s4":"14:04:16","ein":"Ja","s1":"14:15:00","s2":"14:20:26"}},{"d":"2026-03-10","sw":"B2.05","mb":"Nebengebäudebrand","art":"Brand","rs":2,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":6,"al":"20:29:07","s3":"21:38:27","s4":"21:38:30","ein":"Ja","s1":"21:53:02","s2":"22:50:18"},"t":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":6,"al":"20:29:07","s3":"20:35:06","s4":"20:51:55","ein":"Ja","s1":"21:48:05","s2":"21:49:03"}},{"d":"2026-03-29","sw":"B2.07","mb":"BMA","art":"BMA","rs":2,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":6,"al":"11:46:24","s3":"11:49:09","s4":"11:52:47","ein":"Ja","s1":"12:02:24","s2":"12:15:27"},"t":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":2,"al":"11:46:24","s3":"11:50:40","s4":"11:53:50","ein":"Ja","s1":"12:02:21","s2":"12:08:48"}},{"d":"2026-05-18","sw":"B2.07","mb":"BMA","art":"BMA","rs":2,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":5,"al":"11:41:37","s3":"11:44:55","s4":"11:48:51","ein":"Ja","s1":"12:07:09","s2":"12:13:29"},"t":{"zf":0,"gf":0,"ma":0,"ges":0,"agt":0,"al":null,"s3":null,"s4":null,"ein":"Ja","s1":null,"s2":"12:13:29"}},{"d":"2026-06-19","sw":"U1.03","mb":"Unwetter - Wasser in Gebäude klein","art":"TH","rs":3,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":6,"al":"18:53:00","s3":"18:57:07","s4":"19:00:04","ein":"Ja","s1":"19:07:18","s2":"19:16:30"},"t":{"zf":0,"gf":0,"ma":0,"ges":0,"agt":0,"al":null,"s3":null,"s4":null,"ein":"Ja","s1":null,"s2":null}},{"d":"2026-06-19","sw":"U2.07","mb":"Unwetter - Baum auf Fahrbahn","art":"TH","rs":3,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":6,"al":"21:01:25","s3":null,"s4":null,"ein":"Ja","s1":null,"s2":"21:14:06"},"t":{"zf":0,"gf":0,"ma":0,"ges":0,"agt":0,"al":null,"s3":null,"s4":null,"ein":"Ja","s1":null,"s2":null}},{"d":"2026-06-19","sw":"W1","mb":"W1 - Grundstufe","art":"TH","rs":3,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":6,"al":"19:58:28","s3":null,"s4":"20:08:26","ein":"Ja","s1":"20:17:22","s2":"20:20:12"},"t":{"zf":0,"gf":0,"ma":0,"ges":0,"agt":0,"al":null,"s3":null,"s4":null,"ein":"Ja","s1":null,"s2":null}},{"d":"2026-06-28","sw":"B1.02 ","mb":"Flächenbrand klein ","art":"überörtlich Brand","rs":2,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":6,"al":"12:24:06","s3":"12:26:51","s4":"12:32:05","ein":"Ja","s1":"12:55:44","s2":"13:06:47"},"t":{"zf":0,"gf":1,"ma":7,"ges":8,"agt":2,"al":"12:24:06","s3":"12:28:05","s4":"12:39:05","ein":null,"s1":"12:52:19","s2":"13:07:31"}},{"d":"2026-08-06","sw":"B2.07","mb":"BMA","art":"BMA","rs":2,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":6,"al":"22:30:58","s3":"22:33:45","s4":"22:37:41","ein":"Ja","s1":"22:56:59","s2":"23:10:38"},"t":{"zf":0,"gf":1,"ma":8,"ges":9,"agt":3,"al":"22:30:57","s3":"22:35:13","s4":"22:39:29","ein":"Ja","s1":"22:56:05","s2":"23:01:58"}},{"d":"2026-08-30","sw":"B1.02 ","mb":"Flächenbrand klein ","art":"überörtlich Brand","rs":1,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":5,"al":"16:01:16","s3":"16:04:03","s4":"16:07:37","ein":"Ja","s1":"16:53:52","s2":"17:12:03"},"t":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":2,"al":"16:01:16","s3":"16:05:23","s4":"16:08:38","ein":"Ja","s1":"16:48:15","s2":"16:52:41"}},{"d":"2026-09-10","sw":"B1.01","mb":"Mülltonnenbrand","art":"überörtlich Brand","rs":1,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":4,"al":"09:59:23","s3":"10:03:27","s4":"10:06:36","ein":"Ja","s1":"10:20:32","s2":"10:36:40"},"t":{"zf":0,"gf":1,"ma":1,"ges":2,"agt":1,"al":"09:59:23","s3":"10:07:30","s4":"10:19:58","ein":"Ja","s1":"10:20:06","s2":"10:23:12"}},{"d":"2026-10-16","sw":"H1.08","mb":"Unterstützung Rettungsdienst","art":"TH","rs":1,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":5,"al":"05:30:17","s3":"05:34:21","s4":"05:35:51","ein":"Ja","s1":"06:10:13","s2":"06:11:17"},"t":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":2,"al":"05:30:17","s3":"05:37:45","s4":"05:55:48","ein":null,"s1":"06:10:25","s2":"06:10:35"}},{"d":"2026-10-20","sw":"B2.07","mb":"BMA","art":"BMA","rs":2,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":6,"al":"15:32:14","s3":"15:35:36","s4":"15:39:14","ein":"Ja","s1":null,"s2":"15:52:08"},"t":{"zf":0,"gf":1,"ma":4,"ges":5,"agt":0,"al":"15:32:13","s3":"15:37:10","s4":"15:41:22","ein":"Ja","s1":"15:51:06","s2":"15:58:46"}},{"d":"2026-10-27","sw":"H2.08","mb":"Unterstützung Rettungsdienst HRF","art":"TH","rs":2,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":0,"al":"15:19:15","s3":"15:22:20","s4":"15:26:08","ein":"Ja","s1":"15:56:58","s2":"16:05:16"},"t":{"zf":0,"gf":1,"ma":2,"ges":3,"agt":0,"al":"15:19:15","s3":"15:23:48","s4":"15:27:28","ein":"Ja","s1":"15:53:24","s2":"16:00:32"}},{"d":"2026-11-22","sw":"B2.07","mb":"BMA","art":"BMA","rs":3,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":6,"al":"17:41:50","s3":"17:44:39","s4":"17:48:31","ein":"Ja","s1":"17:57:54","s2":"18:13:53"},"t":{"zf":0,"gf":1,"ma":7,"ges":8,"agt":3,"al":"17:41:49","s3":"17:45:59","s4":"17:49:54","ein":"Ja","s1":"18:01:51","s2":"18:07:10"}},{"d":"2026-11-30","sw":"B3.01","mb":"Gebäudebrand mit Menschenrettung","art":"überörtlich Brand","rs":2,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":6,"al":"13:10:43","s3":"13:14:36","s4":null,"ein":"Ja","s1":null,"s2":"13:20:19"},"t":{"zf":0,"gf":0,"ma":0,"ges":0,"agt":0,"al":null,"s3":null,"s4":null,"ein":"Ja","s1":null,"s2":null}},{"d":"2026-12-09","sw":"B2.07","mb":"BMA","art":"BMA","rs":2,"m":{"zf":0,"gf":1,"ma":5,"ges":6,"agt":5,"al":"19:26:39","s3":"19:29:13","s4":"19:33:27","ein":"Ja","s1":"19:51:03","s2":"20:08:36"},"t":{"zf":0,"gf":1,"ma":6,"ges":7,"agt":2,"al":"19:26:38","s3":"19:30:07","s4":"19:34:43","ein":"Ja","s1":"19:56:05","s2":"19:58:15"}}];
+// Jahre vor 2025 aus dem Blatt „Übersicht“ (nur Anzahl je Art)
+const HISTJ = {"2014":{"Brand":1,"TH":1,"Einsatzbereitschaft":1,"überörtlich Brand":4},"2016":{"Brand":1,"TH":3,"Einsatzbereitschaft":1,"überörtlich Brand":2,"überörtlich TH":4},"2017":{"Brand":3,"TH":3,"BMA":1,"überörtlich TH":3},"2018":{"Brand":1,"TH":1,"überörtlich Brand":5,"BMA":5,"überörtlich TH":5},"2019":{"Brand":2,"TH":3,"überörtlich Brand":17,"BMA":5,"überörtlich TH":4},"2020":{"Brand":1,"TH":5,"überörtlich Brand":3,"BMA":9,"überörtlich TH":1},"2021":{"Brand":1,"TH":3,"Einsatzbereitschaft":2,"überörtlich Brand":5,"BMA":6,"überörtlich TH":2,"Kreisbereitschaft":2},"2022":{"Brand":1,"TH":2,"überörtlich Brand":3,"BMA":9,"überörtlich TH":1},"2024":{"Brand":2,"TH":2,"Einsatzbereitschaft":3,"überörtlich Brand":7,"BMA":5,"überörtlich TH":1,"Kreisbereitschaft":1},"2015":{"TH":1,"überörtlich Brand":1,"überörtlich TH":1},"2023":{"TH":2,"überörtlich Brand":3,"BMA":7,"überörtlich TH":2}};
+
+/* ===== PARSER (BKS-Portal) – PARSE_START ===== */
+const FZ = {m:'08/44', t:'08/19'};
+const FZNAME = {m:'MLF', t:'MTF'};
+const tm = s => { const m = String(s || '').match(/(\d{1,2}):(\d\d)(?::(\d\d))?/); return m ? `${m[1].padStart(2,'0')}:${m[2]}:${m[3] || '00'}` : null; };
+const isoD = s => { const m = String(s || '').match(/(\d{1,2})\.(\d{1,2})\.(\d{2,4})/); if (!m) return null; const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`; };
+const num = v => { const n = parseInt(String(v ?? '').trim(), 10); return isNaN(n) ? 0 : n; };
+const leerFz = () => ({zf:0, gf:0, ma:0, ges:0, agt:0, al:null, s3:null, s4:null, ein:'', s1:null, s2:null});
+
+function autoArt(e){
+  const inner = /burgschwalbach/i.test(`${e.ort || ''} ${e.ot || ''}`);
+  const brand = /^B/i.test(e.sw || '');
+  if (inner) return brand ? 'Brand' : 'TH';
+  if (/BMA/i.test(e.mb || '') || /^B2\.07/.test(e.sw || '')) return 'BMA';
+  return brand ? 'überörtlich Brand' : 'überörtlich TH';
+}
+
+// RS = Position beim Eintreffen (S4) unter den Einsatzfahrzeugen; Führungsfahrzeuge (Typ 00–19, z. B. ELW 11, MTF 19, WL, 200) zählen nicht
+const zaehltRS = n => { const m = String(n || '').match(/\d\d\/(\d\d)-\d\d/); return m && +m[1] >= 20; };
+function rangS4(alle, key){
+  const s = alle.filter(f => f.s4 && zaehltRS(f.name)).map(f => f.s4).sort();
+  const eig = alle.find(f => f.key === key);
+  return eig && eig.s4 ? s.indexOf(eig.s4) + 1 : null;
+}
+
+// Stärke aus den Einsatzmeldungen, falls in der Tabelle 0 steht (z. B. „8/19 Besatzung 1/6 2 AGT“ oder „08/44-01 Stärke: 0/1/5 // 6 (5 AGT)“)
+function staerkeAusMeldung(text, nr){
+  const n = nr.replace(/^0/, '0?');
+  const re = new RegExp(`(?:^|\\D)${n}(?:-\\d\\d)?\\s+(?:Stärke:?|Besatzung)\\s*(\\d+)\\s*\\/\\s*(\\d+)(?:\\s*\\/\\s*(\\d+))?(?:\\s*\\/\\/\\s*(\\d+))?\\s*\\(?\\s*(\\d+)\\s*AGT`, 'gi');
+  let m, last = null;
+  while ((m = re.exec(text))) last = m;
+  if (!last) return null;
+  const a = +last[1], b = +last[2], c = last[3] != null ? +last[3] : null;
+  const r = c != null ? {zf:a, gf:b, ma:c} : {zf:0, gf:a, ma:b};
+  r.ges = last[4] != null ? +last[4] : r.zf + r.gf + r.ma;
+  r.agt = +last[5];
+  return r;
+}
+
+function fertig(e, alle, meldungen){
+  for (const k of ['m','t']) {
+    const f = alle.find(x => x.key === k);
+    e[k] = f ? (({key, name, ...r}) => r)(f) : leerFz();
+    if (f && !e[k].ges && e[k].s3 && meldungen) {
+      const s = staerkeAusMeldung(meldungen, FZ[k]);
+      if (s) { Object.assign(e[k], s); e[k].ausMeldung = true; }
+    }
+  }
+  e.rs = rangS4(alle, 'm');
+  e.art = autoArt(e);
+  e.id = e.nr ? 'L' + e.nr : 'D' + e.d + '-' + (e.alarm || '').replace(/:/g,'');
+  return e;
+}
+const fzKey = name => /08\/44/.test(name) ? 'm' : /08\/19/.test(name) ? 't' : 'x';
+
+// Excel-Export aus dem BKS-Portal (Blätter „Einsatzbericht“ und „Ausger. Fahrzeuge und Personen“)
+function parseBKSWorkbook(wb){
+  const rows = n => { const ws = wb.Sheets[n]; return ws ? XLSX.utils.sheet_to_json(ws, {raw:false, defval:''}) : []; };
+  const eb = rows('Einsatzbericht');
+  const fzSheet = wb.SheetNames.find(n => /Fahrzeuge/i.test(n));
+  if (!eb.length || !fzSheet) throw new Error('Kein BKS-Einsatzbericht (Blätter fehlen).');
+  const r = eb[0];
+  const al = r['Zeitpunkt der Alarmierung der ersten Einheit'];
+  const e = {
+    nr: String(r['Einsatznummer Leitstelle'] || '').trim(), d: isoD(al), alarm: tm(al),
+    sw: String(r['Einsatzstichwort'] || '').trim(), mb: String(r['Meldebild'] || '').trim(),
+    ort: r['Einsatzstelle - Ort'], ot: r['Einsatzstelle - Ortsteil'], str: r['Einsatzstelle - Straße'], obj: r['Einsatzstelle - Objekt'],
+    kr: num(r['Ausgerückte Kräfte insgesamt']), src:'xlsx'
+  };
+  const alle = rows(fzSheet).filter(x => x['Fahrzeuge']).map(x => ({
+    key: fzKey(x['Fahrzeuge']), name: x['Fahrzeuge'],
+    zf:num(x['Einheitsführer']), gf:num(x['Unterfuehrer'] ?? x['Unterführer']), ma:num(x['Mannschaft']), ges:num(x['Gesamt']), agt:num(x['AGT']),
+    al:tm(x['Alarmiert']), s3:tm(x['Ausrücken']), s4:tm(x['Eintreffen an E-Stelle']),
+    ein: String(x['Eingesetzt']) === '1' || /ja/i.test(x['Eingesetzt']) ? 'Ja' : 'Nein',
+    s1:tm(x['Rückkehr von E-Stelle']), s2:tm(x['Einsatzende'])
+  }));
+  const warn = eb.length > 1 ? `Datei enthält ${eb.length} Berichte – nur der erste wurde übernommen.` : '';
+  return {e: fertig(e, alle, null), warn};
+}
+
+// PDF-Ausdruck aus dem BKS-Portal (Text zeilenweise)
+function parseBKSText(text){
+  const feld = label => { const m = text.match(new RegExp(label + ':\\s*(.+?)(?=\\s+[A-ZÄÖÜ][^:\\n]{1,60}:\\s|\\n|$)')); return m ? m[1].trim() : ''; };
+  if (!/Einsatzstichwort/.test(text)) throw new Error('Kein BKS-Einsatzbericht im PDF erkannt.');
+  const al = (text.match(/Zeitpunkt der Alarmierung der ersten Einheit:\s*(\d\d\.\d\d\.\d{4} \d\d:\d\d)/) || [])[1];
+  const e = {
+    nr: (text.match(/Einsatznummer Leitstelle:\s*(\d+)/) || [])[1] || '', d: isoD(al), alarm: tm(al),
+    sw: feld('Einsatzstichwort'), mb: feld('Meldebild'),
+    ort: feld('Einsatzstelle - Ort'), ot: feld('Einsatzstelle - Ortsteil'), str: feld('Einsatzstelle - Straße'), obj: feld('Einsatzstelle - Objekt'),
+    kr: num((text.match(/Ausgerückte Kräfte insgesamt:\s*(\d+)/) || [])[1]), src:'pdf'
+  };
+  const TS = /(\d\d\.\d\d\.\d\d \d\d:\d\d:\d\d|\s-\s|Ja|Nein)/g;
+  const alle = [];
+  for (const line of text.split('\n')) {
+    const m = line.match(/^(.*?)\s+(\d+) \/ (\d+) \/ (\d+) \/ (\d+) \/ (\d+)\s+(.*)$/);
+    if (!m) continue;
+    const tok = (' ' + m[7] + ' ').match(TS) || [];
+    const v = i => { const t = (tok[i] || '').trim(); return t === '-' ? null : t; };
+    alle.push({key: fzKey(m[1]), name: m[1], zf:+m[2], gf:+m[3], ma:+m[4], ges:+m[5], agt:+m[6],
+      al:tm(v(0)), s3:tm(v(1)), s4:tm(v(2)), ein:v(3) || '', s1:tm(v(4)), s2:tm(v(5))});
+  }
+  const ix = text.indexOf('Einsatzmeldungen');
+  return {e: fertig(e, alle, ix >= 0 ? text.slice(ix) : null), warn:''};
+}
+/* ===== PARSE_END ===== */
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let sayT = null;
+const say = (t, c) => { const s = $('status'); s.textContent = t; s.className = c || ''; clearTimeout(sayT); if (t) sayT = setTimeout(() => s.textContent = '', c === 'err' ? 10000 : 5000); };
+$('status').onclick = () => $('status').textContent = '';
+
+/* ---------- Speicher ---------- */
+const DEFAULT_REPO = 'DanielS1290/EinsaetzeFF_data';
+const cfg = () => ({repo: DEFAULT_REPO, ...JSON.parse(localStorage.getItem('cfg') || '{}')});
+const saveCfg = o => localStorage.setItem('cfg', JSON.stringify({...cfg(), ...o}));
+const now = () => new Date().toISOString();
+
+function seed(){   // erster Start: Historie aus der Excel als Grundbestand
+  return HIST.map((h, i) => ({id: 'X' + h.d + '-' + i, d: h.d, alarm: h.m.al || h.t.al || '', sw: h.sw, mb: h.mb, art: h.art, rs: h.rs, m: h.m, t: h.t, src: 'excel', upd: '2026-12-10T00:00:00.000Z'}));
+}
+let DB = JSON.parse(localStorage.getItem('db') || 'null');
+if (!DB) { DB = {items: seed(), dirty: true}; }
+const saveDB = () => localStorage.setItem('db', JSON.stringify(DB));
+const einsaetze = () => DB.items.filter(e => !e.del).sort((a,b) => (b.d + (b.alarm || '')).localeCompare(a.d + (a.alarm || '')));
+let pendingFiles = JSON.parse(localStorage.getItem('pending') || '[]');   // Original-Berichte, die noch ins Repo sollen
+const savePending = () => { try { localStorage.setItem('pending', JSON.stringify(pendingFiles)); } catch(e) { pendingFiles = []; localStorage.removeItem('pending'); } };
+
+/* gleicher Einsatz? gleiche Leitstellen-Nr. oder gleiches Datum + Stichwort + Alarmzeit (Minute) */
+const gleich = (a, b) => (a.nr && b.nr && a.nr === b.nr) ||
+  (a.d === b.d && (a.sw || '').trim() === (b.sw || '').trim() && (a.alarm || '').slice(0,5) === (b.alarm || '').slice(0,5));
+
+function upsert(e){
+  const i = DB.items.findIndex(x => !x.del && (x.id === e.id || gleich(x, e)));
+  e.upd = now();
+  if (i >= 0) {
+    const alt = DB.items[i];
+    if (alt.art && alt.src === 'excel') e.art = alt.art;          // Einordnung aus der Excel behalten
+    if (alt.rs != null && e.rs == null) e.rs = alt.rs;
+    DB.items[i] = {...alt, ...e, id: alt.id};
+    DB.dirty = true; saveDB(); return {neu:false, e: DB.items[i]};
+  }
+  DB.items.push(e); DB.dirty = true; saveDB(); return {neu:true, e};
+}
+
+/* ---------- Zeiten ---------- */
+const sek = t => { if (!t) return null; const [h,m,s] = t.split(':').map(Number); return h*3600 + m*60 + (s || 0); };
+const dif = (a, b) => { const x = sek(a), y = sek(b); if (x == null || y == null) return null; let d = y - x; if (d < 0) d += 86400; return d; };
+const mmss = s => s == null || isNaN(s) ? '–' : `${Math.floor(s/60)}:${String(Math.round(s % 60)).padStart(2,'0')}`;
+const hhmm = s => s == null || isNaN(s) ? '–' : `${Math.floor(s/3600)}:${String(Math.round(s % 3600 / 60)).padStart(2,'0')} h`;
+const wd = d => new Date(d + 'T12:00:00').toLocaleDateString('de-DE', {weekday:'short'}).replace('.','');
+const fmtKurz = d => d.slice(8,10) + '.' + d.slice(5,7) + '.';
+
+/* ---------- Arten ---------- */
+const ARTEN = ['Brand','TH','Einsatzbereitschaft','überörtlich Brand','BMA','überörtlich TH','Kreisbereitschaft'];
+const INNER = new Set(ARTEN.slice(0,3));
+const ARTLAB = {'Brand':'Brand','TH':'TH','Einsatzbereitschaft':'Einsatzber.','überörtlich Brand':'Brand üö','BMA':'BMA üö','überörtlich TH':'TH üö','Kreisbereitschaft':'Kreisber. üö'};
+const ARTC = {'Brand':'#ef4444','TH':'#3b82f6','Einsatzbereitschaft':'#a855f7','überörtlich Brand':'#f97316','BMA':'#facc15','überörtlich TH':'#22d3ee','Kreisbereitschaft':'#22c55e'};
+const swCol = s => /^B/i.test(s) ? '#f87171' : /^H/i.test(s) ? '#60a5fa' : /^G/i.test(s) ? '#fb923c' : /^[UW]/i.test(s) ? '#2dd4bf' : '#d1d5db';
+const lum = c => { const n = parseInt(c.slice(1), 16); return (0.299*(n>>16&255) + 0.587*(n>>8&255) + 0.114*(n&255)) / 255; };
+const badge = a => `<span class="badge" style="background:${ARTC[a] || '#555'};color:${lum(ARTC[a] || '#555555') > .6 ? '#1b1c20' : '#fff'}">${esc(ARTLAB[a] || a || '?')}</span>`;
+
+/* ---------- Liste ---------- */
+function fzZeile(k, f, alarm){
+  if (!f || (!f.s3 && !f.ges)) return `<div><span class="fz">${FZ[k]}</span>nicht ausgerückt</div>`;
+  const st = `${f.zf}/${f.gf}/${f.ma}/<b>${f.ges}</b>`;
+  const a = f.al || alarm;
+  return `<div><span class="fz">${FZ[k]}</span>S3 <b>${mmss(dif(a, f.s3))}</b> · S4 <b>${mmss(dif(a, f.s4))}</b> · ${st} · AGT ${f.agt}${f.ausMeldung ? ' <span class="warn">*</span>' : ''}</div>`;
+}
+function renderList(){
+  const L = einsaetze();
+  let h = '', jahr = '';
+  for (const e of L) {
+    const j = e.d.slice(0,4);
+    if (j !== jahr) { jahr = j; h += `<div class="yh">${j} · ${L.filter(x => x.d.startsWith(j)).length} Einsätze</div>`; }
+    const ort = e.ort ? ` · ${esc(e.ort)}` : '';
+    h += `<div class="ein"><div class="e1"><span class="dt"><span class="wd">${wd(e.d)}</span>${fmtKurz(e.d)}</span>` +
+      `<span class="sw"><span style="color:${swCol(e.sw)}">${esc(e.sw)}</span> <span style="font-weight:500">${esc(e.mb)}</span></span>${badge(e.art)}` +
+      `<button class="small" data-id="${esc(e.id)}">✎</button></div>` +
+      `<div class="e2"><div>${esc((e.alarm || '').slice(0,5))} Uhr${ort}</div>${fzZeile('m', e.m, e.alarm)}${fzZeile('t', e.t, e.alarm)}</div></div>`;
+  }
+  $('elist').innerHTML = h || '<div class="mut">Noch keine Einsätze.</div>';
+  $('elist').querySelectorAll('button[data-id]').forEach(b => b.onclick = () => edit(b.dataset.id));
+}
+
+/* ---------- Bearbeiten ---------- */
+function openSheet(html){ $('sheetin').innerHTML = html; $('sheet').hidden = false; $('sheetin').scrollTop = 0; }
+const closeSheet = () => $('sheet').hidden = true;
+$('sheet').onclick = e => { if (e.target === $('sheet')) closeSheet(); };
+
+function edit(id){
+  const e = DB.items.find(x => x.id === id); if (!e) return;
+  const inp = (n, v, t) => `<input data-f="${n}" value="${esc(v ?? '')}"${t ? ` type="${t}"` : ''}>`;
+  const fzBlock = k => {
+    const f = e[k] || leerFz();
+    const z = ['zf','gf','ma','ges','agt'].map(x => `<div><label>${x.toUpperCase()}</label>${inp(k + '.' + x, f[x], 'number')}</div>`).join('');
+    const t = [['al','Alarm'],['s3','S3'],['s4','S4'],['s1','S1'],['s2','S2']].map(([x,l]) => `<div><label>${l}</label>${inp(k + '.' + x, f[x] || '')}</div>`).join('');
+    return `<div class="fzh">${FZ[k]} · ${FZNAME[k]}${f.ausMeldung ? ' <span class="warn" style="font-size:13px">Stärke aus Meldung – prüfen</span>' : ''}</div>
+      <div class="g5">${z}</div><div class="g5">${t}</div>
+      <div class="g2"><div><label>Eingesetzt</label><select data-f="${k}.ein"><option${f.ein === 'Ja' ? ' selected' : ''}>Ja</option><option${f.ein !== 'Ja' ? ' selected' : ''}>Nein</option></select></div><div></div></div>`;
+  };
+  openSheet(`<div class="sheet-t">${fmtKurz(e.d)}${e.d.slice(0,4)} · ${esc(e.sw)}</div>
+    <div class="g2"><div><label>Datum</label>${inp('d', e.d, 'date')}</div><div><label>Alarm</label>${inp('alarm', e.alarm)}</div>
+    <div><label>Stichwort</label>${inp('sw', e.sw)}</div><div><label>Meldebild</label>${inp('mb', e.mb)}</div>
+    <div><label>Ort</label>${inp('ort', e.ort)}</div><div><label>Position S4 (RS)</label>${inp('rs', e.rs, 'number')}</div></div>
+    <label>Einsatzart</label><div class="opts" style="--c:2" id="artopts">${ARTEN.map(a => `<button type="button" data-a="${a}" class="${a === e.art ? 'on' : ''}" style="color:${ARTC[a]}">${ARTLAB[a]}</button>`).join('')}</div>
+    ${fzBlock('m')}${fzBlock('t')}
+    ${e.nr ? `<div class="mut" style="margin-top:12px">Leitstellen-Nr. ${esc(e.nr)} · Quelle ${esc(e.src)}${e.kr ? ' · Kräfte gesamt ' + e.kr : ''}</div>` : ''}
+    <button class="primary" id="esave">Speichern</button>
+    <div class="g2"><button id="ecancel">Abbrechen</button><button id="edel" class="red">Löschen</button></div>`);
+  let art = e.art;
+  $('artopts').querySelectorAll('button').forEach(b => b.onclick = () => { art = b.dataset.a; $('artopts').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+  $('ecancel').onclick = closeSheet;
+  $('edel').onclick = () => {
+    if (!confirm('Einsatz löschen?')) return;
+    Object.keys(e).forEach(k => { if (!['id'].includes(k)) delete e[k]; });
+    Object.assign(e, {del: true, upd: now()});
+    DB.dirty = true; saveDB(); closeSheet(); renderAll(); autoSync();
+  };
+  $('esave').onclick = () => {
+    $('sheetin').querySelectorAll('[data-f]').forEach(el => {
+      const [a, b] = el.dataset.f.split('.'), v = el.value.trim();
+      const val = el.type === 'number' ? (v === '' ? (a === 'rs' ? null : 0) : Number(v)) : (b && /^(al|s\d)$/.test(b) ? tm(v) : v);
+      if (b) { e[a] = e[a] || leerFz(); e[a][b] = val; } else e[a] = val;
+    });
+    for (const k of ['m','t']) if (e[k]) delete e[k].ausMeldung;
+    e.art = art; e.upd = now();
+    DB.dirty = true; saveDB(); closeSheet(); renderAll(); say('Gespeichert.', 'ok'); autoSync();
+  };
+}
+
+/* ---------- Import ---------- */
+async function pdfText(buf){
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const doc = await pdfjsLib.getDocument({data: buf}).promise, out = [];
+  for (let p = 1; p <= doc.numPages; p++) {
+    const c = await (await doc.getPage(p)).getTextContent(), L = {};
+    c.items.forEach(i => { if (!i.str.trim()) return; const y = Math.round(i.transform[5]); (L[y] = L[y] || []).push(i); });
+    Object.keys(L).sort((a,b) => b - a).forEach(y => out.push(L[y].sort((a,b) => a.transform[4] - b.transform[4]).map(i => i.str).join(' ')));
+  }
+  return out.join('\n');
+}
+const b64 = buf => { let s = '', u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+
+async function importFiles(files){
+  const res = [];
+  for (const f of files) {
+    try {
+      const buf = await f.arrayBuffer();
+      const isPdf = /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+      const r = isPdf ? parseBKSText(await pdfText(buf)) : parseBKSWorkbook(XLSX.read(buf, {type:'array'}));
+      if (!r.e.d) throw new Error('Datum nicht gefunden.');
+      const u = upsert(r.e);
+      const ext = isPdf ? 'pdf' : 'xlsx';
+      pendingFiles.push({path: `berichte/${r.e.d.slice(0,4)}/${r.e.d}_${r.e.nr || r.e.sw.replace(/\W/g,'')}.${ext}`, b64: b64(buf)});
+      savePending();
+      const hint = [r.warn, (u.e.m && u.e.m.ausMeldung) || (u.e.t && u.e.t.ausMeldung) ? 'Stärke teilweise aus Meldungen – bitte prüfen' : '',
+        u.e.t && u.e.t.s3 && !u.e.t.ges ? '08/19 ohne Stärke – bitte nachtragen' : ''].filter(Boolean).join(' · ');
+      res.push(`<div class="res"><b>${u.neu ? 'Neu' : 'Aktualisiert'}:</b> ${fmtKurz(u.e.d)}${u.e.d.slice(0,4)} <span style="color:${swCol(u.e.sw)}">${esc(u.e.sw)}</span> ${esc(u.e.mb)} ${badge(u.e.art)}
+        <button class="small" data-id="${esc(u.e.id)}" style="margin-left:6px">✎</button>${hint ? `<div class="warn" style="font-size:13px;margin-top:4px">${esc(hint)}</div>` : ''}</div>`);
+    } catch (err) {
+      res.push(`<div class="res err">${esc(f.name)}: ${esc(err.message)}</div>`);
+    }
+  }
+  $('ires').innerHTML = res.join('');
+  $('ires').querySelectorAll('button[data-id]').forEach(b => b.onclick = () => edit(b.dataset.id));
+  renderAll();
+  autoSync();
+}
+$('pickfile').onclick = () => $('file').click();
+$('file').onchange = () => { if ($('file').files.length) importFiles([...$('file').files]); $('file').value = ''; };
+const drop = $('drop');
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); importFiles([...e.dataTransfer.files]); };
+
+/* ---------- Dashboard ---------- */
+let jahrSel = String(new Date().getFullYear());
+const avg = a => { a = a.filter(x => x != null && !isNaN(x)); return a.length ? a.reduce((s,x) => s + x, 0) / a.length : null; };
+const fmt1 = n => n == null ? '–' : (Math.round(n * 100) / 100).toLocaleString('de-DE');
+
+function donut(items){
+  items = items.filter(i => i[1] > 0);
+  const tot = items.reduce((a,i) => a + i[1], 0);
+  if (!tot) return '<div class="mut">Keine Daten</div>';
+  const R = 74, r = 44, cx = 80, cy = 80, p = (a, rad) => [cx + rad*Math.cos(a), cy + rad*Math.sin(a)];
+  let a0 = -Math.PI/2, svg = '';
+  items.forEach(it => {
+    const ang = it[1] / tot * 2 * Math.PI, a1 = a0 + ang;
+    if (items.length === 1) svg += `<circle cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="${it[2]}" stroke-width="${R-r}"/>`;
+    else { const big = ang > Math.PI ? 1 : 0, [x0,y0] = p(a0,R), [x1,y1] = p(a1,R), [x2,y2] = p(a1,r), [x3,y3] = p(a0,r);
+      svg += `<path d="M${x0} ${y0}A${R} ${R} 0 ${big} 1 ${x1} ${y1}L${x2} ${y2}A${r} ${r} 0 ${big} 0 ${x3} ${y3}Z" fill="${it[2]}" stroke="#26282e" stroke-width="1.5"/>`; }
+    a0 = a1;
+  });
+  return `<div class="dn"><svg viewBox="0 0 160 160" width="240" height="240">${svg}<text x="80" y="84" text-anchor="middle" fill="#fff" font-size="24" font-weight="800">${tot}</text><text x="80" y="99" text-anchor="middle" fill="#9a9ca4" font-size="9">gesamt</text></svg>
+    <div class="legend l2">${items.map(it => `<div class="lg"><i style="background:${it[2]}"></i><span>${esc(it[0])}</span><b>${it[1]}</b><em>${Math.round(it[1]/tot*100)}%</em></div>`).join('')}</div></div>`;
+}
+function colChart(items, color){
+  const W = 340, H = 170, pb = 22, pt = 16, n = items.length, mx = Math.max(1, ...items.map(i => i.v));
+  const step = (W - 4) / n, bw = Math.min(30, step * .7);
+  let s = '';
+  items.forEach((it, i) => {
+    const x = 2 + i*step + (step - bw)/2, h = it.v / mx * (H - pb - pt), y = H - pb - h;
+    s += `<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="3" fill="${color}"/>`;
+    if (it.v) s += `<text x="${x+bw/2}" y="${y-4}" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">${it.v}</text>`;
+    if (it.l != null) s += `<text x="${x+bw/2}" y="${H-7}" text-anchor="middle" fill="#9a9ca4" font-size="9.5">${esc(it.l)}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${s}</svg>`;
+}
+function zaehlJahre(){   // Anzahl je Jahr und Art: vor 2025 aus der Übersicht, sonst aus den Einsätzen
+  const y = {};
+  for (const j in HISTJ) y[j] = {...HISTJ[j]};
+  for (const e of einsaetze()) { const j = e.d.slice(0,4); if (HISTJ[j]) continue; y[j] = y[j] || {}; y[j][e.art] = (y[j][e.art] || 0) + 1; }
+  return y;
+}
+function yearChart(y){
+  const js = Object.keys(y).sort(), W = 340, H = 210, pb = 22, pt = 16, n = js.length;
+  const tot = j => ARTEN.reduce((a,k) => a + (y[j][k] || 0), 0), mx = Math.max(1, ...js.map(tot));
+  const step = (W - 4) / n, bw = Math.min(26, step * .72);
+  let s = '';
+  js.forEach((j, i) => {
+    const x = 2 + i*step + (step - bw)/2; let yy = H - pb;
+    ARTEN.forEach(k => { const v = y[j][k] || 0; if (!v) return; const h = v / mx * (H - pb - pt); yy -= h; s += `<rect x="${x}" y="${yy}" width="${bw}" height="${h}" fill="${ARTC[k]}"/>`; });
+    s += `<text x="${x+bw/2}" y="${yy-4}" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">${tot(j)}</text>`;
+    s += `<text x="${x+bw/2}" y="${H-7}" text-anchor="middle" fill="${j === jahrSel ? '#fff' : '#9a9ca4'}" font-size="9" font-weight="${j === jahrSel ? 800 : 400}">${j.slice(2)}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${s}</svg><div class="legend l2" style="margin-top:8px">${ARTEN.map(k => `<div class="lg"><i style="background:${ARTC[k]}"></i><span>${ARTLAB[k]}</span></div>`).join('')}</div>`;
+}
+function kennzahlen(L){   // wie „Ber.Übersicht“ in der Excel
+  const k = {};
+  for (const [key, nm] of [['m','MLF'],['t','MTF']]) {
+    const a = e => e[key].al || e.alarm;
+    const aus = L.filter(e => e[key] && e[key].s3 && dif(a(e), e[key].s3) <= 900);   // Ausrücken über 15 min (z. B. Nachalarmierung) nicht werten
+    k[nm + ' → S3'] = mmss(avg(aus.map(e => dif(a(e), e[key].s3))));
+    for (const [lab, f] of [['IN', e => INNER.has(e.art)], ['ÜB', e => !INNER.has(e.art)]]) {
+      const s = aus.filter(f);
+      k[`${nm} Anfahrt ${lab}`] = mmss(avg(s.map(e => dif(e[key].s3, e[key].s4))));
+      k[`${nm} → S4 ${lab}`] = mmss(avg(s.map(e => dif(a(e), e[key].s4))));
+    }
+    k[nm + ' Besatzung'] = fmt1(avg(aus.map(e => e[key].ges)));
+  }
+  const B = L.filter(e => /^B/i.test(e.sw));
+  k['AGT bei B-Einsätzen'] = fmt1(avg(B.map(e => (e.m ? e.m.agt : 0) + (e.t ? e.t.agt : 0))));
+  k['Personal E-Stelle'] = fmt1(avg(L.map(e => (e.m && e.m.s3 ? e.m.ges : 0) + (e.t && e.t.s3 ? e.t.ges : 0))));
+  k['Position S4 (RS)'] = fmt1(avg(L.map(e => e.rs)));
+  k['Gesamteinsatzdauer'] = hhmm(L.reduce((s,e) => s + (Math.max(dif(e.alarm || (e.m && e.m.al), e.m && e.m.s2) || 0, dif(e.alarm || (e.t && e.t.al), e.t && e.t.s2) || 0)), 0));
+  return k;
+}
+function renderDash(){
+  const all = einsaetze(), yz = zaehlJahre();
+  const jahre = [...new Set([...Object.keys(yz), ...all.map(e => e.d.slice(0,4))])].sort().reverse();
+  if (jahrSel !== 'alle' && !jahre.includes(jahrSel)) jahrSel = jahre[0];
+  $('jlab').textContent = jahrSel === 'alle' ? 'Alle Jahre' : jahrSel;
+  const L = jahrSel === 'alle' ? all : all.filter(e => e.d.startsWith(jahrSel));
+  const cnt = jahrSel === 'alle'
+    ? ARTEN.reduce((o,k) => (o[k] = Object.values(yz).reduce((s,y) => s + (y[k] || 0), 0), o), {})
+    : (yz[jahrSel] || {});
+  const ges = ARTEN.reduce((s,k) => s + (cnt[k] || 0), 0), inn = [...INNER].reduce((s,k) => s + (cnt[k] || 0), 0);
+  let tage = 365;
+  if (jahrSel === String(new Date().getFullYear())) tage = Math.ceil((Date.now() - new Date(jahrSel + '-01-01')) / 864e5);
+  $('kpis').innerHTML = [[ges, 'Einsätze'], [inn, 'innerorts'], [ges - inn, 'überörtlich'],
+    [ges && jahrSel !== 'alle' ? (tage / ges).toFixed(1) : '–', 'alle x Tage'],
+    [L.filter(e => e.m && e.m.s3).length, '08/44 ausgerückt'], [L.filter(e => e.t && e.t.s3).length, '08/19 ausgerückt']]
+    .map(k => `<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+  $('c-art').innerHTML = donut(ARTEN.map(k => [ARTLAB[k], cnt[k] || 0, ARTC[k]]));
+  $('c-jahr').innerHTML = yearChart(yz);
+
+  // Zeiten: gewähltes Jahr gegen Vorjahr (bei „Alle“: alle Jahre mit Zeiten)
+  const zj = [...new Set(all.map(e => e.d.slice(0,4)))].sort();
+  const cols = jahrSel === 'alle' ? zj : zj.filter(j => j === jahrSel || j === String(+jahrSel - 1));
+  const K = cols.map(j => kennzahlen(all.filter(e => e.d.startsWith(j))));
+  const grp = {'08/44 (MLF)': n => n.startsWith('MLF'), '08/19 (MTF)': n => n.startsWith('MTF'), 'Gesamt': n => !/^M[LT]F/.test(n)};
+  const names = K.length ? Object.keys(K[0]) : [];
+  $('c-zeit').innerHTML = K.length ? `<table><tr><th></th>${cols.map(j => `<th>${j}</th>`).join('')}</tr>` +
+    Object.entries(grp).map(([g, f]) => `<tr class="grp"><td colspan="${cols.length + 1}">${g}</td></tr>` +
+      names.filter(f).map(n => `<tr><td>${esc(n.replace(/^M[LT]F /, ''))}</td>${K.map(k => `<td>${k[n]}</td>`).join('')}</tr>`).join('')).join('') +
+    '</table><div class="mut" style="margin-top:8px">Zeiten ab Alarmierung, Ø in min:s · IN = innerorts, ÜB = überörtlich · Ausrücken über 15 min wird nicht gewertet</div>' : '<div class="mut">Keine Daten</div>';
+
+  const std = Array(24).fill(0), mon = Array(12).fill(0), mb = {};
+  L.forEach(e => { const h = parseInt(e.alarm); if (!isNaN(h)) std[h]++; mon[+e.d.slice(5,7) - 1]++; const k = (e.mb || e.sw || '?').trim(); mb[k] = (mb[k] || 0) + 1; });
+  $('c-std').innerHTML = colChart(std.map((v,i) => ({v, l: i % 3 === 0 ? String(i) : null})), '#3b82f6');
+  $('c-mon').innerHTML = colChart(mon.map((v,i) => ({v, l:['J','F','M','A','M','J','J','A','S','O','N','D'][i]})), '#f97316');
+  const top = Object.entries(mb).sort((a,b) => b[1] - a[1]).slice(0, 8), tm = Math.max(1, ...top.map(t => t[1]));
+  $('c-top').innerHTML = top.map(([n,v]) => `<div class="hb"><span>${esc(n)}</span><div><u style="width:${v/tm*100}%;background:#ef4444"></u></div><b>${v}</b></div>`).join('') || '<div class="mut">Keine Daten</div>';
+}
+$('jbtn').onclick = () => {
+  const js = [...new Set([...Object.keys(zaehlJahre()), ...einsaetze().map(e => e.d.slice(0,4))])].sort().reverse();
+  openSheet(`<div class="sheet-t">Zeitraum</div><div class="opts" style="--c:1;margin-bottom:8px"><button data-j="alle" class="${jahrSel === 'alle' ? 'on' : ''}">Alle Jahre</button></div>
+    <div class="opts" style="--c:3">${js.map(j => `<button data-j="${j}" class="${j === jahrSel ? 'on' : ''}">${j}</button>`).join('')}</div>`);
+  $('sheetin').querySelectorAll('button[data-j]').forEach(b => b.onclick = () => { jahrSel = b.dataset.j; closeSheet(); renderDash(); });
+};
+
+/* ---------- GitHub-Sync ---------- */
+const hdr = () => ({'Authorization': 'Bearer ' + cfg().token, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json'});
+const api = p => `https://api.github.com/repos/${cfg().repo}/contents/${p}`;
+const needCfg = () => cfg().repo && cfg().token;
+const utf8b64 = s => btoa(unescape(encodeURIComponent(s)));
+const b64utf8 = s => decodeURIComponent(escape(atob(s.replace(/\n/g, ''))));
+
+async function getFile(path){
+  const r = await fetch(api(path) + '?t=' + Date.now(), {headers: hdr(), cache: 'no-store'});
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(r.status + ': ' + (await r.text()).slice(0, 200));
+  const j = await r.json();
+  let content = j.content;
+  if (!content && j.download_url) {   // Dateien > 1 MB
+    const raw = await fetch(api(path), {headers: {...hdr(), 'Accept': 'application/vnd.github.raw+json'}});
+    return {sha: j.sha, text: await raw.text()};
+  }
+  return {sha: j.sha, text: b64utf8(content)};
+}
+async function putFile(path, contentB64, msg, sha){
+  const r = await fetch(api(path), {method: 'PUT', headers: hdr(), body: JSON.stringify({message: msg, content: contentB64, ...(sha ? {sha} : {})})});
+  if (!r.ok) { const t = await r.text(); const e = new Error(r.status + ': ' + t.slice(0, 200)); e.status = r.status; throw e; }
+}
+
+let syncing = false;
+async function sync(auto){
+  if (syncing) return;
+  if (!needCfg()) { if (!auto) say('Repo/Token fehlen (Einstellungen).', 'err'); return; }
+  syncing = true;
+  if (!auto) say('Synchronisiere …');
+  try {
+    // 1) Original-Berichte hochladen
+    let n = 0;
+    while (pendingFiles.length) {
+      const f = pendingFiles[0];
+      try { await putFile(f.path, f.b64, 'Bericht ' + f.path.split('/').pop()); }
+      catch (err) { if (err.status !== 422) throw err; }   // existiert schon
+      pendingFiles.shift(); savePending(); n++;
+    }
+    // 2) Einsätze zusammenführen (neuere Änderung gewinnt, gelöschte bleiben als Markierung)
+    for (let tries = 0; tries < 3; tries++) {
+      const rem = await getFile('data/einsaetze.json');
+      const remote = rem ? JSON.parse(rem.text).items || [] : [];
+      const map = new Map(remote.map(x => [x.id, x]));
+      for (const x of DB.items) { const r = map.get(x.id); if (!r || (x.upd || '') > (r.upd || '')) map.set(x.id, x); }
+      const merged = [...map.values()].sort((a,b) => (a.d || '').localeCompare(b.d || ''));
+      const same = rem && JSON.stringify(remote) === JSON.stringify(merged);
+      DB.items = merged; DB.dirty = false; DB.last = now(); saveDB();
+      if (same) break;
+      try { await putFile('data/einsaetze.json', utf8b64(JSON.stringify({stand: now(), version: VERSION, items: merged}, null, 1)), 'Einsätze (' + merged.filter(x => !x.del).length + ')', rem && rem.sha); break; }
+      catch (err) { if (err.status !== 409 || tries === 2) throw err; }   // jemand anderes war schneller: neu laden und nochmal
+    }
+    say(`Synchronisiert${n ? ` · ${n} Bericht(e) hochgeladen` : ''}.`, 'ok');
+  } catch (err) {
+    say('Sync-Fehler:\n' + err.message, 'err');
+  }
+  syncing = false;
+  renderAll();
+}
+const autoSync = () => { if (cfg().auto !== false && needCfg()) sync(true); };
+function zeigeStand(){
+  const c = DB.last ? new Date(DB.last).toLocaleString('de-DE', {dateStyle: 'short', timeStyle: 'short'}) : 'noch nie';
+  $('stand').innerHTML = `Letzte Synchronisierung: <b style="color:#fff">${c}</b>${DB.dirty ? ' · <span class="warn">lokale Änderungen offen</span>' : ''}${pendingFiles.length ? ` · ${pendingFiles.length} Bericht(e) offen` : ''}`;
+}
+$('sync').onclick = () => sync(false);
+$('save').onclick = () => {
+  const t = $('token').value.trim();
+  saveCfg({repo: $('repo').value.trim() || DEFAULT_REPO, auto: $('auto').checked, ...(t ? {token: t} : {})});
+  $('token').value = ''; if (t) $('token').placeholder = '(gespeichert)';
+  say('Gespeichert.', 'ok'); autoSync();
+};
+$('reset').onclick = async () => {
+  if (!needCfg()) { say('Erst Repo und Token eintragen.', 'err'); return; }
+  if (!confirm('Lokale Daten löschen und aus dem Repo laden?\nNicht synchronisierte Änderungen gehen verloren.')) return;
+  try {
+    const rem = await getFile('data/einsaetze.json');
+    if (!rem) { say('Im Repo liegt noch nichts.', 'err'); return; }
+    DB = {items: JSON.parse(rem.text).items, dirty: false, last: now()}; saveDB();
+    pendingFiles = []; savePending(); renderAll(); say('Neu geladen.', 'ok');
+  } catch (err) { say('Fehler: ' + err.message, 'err'); }
+};
+
+/* ---------- Tabs & Wischen ---------- */
+function renderAll(){ renderList(); renderDash(); zeigeStand(); }
+const TABS = ['t-dash','t-list','t-imp','t-set'];
+const curTab = () => TABS.find(id => $(id).classList.contains('on'));
+function tab(id, dir){
+  document.querySelectorAll('section').forEach(s => { s.classList.toggle('on', s.id === id); s.classList.remove('fr','fl'); });
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === id));
+  if (dir) { const s = $(id); void s.offsetWidth; s.classList.add(dir > 0 ? 'fr' : 'fl'); }
+  localStorage.setItem('tab', id); window.scrollTo(0, 0);
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => { const d = TABS.indexOf(b.dataset.tab) - TABS.indexOf(curTab()); tab(b.dataset.tab, Math.sign(d)); });
+let sx = 0, sy = 0, st = 0, sok = false;
+document.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); sok = e.touches.length === 1 && $('sheet').hidden && sx > 24 && sx < innerWidth - 24; }, {passive: true});
+document.addEventListener('touchend', e => {
+  if (!sok) return; sok = false;
+  const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+  if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6 || Date.now() - st > 700) return;
+  const i = TABS.indexOf(curTab()) + (dx < 0 ? 1 : -1);
+  if (i >= 0 && i < TABS.length) tab(TABS[i], dx < 0 ? 1 : -1);
+}, {passive: true});
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { fsArmed = true; autoSync(); } });
+
+/* ---------- Vollbild ---------- */
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+function vollbild(an){
+  const d = document.documentElement;
+  try {
+    if (an) { const f = d.requestFullscreen || d.webkitRequestFullscreen; if (f) { const r = f.call(d, {navigationUI: 'hide'}); if (r && r.catch) r.catch(() => {}); } }
+    else { const x = document.exitFullscreen || document.webkitExitFullscreen; if (x) x.call(document); }
+  } catch(e) {}
+}
+let fsArmed = true;
+const fsTap = e => { if (e.target.closest && e.target.closest('#pickfile,#file')) return; if (fsArmed && cfg().vollbild !== false && !fsEl()) { fsArmed = false; vollbild(true); } };
+['click','touchend'].forEach(ev => document.addEventListener(ev, fsTap, {passive: true, capture: true}));
+$('fsbtn').onclick = () => vollbild(!fsEl());
+$('fsauto').onchange = () => saveCfg({vollbild: $('fsauto').checked});
+
+/* ---------- Start ---------- */
+(function init(){
+  const c = cfg();
+  $('repo').value = c.repo || DEFAULT_REPO;
+  $('auto').checked = c.auto !== false;
+  $('fsauto').checked = c.vollbild !== false;
+  if (c.token) $('token').placeholder = '(gespeichert)';
+  saveDB();
+  $('ver').textContent = 'Version ' + VERSION;
+  renderAll();
+  tab(localStorage.getItem('tab') || 't-list');
+  autoSync();
+})();
+</script>
+</body>
+</html>
