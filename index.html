@@ -155,7 +155,7 @@
 </nav>
 
 <script>
-const VERSION = '2026-12-11.1';
+const VERSION = '2026-12-11.2';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -570,7 +570,11 @@ async function getFile(path){
 }
 async function putFile(path, contentB64, msg, sha){
   const r = await fetch(api(path), {method: 'PUT', headers: hdr(), body: JSON.stringify({message: msg, content: contentB64, ...(sha ? {sha} : {})})});
-  if (!r.ok) { const t = await r.text(); const e = new Error(r.status + ': ' + t.slice(0, 200)); e.status = r.status; throw e; }
+  if (!r.ok) {
+    const t = await r.text();
+    const e = new Error(r.status === 404 || r.status === 403 ? 'Token darf nicht schreiben.\nToken: Permissions → Contents → Read and write.' : r.status + ': ' + t.slice(0, 200));
+    e.status = r.status; throw e;
+  }
 }
 
 let syncing = false;
@@ -580,6 +584,10 @@ async function sync(auto){
   syncing = true;
   if (!auto) say('Synchronisiere …');
   try {
+    // 0) Zugriff prüfen (GitHub meldet fehlende Rechte als 404)
+    const rc = await fetch(`https://api.github.com/repos/${cfg().repo}`, {headers: hdr(), cache: 'no-store'});
+    if (rc.status === 401) throw new Error('Token ungültig oder abgelaufen.');
+    if (rc.status === 404) throw new Error(`Repo „${cfg().repo}“ nicht gefunden oder der Token hat keinen Zugriff darauf.\nToken: Repository access → EinsaetzeFF_data auswählen.`);
     // 1) Original-Berichte hochladen
     let n = 0;
     while (pendingFiles.length) {
