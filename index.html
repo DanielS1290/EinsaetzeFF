@@ -69,13 +69,19 @@
   .opts button.on{background:var(--blue)}
   .ein{padding:12px 0;border-bottom:1px solid var(--line)}
   .e1{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:700}
-  .e1 .dt{font-variant-numeric:tabular-nums;white-space:nowrap;width:112px;flex:none;font-size:14px}
-  .e1 .dt .wd{color:var(--mut);display:inline-block;width:26px}
-  .e1 .sw{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dt{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px;font-weight:700}
+  .e1 .dt{width:112px;flex:none}
+  .dt .wd{color:var(--mut);display:inline-block;width:26px}
+  .e1 .sw,.r1 .sw{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ein.g{display:grid;grid-template-columns:112px 1fr;column-gap:10px;align-items:start}
+  .ein.g > div{line-height:22px;min-width:0}
+  .r1{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:700}
+  .r1 button.small{margin:-5px 0}
+  .fzl{font-size:12.5px;color:var(--mut)}
+  .fzl b{color:#fff;font-weight:600}
+  .fzl .fz{color:#fff;font-weight:700}
+  .ort{font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .badge{font-size:11.5px;font-weight:700;padding:3px 7px;border-radius:8px;white-space:nowrap}
-  .e2{font-size:13px;color:var(--mut);margin:3px 0 0 122px;line-height:1.55}
-  .e2 b{color:#fff;font-weight:600}
-  .e2 .fz{display:inline-block;width:42px;color:#fff;font-weight:700}
   .yh{color:var(--mut);font-weight:800;font-size:15px;margin:18px 0 2px}
   .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .g5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
@@ -147,8 +153,7 @@
   <input id="token" type="password" placeholder="github_pat_...">
   <label><input id="auto" type="checkbox"> Beim Öffnen und nach dem Import automatisch synchronisieren</label>
   <button id="save">Speichern</button>
-  <button id="sync" class="primary">Jetzt synchronisieren</button>
-  <button id="logout">Abmelden (Token und Daten vom Gerät löschen)</button>
+  <button id="sync">Jetzt synchronisieren</button>
   <div class="mut" style="margin-top:12px;line-height:1.6" id="stand"></div>
   <div class="mut" style="margin-top:12px">Die Einsätze liegen in <code>data/einsaetze.json</code>.</div>
 
@@ -171,7 +176,7 @@
 </nav>
 
 <script>
-const VERSION = '2026-12-11.3';
+const VERSION = '2026-12-11.4';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -222,6 +227,7 @@ function fertig(e, alle, meldungen){
     }
   }
   e.rs = rangS4(alle, 'm');
+  e.m.rs = e.rs;
   e.art = autoArt(e);
   e.id = e.nr ? 'L' + e.nr : 'D' + e.d + '-' + (e.alarm || '').replace(/:/g,'');
   return e;
@@ -325,18 +331,17 @@ const fmtDat = d => d.slice(8,10) + '.' + d.slice(5,7) + '.' + d.slice(0,4);
 /* ---------- Arten ---------- */
 const ARTEN = ['Brand','TH','Einsatzbereitschaft','überörtlich Brand','BMA','überörtlich TH','Kreisbereitschaft'];
 const INNER = new Set(ARTEN.slice(0,3));
-const ARTLAB = {'Brand':'Brand','TH':'TH','Einsatzbereitschaft':'Einsatzber.','überörtlich Brand':'Brand üö','BMA':'BMA üö','überörtlich TH':'TH üö','Kreisbereitschaft':'Kreisber. üö'};
-const ARTC = {'Brand':'#ef4444','TH':'#3b82f6','Einsatzbereitschaft':'#a855f7','überörtlich Brand':'#f97316','BMA':'#facc15','überörtlich TH':'#22d3ee','Kreisbereitschaft':'#22c55e'};
+const ARTLAB = {'Brand':'Brand','TH':'TH','Einsatzbereitschaft':'Einsatzber.','überörtlich Brand':'Brand Ü','BMA':'BMA Ü','überörtlich TH':'TH Ü','Kreisbereitschaft':'Kreisber. Ü'};
+const ARTC = {'Brand':'#ef4444','TH':'#3b82f6','Einsatzbereitschaft':'#f97316','überörtlich Brand':'#ef4444','BMA':'#FF6969','überörtlich TH':'#22d3ee','Kreisbereitschaft':'#22c55e'};
 const swCol = s => /^B/i.test(s) ? '#f87171' : /^H/i.test(s) ? '#60a5fa' : /^G/i.test(s) ? '#fb923c' : /^[UW]/i.test(s) ? '#2dd4bf' : '#d1d5db';
 const lum = c => { const n = parseInt(c.slice(1), 16); return (0.299*(n>>16&255) + 0.587*(n>>8&255) + 0.114*(n&255)) / 255; };
 const badge = a => `<span class="badge" style="background:${ARTC[a] || '#555'};color:${lum(ARTC[a] || '#555555') > .6 ? '#1b1c20' : '#fff'}">${esc(ARTLAB[a] || a || '?')}</span>`;
 
 /* ---------- Liste ---------- */
 function fzZeile(k, f, alarm){
-  if (!f || (!f.s3 && !f.ges)) return `<div><span class="fz">${FZ[k]}</span>nicht ausgerückt</div>`;
-  const st = `${f.zf}/${f.gf}/${f.ma}/<b>${f.ges}</b>`;
+  if (!f || (!f.s3 && !f.ges)) return `<span class="fz">${FZ[k]}</span> · nicht ausgerückt`;
   const a = f.al || alarm;
-  return `<div><span class="fz">${FZ[k]}</span>S3 <b>${mmss(dif(a, f.s3))}</b> · S4 <b>${mmss(dif(a, f.s4))}</b> · ${st} · AGT ${f.agt}${f.ausMeldung ? ' <span class="warn">*</span>' : ''}</div>`;
+  return `<span class="fz">${FZ[k]}</span> · ${f.zf}/${f.gf}/${f.ma}/<b>${f.ges}</b> · ${f.agt} AGT · S3 <b>${mmss(dif(a, f.s3))}</b> · S4 <b>${mmss(dif(a, f.s4))}</b>${f.ausMeldung ? ' <span class="warn">*</span>' : ''}`;
 }
 function renderList(){
   const L = einsaetze(), HJ = HISTJ_();
@@ -354,11 +359,13 @@ function renderList(){
     const reale = L.filter(e => e.d.startsWith(j)), pl = ph[j] || [];
     h += `<div class="yh">${j} · ${reale.length + pl.length} Einsätze</div>`;
     for (const e of reale) {
-      const ort = e.ort ? ` · ${esc(e.ort)}` : '';
-      h += `<div class="ein"><div class="e1"><span class="dt"><span class="wd">${wd(e.d)}</span>${fmtDat(e.d)}</span>` +
-        `<span class="sw"><span style="color:${swCol(e.sw)}">${esc(e.sw)}</span> <span style="font-weight:500">${esc(e.mb)}</span></span>${badge(e.art)}` +
-        `<button class="small" data-id="${esc(e.id)}">✎</button></div>` +
-        `<div class="e2"><div>${esc((e.alarm || '').slice(0,5))} Uhr${ort}</div>${fzZeile('m', e.m, e.alarm)}${fzZeile('t', e.t, e.alarm)}</div></div>`;
+      h += `<div class="ein g">` +
+        `<div class="dt"><span class="wd">${wd(e.d)}</span>${fmtDat(e.d)}</div>` +
+        `<div class="r1"><span class="sw"><span style="color:${swCol(e.sw)}">${esc(e.sw)}</span>${e.mb ? ` · <span style="font-weight:500">${esc(e.mb)}</span>` : ''}</span>${badge(e.art)}<button class="small" data-id="${esc(e.id)}">✎</button></div>` +
+        `<div class="dt"><span class="wd"></span>${esc((e.alarm || '').slice(0,5))} Uhr</div>` +
+        `<div class="fzl">${fzZeile('m', e.m, e.alarm)}</div>` +
+        `<div class="ort">${esc(e.ort || '')}</div>` +
+        `<div class="fzl">${fzZeile('t', e.t, e.alarm)}</div></div>`;
     }
     for (const a of pl) {
       h += `<div class="ein hist"><div class="e1"><span class="dt"><span class="wd"></span>??.??.${j}</span>` +
@@ -379,16 +386,16 @@ function edit(id){
   const inp = (n, v, t) => `<input data-f="${n}" value="${esc(v ?? '')}"${t ? ` type="${t}"` : ''}>`;
   const fzBlock = k => {
     const f = e[k] || leerFz();
-    const z = ['zf','gf','ma','ges','agt'].map(x => `<div><label>${x.toUpperCase()}</label>${inp(k + '.' + x, f[x], 'number')}</div>`).join('');
+    const rsv = f.rs !== undefined ? f.rs : (k === 'm' ? e.rs : null);
+    const z = [['gf','GF',f.gf],['ma','MA',f.ma],['ges','GES',f.ges],['agt','AGT',f.agt],['rs','RS',rsv]].map(([x,l,v]) => `<div><label>${l}</label>${inp(k + '.' + x, v, 'number')}</div>`).join('');
     const t = [['al','Alarm'],['s3','S3'],['s4','S4'],['s1','S1'],['s2','S2']].map(([x,l]) => `<div><label>${l}</label>${inp(k + '.' + x, f[x] || '')}</div>`).join('');
     return `<div class="fzh">${FZ[k]} · ${FZNAME[k]}${f.ausMeldung ? ' <span class="warn" style="font-size:13px">Stärke aus Meldung – prüfen</span>' : ''}</div>
-      <div class="g5">${z}</div><div class="g5">${t}</div>
-      <div class="g2"><div><label>Eingesetzt</label><select data-f="${k}.ein"><option${f.ein === 'Ja' ? ' selected' : ''}>Ja</option><option${f.ein !== 'Ja' ? ' selected' : ''}>Nein</option></select></div><div></div></div>`;
+      <div class="g5">${z}</div><div class="g5">${t}</div>`;
   };
   openSheet(`<div class="sheet-t">${fmtDat(e.d)} · ${esc(e.sw)}</div>
     <div class="g2"><div><label>Datum</label>${inp('d', e.d, 'date')}</div><div><label>Alarm</label>${inp('alarm', e.alarm)}</div>
     <div><label>Stichwort</label>${inp('sw', e.sw)}</div><div><label>Meldebild</label>${inp('mb', e.mb)}</div>
-    <div><label>Ort</label>${inp('ort', e.ort)}</div><div><label>Position S4 (RS)</label>${inp('rs', e.rs, 'number')}</div></div>
+    <div style="grid-column:1/-1"><label>Ort</label>${inp('ort', e.ort)}</div></div>
     <label>Einsatzart</label><div class="opts" style="--c:2" id="artopts">${ARTEN.map(a => `<button type="button" data-a="${a}" class="${a === e.art ? 'on' : ''}" style="color:${ARTC[a]}">${ARTLAB[a]}</button>`).join('')}</div>
     ${fzBlock('m')}${fzBlock('t')}
     ${e.nr ? `<div class="mut" style="margin-top:12px">Leitstellen-Nr. ${esc(e.nr)} · Quelle ${esc(e.src)}${e.kr ? ' · Kräfte gesamt ' + e.kr : ''}</div>` : ''}
@@ -406,10 +413,11 @@ function edit(id){
   $('esave').onclick = () => {
     $('sheetin').querySelectorAll('[data-f]').forEach(el => {
       const [a, b] = el.dataset.f.split('.'), v = el.value.trim();
-      const val = el.type === 'number' ? (v === '' ? (a === 'rs' ? null : 0) : Number(v)) : (b && /^(al|s\d)$/.test(b) ? tm(v) : v);
+      const val = el.type === 'number' ? (v === '' ? (b === 'rs' ? null : 0) : Number(v)) : (b && /^(al|s\d)$/.test(b) ? tm(v) : v);
       if (b) { e[a] = e[a] || leerFz(); e[a][b] = val; } else e[a] = val;
     });
     for (const k of ['m','t']) if (e[k]) delete e[k].ausMeldung;
+    e.rs = e.m ? e.m.rs : null;
     e.art = art; e.upd = now();
     DB.dirty = true; saveDB(); closeSheet(); renderAll(); say('Gespeichert.', 'ok'); autoSync();
   };
@@ -660,12 +668,6 @@ $('save').onclick = () => {
   saveCfg({repo: $('repo').value.trim() || DEFAULT_REPO, auto: $('auto').checked, ...(t ? {token: t} : {})});
   $('token').value = ''; if (t) $('token').placeholder = '(gespeichert)';
   say('Gespeichert.', 'ok'); renderAll(); autoSync();
-};
-$('logout').onclick = () => {
-  if (!confirm('Token und alle lokalen Daten auf diesem Gerät löschen?')) return;
-  const c = cfg(); delete c.token; localStorage.setItem('ff_cfg', JSON.stringify(c));
-  DB = {v: 2, items: [], jahre: {}, dirty: false}; saveDB();
-  $('token').placeholder = 'github_pat_...'; renderAll(); say('Abgemeldet.', 'ok');
 };
 $('reset').onclick = async () => {
   if (!needCfg()) { say('Erst Repo und Token eintragen.', 'err'); return; }
