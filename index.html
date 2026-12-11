@@ -24,7 +24,7 @@
   button.small{width:auto;margin:0;padding:6px 12px;font-size:14px;border-radius:10px;background:#34363d}
   button.red{background:#7f1d1d}
   #status{position:fixed;left:20px;right:20px;max-width:480px;margin:0 auto;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:60;padding:12px 14px;border-radius:16px;background:#33363d;box-shadow:0 6px 24px rgba(0,0,0,.55);white-space:pre-wrap;font-size:15px;text-align:center;line-height:1.35}
-  #status b.ok{display:inline-block;font-size:1em;line-height:1;vertical-align:-1px;color:#22c55e}
+  #status b.ok{display:inline-flex;align-items:center;justify-content:center;width:1.15em;height:1.15em;border-radius:50%;background:#22c55e;color:#fff;font-size:.8em;line-height:1;vertical-align:middle;margin-left:2px}
   #status:empty{display:none}
   .ok{color:#6ee787}.err{color:#ff7b7b}.mut{color:var(--mut);font-size:13px}
   section{display:none;padding:14px 20px}
@@ -64,7 +64,13 @@
   .sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:flex;align-items:center;justify-content:center;padding:14px}
   .sheet[hidden]{display:none}
   .sheet-in{background:var(--card);border-radius:26px;width:100%;max-width:500px;padding:16px;max-height:88vh;overflow-y:auto}
-  .sheet-t{font-weight:800;font-size:19px;margin:4px 4px 10px}
+  .sheet-t{font-weight:800;font-size:19px;margin:4px 44px 10px 4px}
+  .sheet-x{position:sticky;top:0;float:right;width:36px;height:36px;margin:0 0 -36px;padding:0;border-radius:50%;background:#3a3d45;font-size:18px;z-index:2}
+  .gz{display:grid;grid-template-columns:1fr 10px 1fr 10px 1fr 1fr 1fr;gap:4px;align-items:end}
+  .gz span{text-align:center;padding-bottom:11px;color:var(--mut)}
+  .gz input{padding:11px 4px;font-size:15px;border-radius:12px;background:#33353c;text-align:center;touch-action:none}
+  .gz label{margin:6px 0 3px;font-size:11.5px;text-align:center}
+  .sheet button.primary{padding:12px;font-size:16px;border-radius:16px}
   .opts{display:grid;grid-template-columns:repeat(var(--c,1),1fr);gap:8px}
   .opts button{margin:0;background:#33353c;font-weight:600;padding:13px 14px;font-size:15px;text-align:center}
   .opts button.on{background:var(--blue)}
@@ -74,7 +80,7 @@
   .e1 .dt{width:112px;flex:none}
   .dt .wd{color:var(--mut);display:inline-block;width:26px}
   .e1 .sw,.r1 .sw{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .ein.g{display:grid;grid-template-columns:86px 1fr;column-gap:6px;align-items:start}
+  .ein.g{display:grid;grid-template-columns:92px 1fr;column-gap:6px;align-items:start}
   .ein.g > div{line-height:20px;min-width:0}
   .ein.g > .dt,.ein.g > .r1{height:30px;display:flex;align-items:center}
   .r1{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:700}
@@ -86,8 +92,8 @@
   .fzb b{color:#fff;font-weight:600}
   .fzb .fz{color:#fff;font-weight:700}
   .fzb i{font-style:normal}
-  .fzb .rs{justify-self:end;align-self:center;padding-left:8px}
-  .fzb .rs b{font-size:15px;font-weight:800}
+  .fzb .rs{justify-self:start;align-self:center}
+  .fzb .rs b{font-size:inherit;font-weight:600}
   .fzl{font-size:12.5px;color:var(--mut)}
   .fzl b{color:#fff;font-weight:600}
   .fzl .fz{color:#fff;font-weight:700}
@@ -188,7 +194,7 @@
 </nav>
 
 <script>
-const VERSION = '2026-12-11.8';
+const VERSION = '2026-12-11.9';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -368,7 +374,7 @@ function fzZeile(k, f, alarm, agt){
 }
 function fzBlock(e){
   const agt = !istTH(e), rs = rsGes(e), n = agt ? 9 : 7;
-  return `<div class="fzb" style="grid-template-columns:repeat(${n},auto) 1fr">${fzZeile('m', e.m, e.alarm, agt)}` +
+  return `<div class="fzb" style="grid-template-columns:repeat(${n + 1},auto)">${fzZeile('m', e.m, e.alarm, agt)}` +
     `<span class="rs" style="grid-column:${n + 1};grid-row:1 / span 2">${rs != null ? `<b>${rs}</b> RS` : ''}</span>${fzZeile('t', e.t, e.alarm, agt)}</div>`;
 }
 function renderList(){
@@ -422,21 +428,34 @@ function langDruck(el, fn){
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => el.addEventListener(n, stop));
   el.addEventListener('contextmenu', ev => ev.preventDefault());
 }
+// Zahlenfelder: senkrecht wischen ändert den Wert (abwärts = größer, 0–9 und weiter), Tippen öffnet die Tastatur
+function zahlSwipe(inp){
+  let y0 = null, v0 = 0, moved = false;
+  inp.addEventListener('touchstart', ev => { y0 = ev.touches[0].clientY; v0 = +inp.value || 0; moved = false; }, {passive: true});
+  inp.addEventListener('touchmove', ev => {
+    if (y0 == null) return;
+    const d = Math.round((ev.touches[0].clientY - y0) / 22);
+    if (d || moved) { moved = true; ev.preventDefault(); inp.blur(); inp.value = Math.max(0, v0 + d); }
+  }, {passive: false});
+  inp.addEventListener('touchend', ev => { if (moved) ev.preventDefault(); y0 = null; });
+}
 function edit(id){
   const e = DB.items.find(x => x.id === id); if (!e) return;
   const inp = (n, v, t) => `<input data-f="${n}" value="${esc(v ?? '')}"${t ? ` type="${t}"` : ''}>`;
   const fzBlock = k => {
     const f = e[k] || leerFz();
     const rsv = f.rs !== undefined ? f.rs : (k === 'm' ? e.rs : null);
-    const z = [['gf','GF',f.gf],['ma','MA',f.ma],['ges','GES',f.ges],['agt','AGT',f.agt],['rs','RS',rsv]].map(([x,l,v]) => `<div><label>${l}</label>${inp(k + '.' + x, v, 'number')}</div>`).join('');
+    const zf = (x,l,v) => `<div><label>${l}</label>${inp(k + '.' + x, v, 'number')}</div>`;
+    const z = zf('gf','GF',f.gf) + '<span>/</span>' + zf('ma','MA',f.ma) + '<span>/</span>' + zf('ges','GES',f.ges) + zf('agt','AGT',f.agt) + zf('rs','RS',rsv);
     const t = [['al','Alarm'],['s3','S3'],['s4','S4'],['s1','S1'],['s2','S2']].map(([x,l]) => `<div><label>${l}</label>${inp(k + '.' + x, f[x] || '')}</div>`).join('');
     return `<div class="fzh">${FZ[k]} · ${FZNAME[k]}${f.ausMeldung ? ' <span class="warn" style="font-size:13px">Stärke aus Meldung – prüfen</span>' : ''}</div>
-      <div class="g5">${z}</div><div class="g5">${t}</div>`;
+      <div class="gz">${z}</div><div class="g5">${t}</div>`;
   };
-  openSheet(`<div class="sheet-t">${fmtDat(e.d)} · ${esc(e.sw)}</div>
+  openSheet(`<button type="button" class="sheet-x" id="ex">✕</button><div class="sheet-t">${fmtDat(e.d)} · ${esc(e.sw)}</div>
     <div class="g2"><div><label>Datum</label>${inp('d', e.d, 'date')}</div><div><label>Alarm</label>${inp('alarm', e.alarm)}</div>
     <div><label>Stichwort</label>${inp('sw', e.sw)}</div><div><label>Meldebild</label>${inp('mb', e.mb)}</div>
-    <div style="grid-column:1/-1"><label>Ort</label>${inp('ort', e.ort)}</div></div>
+    <div><label>Ort</label>${inp('ort', e.ort)}</div><div><label>Straße</label>${inp('str', e.str)}</div>
+    <div style="grid-column:1/-1"><label>Weitere Infos (Anlass)</label>${inp('anl', e.anl)}</div></div>
     <label>Einsatzart</label><div class="opts" style="--c:2" id="artopts">${ARTEN.map(a => `<button type="button" data-a="${a}" class="${a === e.art ? 'on' : ''}" style="color:${ARTC[a]}">${ARTLANG(a)}</button>`).join('')}</div>
     ${fzBlock('m')}${fzBlock('t')}
     ${e.nr ? `<div class="mut" style="margin-top:12px">Leitstellen-Nr. ${esc(e.nr)} · Quelle ${esc(e.src)}${e.kr ? ' · Kräfte gesamt ' + e.kr : ''}</div>` : ''}
@@ -446,7 +465,8 @@ function edit(id){
     <div class="g2"><button id="ecancel">Abbrechen</button><button id="edel" class="red">Löschen</button></div>`);
   let art = e.art;
   $('artopts').querySelectorAll('button').forEach(b => b.onclick = () => { art = b.dataset.a; $('artopts').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
-  $('ecancel').onclick = closeSheet;
+  $('ecancel').onclick = closeSheet; $('ex').onclick = closeSheet;
+  $('sheetin').querySelectorAll('input[type=number]').forEach(zahlSwipe);
   $('ers').onclick = () => { closeSheet(); rsHolen(e.d); };
   $('edel').onclick = () => {
     if (!confirm('Einsatz löschen?')) return;
