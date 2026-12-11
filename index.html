@@ -69,11 +69,11 @@
   .opts button.on{background:var(--blue)}
   .ein{padding:12px 0;border-bottom:1px solid var(--line)}
   .e1{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:700}
-  .e1 .dt{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .e1 .dt{font-variant-numeric:tabular-nums;white-space:nowrap;width:112px;flex:none;font-size:14px}
   .e1 .dt .wd{color:var(--mut);display:inline-block;width:26px}
   .e1 .sw{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .badge{font-size:11.5px;font-weight:700;padding:3px 7px;border-radius:8px;white-space:nowrap}
-  .e2{font-size:13px;color:var(--mut);margin:3px 0 0 90px;line-height:1.55}
+  .e2{font-size:13px;color:var(--mut);margin:3px 0 0 122px;line-height:1.55}
   .e2 b{color:#fff;font-weight:600}
   .e2 .fz{display:inline-block;width:42px;color:#fff;font-weight:700}
   .yh{color:var(--mut);font-weight:800;font-size:15px;margin:18px 0 2px}
@@ -90,11 +90,27 @@
   .seg button.on{background:var(--blue)}
   code{background:#33353c;padding:1px 5px;border-radius:5px}
   .warn{color:#ffc857}
+  #login{display:none;padding:34px 20px}
+  body.locked #login{display:block}
+  body.locked section,body.locked nav{display:none!important}
+  #login p{color:var(--mut);font-size:14px;line-height:1.55;margin:0 0 14px}
+  .ein.hist .e1{font-weight:600}
+  .ein.hist .sw{color:var(--mut);font-weight:500}
 </style>
 </head>
 <body>
 
 <div id="status"></div>
+
+<div id="login">
+  <h1 style="font-size:24px;margin:0 0 10px">Einsätze FF</h1>
+  <p>Ersteinrichtung: Die Daten liegen in deinem privaten GitHub-Repository. Der Token bleibt nur auf diesem Gerät.</p>
+  <label>Daten-Repository (Besitzer/Name)</label>
+  <input id="lrepo" placeholder="DanielS1290/EinsaetzeFF_data" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <label>GitHub-Token</label>
+  <input id="ltoken" type="password" placeholder="github_pat_..." autocomplete="off">
+  <button id="lbtn" class="primary" style="margin-top:20px">Verbinden</button>
+</div>
 
 <section id="t-dash">
   <h1>Dashboard</h1>
@@ -134,7 +150,7 @@
   <button id="sync" class="primary">Jetzt synchronisieren</button>
   <button id="logout">Abmelden (Token und Daten vom Gerät löschen)</button>
   <div class="mut" style="margin-top:12px;line-height:1.6" id="stand"></div>
-  <div class="mut" style="margin-top:12px">Die Einsätze liegen in <code>data/einsaetze.json</code>, die Original-Berichte in <code>berichte/</code>.</div>
+  <div class="mut" style="margin-top:12px">Die Einsätze liegen in <code>data/einsaetze.json</code>.</div>
 
   <h2>Anzeige</h2>
   <label><input id="fsauto" type="checkbox"> Vollbild beim ersten Antippen</label>
@@ -155,7 +171,7 @@
 </nav>
 
 <script>
-const VERSION = '2026-12-11.2';
+const VERSION = '2026-12-11.3';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -271,17 +287,15 @@ $('status').onclick = () => $('status').textContent = '';
 
 /* ---------- Speicher ---------- */
 const DEFAULT_REPO = 'DanielS1290/EinsaetzeFF_data';
-const cfg = () => ({repo: DEFAULT_REPO, ...JSON.parse(localStorage.getItem('cfg') || '{}')});
-const saveCfg = o => localStorage.setItem('cfg', JSON.stringify({...cfg(), ...o}));
+const cfg = () => ({repo: DEFAULT_REPO, ...JSON.parse(localStorage.getItem('ff_cfg') || '{}')});
+const saveCfg = o => localStorage.setItem('ff_cfg', JSON.stringify({...cfg(), ...o}));
 const now = () => new Date().toISOString();
 
-let DB = JSON.parse(localStorage.getItem('db') || 'null');
+let DB = JSON.parse(localStorage.getItem('ff_db') || 'null');
 if (!DB || DB.v !== 2) { DB = {v: 2, items: [], jahre: {}, dirty: false}; }   // alte Version mit eingebauten Daten verwerfen
 const HISTJ_ = () => DB.jahre || {};   // Jahre vor 2025 (nur Anzahl je Art) aus data/jahre.json
-const saveDB = () => localStorage.setItem('db', JSON.stringify(DB));
+const saveDB = () => localStorage.setItem('ff_db', JSON.stringify(DB));
 const einsaetze = () => DB.items.filter(e => !e.del).sort((a,b) => (b.d + (b.alarm || '')).localeCompare(a.d + (a.alarm || '')));
-let pendingFiles = JSON.parse(localStorage.getItem('pending') || '[]');   // Original-Berichte, die noch ins Repo sollen
-const savePending = () => { try { localStorage.setItem('pending', JSON.stringify(pendingFiles)); } catch(e) { pendingFiles = []; localStorage.removeItem('pending'); } };
 
 /* gleicher Einsatz? gleiche Leitstellen-Nr. oder gleiches Datum + Stichwort + Alarmzeit (Minute) */
 const gleich = (a, b) => (a.nr && b.nr && a.nr === b.nr) ||
@@ -306,7 +320,7 @@ const dif = (a, b) => { const x = sek(a), y = sek(b); if (x == null || y == null
 const mmss = s => s == null || isNaN(s) ? '–' : `${Math.floor(s/60)}:${String(Math.round(s % 60)).padStart(2,'0')}`;
 const hhmm = s => s == null || isNaN(s) ? '–' : `${Math.floor(s/3600)}:${String(Math.round(s % 3600 / 60)).padStart(2,'0')} h`;
 const wd = d => new Date(d + 'T12:00:00').toLocaleDateString('de-DE', {weekday:'short'}).replace('.','');
-const fmtKurz = d => d.slice(8,10) + '.' + d.slice(5,7) + '.';
+const fmtDat = d => d.slice(8,10) + '.' + d.slice(5,7) + '.' + d.slice(0,4);
 
 /* ---------- Arten ---------- */
 const ARTEN = ['Brand','TH','Einsatzbereitschaft','überörtlich Brand','BMA','überörtlich TH','Kreisbereitschaft'];
@@ -325,16 +339,31 @@ function fzZeile(k, f, alarm){
   return `<div><span class="fz">${FZ[k]}</span>S3 <b>${mmss(dif(a, f.s3))}</b> · S4 <b>${mmss(dif(a, f.s4))}</b> · ${st} · AGT ${f.agt}${f.ausMeldung ? ' <span class="warn">*</span>' : ''}</div>`;
 }
 function renderList(){
-  const L = einsaetze();
-  let h = '', jahr = '';
-  for (const e of L) {
-    const j = e.d.slice(0,4);
-    if (j !== jahr) { jahr = j; h += `<div class="yh">${j} · ${L.filter(x => x.d.startsWith(j)).length} Einsätze</div>`; }
-    const ort = e.ort ? ` · ${esc(e.ort)}` : '';
-    h += `<div class="ein"><div class="e1"><span class="dt"><span class="wd">${wd(e.d)}</span>${fmtKurz(e.d)}</span>` +
-      `<span class="sw"><span style="color:${swCol(e.sw)}">${esc(e.sw)}</span> <span style="font-weight:500">${esc(e.mb)}</span></span>${badge(e.art)}` +
-      `<button class="small" data-id="${esc(e.id)}">✎</button></div>` +
-      `<div class="e2"><div>${esc((e.alarm || '').slice(0,5))} Uhr${ort}</div>${fzZeile('m', e.m, e.alarm)}${fzZeile('t', e.t, e.alarm)}</div></div>`;
+  const L = einsaetze(), HJ = HISTJ_();
+  // Jahre vor 2025: nur Anzahl je Art bekannt -> Platzhalter-Zeilen (Datum, Zeiten und Personal kommen später)
+  const ph = {};
+  for (const j in HJ) {
+    const have = {};
+    L.filter(e => e.d.startsWith(j)).forEach(e => have[e.art] = (have[e.art] || 0) + 1);
+    ph[j] = [];
+    ARTEN.forEach(a => { for (let i = (HJ[j][a] || 0) - (have[a] || 0); i > 0; i--) ph[j].push(a); });
+  }
+  const jahre = [...new Set([...L.map(e => e.d.slice(0,4)), ...Object.keys(ph).filter(j => ph[j].length)])].sort().reverse();
+  let h = '';
+  for (const j of jahre) {
+    const reale = L.filter(e => e.d.startsWith(j)), pl = ph[j] || [];
+    h += `<div class="yh">${j} · ${reale.length + pl.length} Einsätze</div>`;
+    for (const e of reale) {
+      const ort = e.ort ? ` · ${esc(e.ort)}` : '';
+      h += `<div class="ein"><div class="e1"><span class="dt"><span class="wd">${wd(e.d)}</span>${fmtDat(e.d)}</span>` +
+        `<span class="sw"><span style="color:${swCol(e.sw)}">${esc(e.sw)}</span> <span style="font-weight:500">${esc(e.mb)}</span></span>${badge(e.art)}` +
+        `<button class="small" data-id="${esc(e.id)}">✎</button></div>` +
+        `<div class="e2"><div>${esc((e.alarm || '').slice(0,5))} Uhr${ort}</div>${fzZeile('m', e.m, e.alarm)}${fzZeile('t', e.t, e.alarm)}</div></div>`;
+    }
+    for (const a of pl) {
+      h += `<div class="ein hist"><div class="e1"><span class="dt"><span class="wd"></span>??.??.${j}</span>` +
+        `<span class="sw">Details folgen</span>${badge(a)}</div></div>`;
+    }
   }
   $('elist').innerHTML = h || '<div class="mut">Noch keine Einsätze.</div>';
   $('elist').querySelectorAll('button[data-id]').forEach(b => b.onclick = () => edit(b.dataset.id));
@@ -356,7 +385,7 @@ function edit(id){
       <div class="g5">${z}</div><div class="g5">${t}</div>
       <div class="g2"><div><label>Eingesetzt</label><select data-f="${k}.ein"><option${f.ein === 'Ja' ? ' selected' : ''}>Ja</option><option${f.ein !== 'Ja' ? ' selected' : ''}>Nein</option></select></div><div></div></div>`;
   };
-  openSheet(`<div class="sheet-t">${fmtKurz(e.d)}${e.d.slice(0,4)} · ${esc(e.sw)}</div>
+  openSheet(`<div class="sheet-t">${fmtDat(e.d)} · ${esc(e.sw)}</div>
     <div class="g2"><div><label>Datum</label>${inp('d', e.d, 'date')}</div><div><label>Alarm</label>${inp('alarm', e.alarm)}</div>
     <div><label>Stichwort</label>${inp('sw', e.sw)}</div><div><label>Meldebild</label>${inp('mb', e.mb)}</div>
     <div><label>Ort</label>${inp('ort', e.ort)}</div><div><label>Position S4 (RS)</label>${inp('rs', e.rs, 'number')}</div></div>
@@ -389,7 +418,7 @@ function edit(id){
 /* ---------- Import ---------- */
 async function pdfText(buf){
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-  const doc = await pdfjsLib.getDocument({data: buf}).promise, out = [];
+  const doc = await pdfjsLib.getDocument({data: new Uint8Array(buf.slice(0))}).promise, out = [];
   for (let p = 1; p <= doc.numPages; p++) {
     const c = await (await doc.getPage(p)).getTextContent(), L = {};
     c.items.forEach(i => { if (!i.str.trim()) return; const y = Math.round(i.transform[5]); (L[y] = L[y] || []).push(i); });
@@ -397,7 +426,6 @@ async function pdfText(buf){
   }
   return out.join('\n');
 }
-const b64 = buf => { let s = '', u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
 
 async function importFiles(files){
   if (!needCfg()) { say('Erst Token eintragen.', 'err'); return; }
@@ -409,12 +437,9 @@ async function importFiles(files){
       const r = isPdf ? parseBKSText(await pdfText(buf)) : parseBKSWorkbook(XLSX.read(buf, {type:'array'}));
       if (!r.e.d) throw new Error('Datum nicht gefunden.');
       const u = upsert(r.e);
-      const ext = isPdf ? 'pdf' : 'xlsx';
-      pendingFiles.push({path: `berichte/${r.e.d.slice(0,4)}/${r.e.d}_${r.e.nr || r.e.sw.replace(/\W/g,'')}.${ext}`, b64: b64(buf)});
-      savePending();
       const hint = [r.warn, (u.e.m && u.e.m.ausMeldung) || (u.e.t && u.e.t.ausMeldung) ? 'Stärke teilweise aus Meldungen – bitte prüfen' : '',
         u.e.t && u.e.t.s3 && !u.e.t.ges ? '08/19 ohne Stärke – bitte nachtragen' : ''].filter(Boolean).join(' · ');
-      res.push(`<div class="res"><b>${u.neu ? 'Neu' : 'Aktualisiert'}:</b> ${fmtKurz(u.e.d)}${u.e.d.slice(0,4)} <span style="color:${swCol(u.e.sw)}">${esc(u.e.sw)}</span> ${esc(u.e.mb)} ${badge(u.e.art)}
+      res.push(`<div class="res"><b>${u.neu ? 'Neu' : 'Aktualisiert'}:</b> ${fmtDat(u.e.d)} <span style="color:${swCol(u.e.sw)}">${esc(u.e.sw)}</span> ${esc(u.e.mb)} ${badge(u.e.art)}
         <button class="small" data-id="${esc(u.e.id)}" style="margin-left:6px">✎</button>${hint ? `<div class="warn" style="font-size:13px;margin-top:4px">${esc(hint)}</div>` : ''}</div>`);
     } catch (err) {
       res.push(`<div class="res err">${esc(f.name)}: ${esc(err.message)}</div>`);
@@ -588,18 +613,10 @@ async function sync(auto){
     const rc = await fetch(`https://api.github.com/repos/${cfg().repo}`, {headers: hdr(), cache: 'no-store'});
     if (rc.status === 401) throw new Error('Token ungültig oder abgelaufen.');
     if (rc.status === 404) throw new Error(`Repo „${cfg().repo}“ nicht gefunden oder der Token hat keinen Zugriff darauf.\nToken: Repository access → EinsaetzeFF_data auswählen.`);
-    // 1) Original-Berichte hochladen
-    let n = 0;
-    while (pendingFiles.length) {
-      const f = pendingFiles[0];
-      try { await putFile(f.path, f.b64, 'Bericht ' + f.path.split('/').pop()); }
-      catch (err) { if (err.status !== 422) throw err; }   // existiert schon
-      pendingFiles.shift(); savePending(); n++;
-    }
-    // 2) Jahreszahlen vor 2025 (nur lesen)
+    // 1) Jahreszahlen vor 2025 (nur lesen)
     const hj = await getFile('data/jahre.json');
     if (hj) { DB.jahre = JSON.parse(hj.text).jahre || {}; saveDB(); }
-    // 3) Einsätze zusammenführen (neuere Änderung gewinnt, gelöschte bleiben als Markierung)
+    // 2) Einsätze zusammenführen (neuere Änderung gewinnt, gelöschte bleiben als Markierung)
     for (let tries = 0; tries < 3; tries++) {
       const rem = await getFile('data/einsaetze.json');
       const remote = rem ? JSON.parse(rem.text).items || [] : [];
@@ -612,7 +629,7 @@ async function sync(auto){
       try { await putFile('data/einsaetze.json', utf8b64(JSON.stringify({stand: now(), version: VERSION, items: merged}, null, 1)), 'Einsätze (' + merged.filter(x => !x.del).length + ')', rem && rem.sha); break; }
       catch (err) { if (err.status !== 409 || tries === 2) throw err; }   // jemand anderes war schneller: neu laden und nochmal
     }
-    say(`Synchronisiert${n ? ` · ${n} Bericht(e) hochgeladen` : ''}.`, 'ok');
+    say('Synchronisiert.', 'ok');
   } catch (err) {
     say('Sync-Fehler:\n' + err.message, 'err');
   }
@@ -622,8 +639,21 @@ async function sync(auto){
 const autoSync = () => { if (cfg().auto !== false && needCfg()) sync(true); };
 function zeigeStand(){
   const c = DB.last ? new Date(DB.last).toLocaleString('de-DE', {dateStyle: 'short', timeStyle: 'short'}) : 'noch nie';
-  $('stand').innerHTML = `Letzte Synchronisierung: <b style="color:#fff">${c}</b>${DB.dirty ? ' · <span class="warn">lokale Änderungen offen</span>' : ''}${pendingFiles.length ? ` · ${pendingFiles.length} Bericht(e) offen` : ''}`;
+  $('stand').innerHTML = `Letzte Synchronisierung: <b style="color:#fff">${c}</b>${DB.dirty ? ' · <span class="warn">lokale Änderungen offen</span>' : ''}`;
 }
+$('lbtn').onclick = async () => {
+  const repo = $('lrepo').value.trim() || DEFAULT_REPO, token = $('ltoken').value.trim();
+  if (!token) { say('Bitte Token eintragen.', 'err'); return; }
+  say('Verbinde …');
+  try {
+    const r = await fetch(`https://api.github.com/repos/${repo}`, {headers: {'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json'}, cache: 'no-store'});
+    if (r.status === 401) throw new Error('Token ungültig oder abgelaufen.');
+    if (!r.ok) throw new Error(`Repo „${repo}“ nicht gefunden oder der Token hat keinen Zugriff darauf.`);
+  } catch (err) { say(err.message, 'err'); return; }
+  saveCfg({repo, token}); $('ltoken').value = '';
+  $('repo').value = repo; $('token').placeholder = '(gespeichert)';
+  renderAll(); tab('t-list'); sync(false);
+};
 $('sync').onclick = () => sync(false);
 $('save').onclick = () => {
   const t = $('token').value.trim();
@@ -633,8 +663,8 @@ $('save').onclick = () => {
 };
 $('logout').onclick = () => {
   if (!confirm('Token und alle lokalen Daten auf diesem Gerät löschen?')) return;
-  const c = cfg(); delete c.token; localStorage.setItem('cfg', JSON.stringify(c));
-  DB = {v: 2, items: [], jahre: {}, dirty: false}; saveDB(); pendingFiles = []; savePending();
+  const c = cfg(); delete c.token; localStorage.setItem('ff_cfg', JSON.stringify(c));
+  DB = {v: 2, items: [], jahre: {}, dirty: false}; saveDB();
   $('token').placeholder = 'github_pat_...'; renderAll(); say('Abgemeldet.', 'ok');
 };
 $('reset').onclick = async () => {
@@ -645,17 +675,16 @@ $('reset').onclick = async () => {
     if (!rem) { say('Im Repo liegt noch nichts.', 'err'); return; }
     DB = {v: 2, items: JSON.parse(rem.text).items, jahre: DB.jahre || {}, dirty: false, last: now()}; saveDB();
     const hj = await getFile('data/jahre.json'); if (hj) { DB.jahre = JSON.parse(hj.text).jahre || {}; saveDB(); }
-    pendingFiles = []; savePending(); renderAll(); say('Neu geladen.', 'ok');
+    renderAll(); say('Neu geladen.', 'ok');
   } catch (err) { say('Fehler: ' + err.message, 'err'); }
 };
 
 /* ---------- Tabs & Wischen ---------- */
-const SPERRE = '<div class="card" style="text-align:center"><b>Kein Zugang</b><div class="mut" style="margin-top:8px">Token unter ⚙ eintragen.</div></div>';
 function renderAll(){
   const ok = !!needCfg();
-  ['t-dash','t-list','t-imp'].forEach(id => $(id).querySelectorAll(':scope > :not(h1):not(.sperre)').forEach(el => el.style.display = ok ? '' : 'none'));
-  ['t-dash','t-list','t-imp'].forEach(id => { let s = $(id).querySelector('.sperre'); if (!s) { s = document.createElement('div'); s.className = 'sperre'; s.innerHTML = SPERRE; $(id).appendChild(s); } s.style.display = ok ? 'none' : ''; });
-  if (ok) { renderList(); renderDash(); } else { $('elist').innerHTML = ''; ['kpis','c-art','c-jahr','c-zeit','c-std','c-mon','c-top','ires'].forEach(i => $(i).innerHTML = ''); }
+  document.body.classList.toggle('locked', !ok);
+  if (ok) { renderList(); renderDash(); }
+  else { $('elist').innerHTML = ''; ['kpis','c-art','c-jahr','c-zeit','c-std','c-mon','c-top','ires'].forEach(i => $(i).innerHTML = ''); }
   zeigeStand();
 }
 const TABS = ['t-dash','t-list','t-imp','t-set'];
@@ -664,7 +693,7 @@ function tab(id, dir){
   document.querySelectorAll('section').forEach(s => { s.classList.toggle('on', s.id === id); s.classList.remove('fr','fl'); });
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === id));
   if (dir) { const s = $(id); void s.offsetWidth; s.classList.add(dir > 0 ? 'fr' : 'fl'); }
-  localStorage.setItem('tab', id); window.scrollTo(0, 0);
+  localStorage.setItem('ff_tab', id); window.scrollTo(0, 0);
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { const d = TABS.indexOf(b.dataset.tab) - TABS.indexOf(curTab()); tab(b.dataset.tab, Math.sign(d)); });
 let sx = 0, sy = 0, st = 0, sok = false;
@@ -697,13 +726,14 @@ $('fsauto').onchange = () => saveCfg({vollbild: $('fsauto').checked});
 (function init(){
   const c = cfg();
   $('repo').value = c.repo || DEFAULT_REPO;
+  $('lrepo').value = c.repo || DEFAULT_REPO;
   $('auto').checked = c.auto !== false;
   $('fsauto').checked = c.vollbild !== false;
   if (c.token) $('token').placeholder = '(gespeichert)';
   saveDB();
   $('ver').textContent = 'Version ' + VERSION;
   renderAll();
-  tab(localStorage.getItem('tab') || 't-list');
+  tab(localStorage.getItem('ff_tab') || 't-list');
   autoSync();
 })();
 </script>
