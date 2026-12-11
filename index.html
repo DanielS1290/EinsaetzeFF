@@ -74,9 +74,18 @@
   .dt .wd{color:var(--mut);display:inline-block;width:26px}
   .e1 .sw,.r1 .sw{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ein.g{display:grid;grid-template-columns:112px 1fr;column-gap:10px;align-items:start}
-  .ein.g > div{line-height:22px;min-width:0}
+  .ein.g > div{line-height:20px;min-width:0}
+  .ein.g > .dt,.ein.g > .r1{height:30px;display:flex;align-items:center}
   .r1{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:700}
-  .r1 button.small{margin:-5px 0}
+  button.edit{width:30px;height:30px;padding:0;flex:none;display:flex;align-items:center;justify-content:center}
+  .klein{font-size:12.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .anl{font-size:12.5px;color:var(--mut)}
+  .fzb{grid-row:span 2;display:grid;column-gap:5px;font-size:12.5px;color:var(--mut);line-height:20px;white-space:nowrap;align-items:center}
+  .fzb b{color:#fff;font-weight:600}
+  .fzb .fz{color:#fff;font-weight:700}
+  .fzb i{font-style:normal}
+  .fzb .rs{justify-self:end;align-self:center;padding-left:8px}
+  .fzb .rs b{font-size:15px;font-weight:800}
   .fzl{font-size:12.5px;color:var(--mut)}
   .fzl b{color:#fff;font-weight:600}
   .fzl .fz{color:#fff;font-weight:700}
@@ -176,7 +185,7 @@
 </nav>
 
 <script>
-const VERSION = '2026-12-11.4';
+const VERSION = '2026-12-11.5';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -226,8 +235,8 @@ function fertig(e, alle, meldungen){
       if (s) { Object.assign(e[k], s); e[k].ausMeldung = true; }
     }
   }
-  e.rs = rangS4(alle, 'm');
-  e.m.rs = e.rs;
+  e.alarm = e.m.al || e.t.al || e.alarm;   // Alarmierung der FW (erste Einheit kann z. B. der Rettungsdienst sein)
+  e.rs = null;                              // Anzahl RS steht nicht im Bericht – von Hand eintragen
   e.art = autoArt(e);
   e.id = e.nr ? 'L' + e.nr : 'D' + e.d + '-' + (e.alarm || '').replace(/:/g,'');
   return e;
@@ -245,7 +254,7 @@ function parseBKSWorkbook(wb){
   const e = {
     nr: String(r['Einsatznummer Leitstelle'] || '').trim(), d: isoD(al), alarm: tm(al),
     sw: String(r['Einsatzstichwort'] || '').trim(), mb: String(r['Meldebild'] || '').trim(),
-    ort: r['Einsatzstelle - Ort'], ot: r['Einsatzstelle - Ortsteil'], str: r['Einsatzstelle - Straße'], obj: r['Einsatzstelle - Objekt'],
+    anl: String(r['Einsatzstelle - Bemerkung Einsatzanlass'] || '').trim(), ort: r['Einsatzstelle - Ort'], ot: r['Einsatzstelle - Ortsteil'], str: r['Einsatzstelle - Straße'], obj: r['Einsatzstelle - Objekt'],
     kr: num(r['Ausgerückte Kräfte insgesamt']), src:'xlsx'
   };
   const alle = rows(fzSheet).filter(x => x['Fahrzeuge']).map(x => ({
@@ -261,13 +270,14 @@ function parseBKSWorkbook(wb){
 
 // PDF-Ausdruck aus dem BKS-Portal (Text zeilenweise)
 function parseBKSText(text){
-  const feld = label => { const m = text.match(new RegExp(label + ':\\s*(.+?)(?=\\s+[A-ZÄÖÜ][^:\\n]{1,60}:\\s|\\n|$)')); return m ? m[1].trim() : ''; };
+  const NEXT = '(?:Einsatzstelle - [^:\\n]{1,40}|Einsatzstichwort|Meldebild|Alarmierung durch|Zeitpunkt der Alarmierung der ersten Einheit|Nummer der Gefahrenmeldeanlage|Klassifikation des Einsatzes|Einsatzabbruch|Wetterlage)';
+  const feld = label => { const m = text.match(new RegExp(label + ':\\s*(.+?)(?=\\s+' + NEXT + ':|\\n|$)')); return m ? m[1].trim() : ''; };
   if (!/Einsatzstichwort/.test(text)) throw new Error('Kein BKS-Einsatzbericht im PDF erkannt.');
   const al = (text.match(/Zeitpunkt der Alarmierung der ersten Einheit:\s*(\d\d\.\d\d\.\d{4} \d\d:\d\d)/) || [])[1];
   const e = {
     nr: (text.match(/Einsatznummer Leitstelle:\s*(\d+)/) || [])[1] || '', d: isoD(al), alarm: tm(al),
     sw: feld('Einsatzstichwort'), mb: feld('Meldebild'),
-    ort: feld('Einsatzstelle - Ort'), ot: feld('Einsatzstelle - Ortsteil'), str: feld('Einsatzstelle - Straße'), obj: feld('Einsatzstelle - Objekt'),
+    anl: feld('Einsatzstelle - Bemerkung Einsatzanlass'), ort: feld('Einsatzstelle - Ort'), ot: feld('Einsatzstelle - Ortsteil'), str: feld('Einsatzstelle - Straße'), obj: feld('Einsatzstelle - Objekt'),
     kr: num((text.match(/Ausgerückte Kräfte insgesamt:\s*(\d+)/) || [])[1]), src:'pdf'
   };
   const TS = /(\d\d\.\d\d\.\d\d \d\d:\d\d:\d\d|\s-\s|Ja|Nein)/g;
@@ -314,6 +324,7 @@ function upsert(e){
     const alt = DB.items[i];
     if (alt.art && alt.src === 'excel') e.art = alt.art;          // Einordnung aus der Excel behalten
     if (alt.rs != null && e.rs == null) e.rs = alt.rs;
+    for (const k of ['m','t']) if (alt[k] && alt[k].rs != null && e[k] && e[k].rs == null) e[k].rs = alt[k].rs;
     DB.items[i] = {...alt, ...e, id: alt.id};
     DB.dirty = true; saveDB(); return {neu:false, e: DB.items[i]};
   }
@@ -331,17 +342,28 @@ const fmtDat = d => d.slice(8,10) + '.' + d.slice(5,7) + '.' + d.slice(0,4);
 /* ---------- Arten ---------- */
 const ARTEN = ['Brand','TH','Einsatzbereitschaft','überörtlich Brand','BMA','überörtlich TH','Kreisbereitschaft'];
 const INNER = new Set(ARTEN.slice(0,3));
-const ARTLAB = {'Brand':'Brand','TH':'TH','Einsatzbereitschaft':'Einsatzber.','überörtlich Brand':'Brand Ü','BMA':'BMA Ü','überörtlich TH':'TH Ü','Kreisbereitschaft':'Kreisber. Ü'};
-const ARTC = {'Brand':'#ef4444','TH':'#3b82f6','Einsatzbereitschaft':'#f97316','überörtlich Brand':'#ef4444','BMA':'#FF6969','überörtlich TH':'#22d3ee','Kreisbereitschaft':'#22c55e'};
+const ARTLAB = {'Brand':'Brand','TH':'TH','Einsatzbereitschaft':'Einsatzber.','überörtlich Brand':'Brand Ü','BMA':'BMA','überörtlich TH':'TH Ü','Kreisbereitschaft':'Kreisber.'};
+const ARTC = {'Brand':'#ef4444','TH':'#3b82f6','Einsatzbereitschaft':'#ec4899','überörtlich Brand':'#ef4444','BMA':'#f97316','überörtlich TH':'#3b82f6','Kreisbereitschaft':'#22c55e'};
+const istTH = e => e.art === 'TH' || e.art === 'überörtlich TH';
+const rsGes = e => { const a = e.m && e.m.rs, b = e.t && e.t.rs; return a == null && b == null ? (e.rs ?? null) : (a || 0) + (b || 0); };
 const swCol = s => /^B/i.test(s) ? '#f87171' : /^H/i.test(s) ? '#60a5fa' : /^G/i.test(s) ? '#fb923c' : /^[UW]/i.test(s) ? '#2dd4bf' : '#d1d5db';
 const lum = c => { const n = parseInt(c.slice(1), 16); return (0.299*(n>>16&255) + 0.587*(n>>8&255) + 0.114*(n&255)) / 255; };
 const badge = a => `<span class="badge" style="background:${ARTC[a] || '#555'};color:${lum(ARTC[a] || '#555555') > .6 ? '#1b1c20' : '#fff'}">${esc(ARTLAB[a] || a || '?')}</span>`;
 
 /* ---------- Liste ---------- */
-function fzZeile(k, f, alarm){
-  if (!f || (!f.s3 && !f.ges)) return `<span class="fz">${FZ[k]}</span> · nicht ausgerückt`;
+// Fahrzeugzeilen als Raster: Trennpunkte beider Fahrzeuge stehen genau untereinander
+function fzZeile(k, f, alarm, agt){
+  const fz = `<span class="fz">${FZ[k]}</span>`, p = '<i>·</i>';
+  if (!f || (!f.s3 && !f.ges)) return fz + p + `<span style="grid-column:3 / span ${agt ? 7 : 5}">nicht ausgerückt</span>`;
   const a = f.al || alarm;
-  return `<span class="fz">${FZ[k]}</span> · ${f.zf}/${f.gf}/${f.ma}/<b>${f.ges}</b> · ${f.agt} AGT · S3 <b>${mmss(dif(a, f.s3))}</b> · S4 <b>${mmss(dif(a, f.s4))}</b>${f.ausMeldung ? ' <span class="warn">*</span>' : ''}`;
+  return fz + p + `<span>${f.gf}/${f.ma}/<b>${f.ges}</b>${f.ausMeldung ? '<span class="warn">*</span>' : ''}</span>` +
+    (agt ? p + `<span>${f.agt} AGT</span>` : '') +
+    p + `<span>S3 <b>${mmss(dif(a, f.s3))}</b></span>` + p + `<span>S4 <b>${mmss(dif(a, f.s4))}</b></span>`;
+}
+function fzBlock(e){
+  const agt = !istTH(e), rs = rsGes(e), n = agt ? 9 : 7;
+  return `<div class="fzb" style="grid-template-columns:repeat(${n},auto) 1fr">${fzZeile('m', e.m, e.alarm, agt)}` +
+    `<span class="rs" style="grid-column:${n + 1};grid-row:1 / span 2">${rs != null ? `<b>${rs}</b> RS` : ''}</span>${fzZeile('t', e.t, e.alarm, agt)}</div>`;
 }
 function renderList(){
   const L = einsaetze(), HJ = HISTJ_();
@@ -361,11 +383,12 @@ function renderList(){
     for (const e of reale) {
       h += `<div class="ein g">` +
         `<div class="dt"><span class="wd">${wd(e.d)}</span>${fmtDat(e.d)}</div>` +
-        `<div class="r1"><span class="sw"><span style="color:${swCol(e.sw)}">${esc(e.sw)}</span>${e.mb ? ` · <span style="font-weight:500">${esc(e.mb)}</span>` : ''}</span>${badge(e.art)}<button class="small" data-id="${esc(e.id)}">✎</button></div>` +
-        `<div class="dt"><span class="wd"></span>${esc((e.alarm || '').slice(0,5))} Uhr</div>` +
-        `<div class="fzl">${fzZeile('m', e.m, e.alarm)}</div>` +
-        `<div class="ort">${esc(e.ort || '')}</div>` +
-        `<div class="fzl">${fzZeile('t', e.t, e.alarm)}</div></div>`;
+        `<div class="r1"><span class="sw"><span style="color:${swCol(e.sw)}">${esc(e.sw)}</span>${e.mb ? ` · <span style="font-weight:500">${esc(e.mb)}</span>` : ''}</span>${badge(e.art)}<button class="small edit" data-id="${esc(e.id)}">✎</button></div>` +
+        `<div class="klein">${esc((e.alarm || '').slice(0,5))} Uhr</div>` +
+        `<div class="anl">${esc(e.anl || '')}</div>` +
+        `<div class="klein">${esc(e.ort || '')}</div>` +
+        fzBlock(e) +
+        `<div class="klein">${esc(e.str || '')}</div></div>`;
     }
     for (const a of pl) {
       h += `<div class="ein hist"><div class="e1"><span class="dt"><span class="wd"></span>??.??.${j}</span>` +
@@ -534,7 +557,7 @@ function kennzahlen(L){   // wie „Ber.Übersicht“ in der Excel
   const B = L.filter(e => /^B/i.test(e.sw));
   k['AGT bei B-Einsätzen'] = fmt1(avg(B.map(e => (e.m ? e.m.agt : 0) + (e.t ? e.t.agt : 0))));
   k['Personal E-Stelle'] = fmt1(avg(L.map(e => (e.m && e.m.s3 ? e.m.ges : 0) + (e.t && e.t.s3 ? e.t.ges : 0))));
-  k['Position S4 (RS)'] = fmt1(avg(L.map(e => e.rs)));
+    k['RS an E-Stelle'] = fmt1(avg(L.map(rsGes)));
   k['Gesamteinsatzdauer'] = hhmm(L.reduce((s,e) => s + (Math.max(dif(e.alarm || (e.m && e.m.al), e.m && e.m.s2) || 0, dif(e.alarm || (e.t && e.t.al), e.t && e.t.s2) || 0)), 0));
   return k;
 }
