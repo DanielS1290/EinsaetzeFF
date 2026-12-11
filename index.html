@@ -69,10 +69,18 @@
   .sheet-in{background:var(--card);border-radius:26px;width:100%;max-width:500px;padding:16px;max-height:88vh;overflow-y:auto}
   .sheet-t{font-weight:800;font-size:19px;margin:4px 44px 10px 4px}
   .sheet-x{position:sticky;top:0;float:right;width:36px;height:36px;margin:0 0 -36px;padding:0;border-radius:50%;background:#3a3d45;font-size:18px;z-index:2}
-  .gz{display:grid;grid-template-columns:1fr 6px 1fr 6px 1fr 1fr 1fr;gap:2px;align-items:end}
-  .gz span{text-align:center;padding-bottom:11px;color:var(--mut)}
-  .gz input{padding:11px 4px;font-size:15px;border-radius:12px;background:#33353c;text-align:center;touch-action:none}
+  .gz{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .gz>div{position:relative}
+  .gz>div:nth-child(-n+2)::after{content:'/';position:absolute;right:-6px;width:6px;text-align:center;bottom:11px;color:var(--mut);line-height:20px}
+  .gz input{width:52px;display:block;margin:0 auto;padding:11px 4px;font-size:15px;border-radius:12px;background:#33353c;text-align:center;touch-action:none}
   .gz label{margin:6px 0 3px;font-size:11.5px;text-align:center}
+  input[type=date]{text-align:center}
+  input[type=date]::-webkit-date-and-time-value{text-align:center}
+  input.zeit{cursor:pointer}
+  #tp{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:70;display:flex;align-items:center;justify-content:center;padding:14px}
+  #tp .box{background:var(--card);border-radius:26px;width:100%;max-width:340px;padding:16px}
+  #tp .cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  #tp select{padding:6px;font-size:18px;text-align:center;border-radius:12px;background:#33353c;color:#fff;border:0}
   .opts{display:grid;grid-template-columns:repeat(var(--c,1),1fr);gap:8px}
   .opts button{margin:0;background:#33353c;font-weight:600;padding:13px 14px;font-size:15px;text-align:center}
   .opts button.on{background:var(--blue)}
@@ -82,7 +90,7 @@
   .e1 .dt{width:112px;flex:none}
   .dt .wd{color:var(--mut);display:inline-block;width:26px}
   .e1 .sw,.r1 .sw{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .ein.g{display:grid;grid-template-columns:92px 1fr;column-gap:6px;align-items:start}
+  .ein.g{display:grid;grid-template-columns:94px 1fr;column-gap:6px;align-items:start}
   .ein.g > div{line-height:20px;min-width:0}
   .ein.g > .dt,.ein.g > .r1{height:30px;display:flex;align-items:center}
   .r1{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:700}
@@ -94,7 +102,7 @@
   .fzb b{color:#fff;font-weight:600}
   .fzb .fz{color:#fff;font-weight:700}
   .fzb i{font-style:normal}
-  .fzb .rs{justify-self:start;align-self:center}
+  .fzb .rs{justify-self:start;align-self:center;display:flex;gap:5px}
   .fzb .rs b{font-size:inherit;font-weight:600}
   .fzl{font-size:12.5px;color:var(--mut)}
   .fzl b{color:#fff;font-weight:600}
@@ -196,7 +204,7 @@
 </nav>
 
 <script>
-const VERSION = '2026-12-11.11';
+const VERSION = '2026-12-11.12';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -377,7 +385,7 @@ function fzZeile(k, f, alarm, agt){
 function fzBlock(e){
   const agt = !istTH(e), rs = rsGes(e), n = agt ? 9 : 7;
   return `<div class="fzb" style="grid-template-columns:repeat(${n + 1},auto)">${fzZeile('m', e.m, e.alarm, agt)}` +
-    `<span class="rs" style="grid-column:${n + 1};grid-row:1 / span 2">${rs != null ? `<b>${rs}</b> RS` : ''}</span>${fzZeile('t', e.t, e.alarm, agt)}</div>`;
+    `<span class="rs" style="grid-column:${n + 1};grid-row:1 / span 2">${rs != null ? `<i>·</i><span><b>${rs}</b> RS</span>` : ''}</span>${fzZeile('t', e.t, e.alarm, agt)}</div>`;
 }
 function renderList(){
   const L = einsaetze(), HJ = HISTJ_();
@@ -441,6 +449,26 @@ function zahlSwipe(inp){
   }, {passive: false});
   inp.addEventListener('touchend', ev => { if (moved) ev.preventDefault(); y0 = null; });
 }
+// Uhrzeit per Auswahl statt Tastatur
+function zeitWahl(inp){
+  inp.readOnly = true; inp.classList.add('zeit'); inp.setAttribute('inputmode', 'none');
+  inp.addEventListener('click', () => {
+    const m = (inp.value || '').match(/(\d+):(\d+)(?::(\d+))?/), v = m ? [+m[1], +m[2], +(m[3] || 0)] : [0, 0, 0];
+    const opt = (n, sel) => Array.from({length: n}, (_, i) => `<option value="${i}"${i === sel ? ' selected' : ''}>${String(i).padStart(2, '0')}</option>`).join('');
+    const d = document.createElement('div'); d.id = 'tp';
+    d.innerHTML = `<div class="box"><div class="sheet-t">${esc(inp.previousElementSibling ? inp.previousElementSibling.textContent : 'Uhrzeit')}</div><div class="cols"><select size="6">${opt(24, v[0])}</select><select size="6">${opt(60, v[1])}</select><select size="6">${opt(60, v[2])}</select></div>
+      <button class="primary" type="button" data-a="ok">OK</button><div class="g2"><button type="button" data-a="leer">Leeren</button><button type="button" data-a="x">Abbrechen</button></div></div>`;
+    document.body.appendChild(d);
+    const sel = d.querySelectorAll('select');
+    sel.forEach(x => { const o = x.options[x.selectedIndex]; if (o) x.scrollTop = Math.max(0, o.offsetTop - 60); });
+    d.onclick = ev => {
+      const a = ev.target.dataset && ev.target.dataset.a;
+      if (ev.target === d || a === 'x') d.remove();
+      else if (a === 'leer') { inp.value = ''; d.remove(); }
+      else if (a === 'ok') { inp.value = [...sel].map(x => String(x.value).padStart(2, '0')).join(':'); d.remove(); }
+    };
+  });
+}
 function edit(id){
   const e = DB.items.find(x => x.id === id); if (!e) return;
   const inp = (n, v, t) => `<input data-f="${n}" value="${esc(v ?? '')}"${t ? ` type="${t}"` : ''}>`;
@@ -448,12 +476,12 @@ function edit(id){
     const f = e[k] || leerFz();
     const rsv = f.rs !== undefined ? f.rs : (k === 'm' ? e.rs : null);
     const zf = (x,l,v) => `<div><label>${l}</label>${inp(k + '.' + x, v, 'number')}</div>`;
-    const z = zf('gf','GF',f.gf) + '<span>/</span>' + zf('ma','MA',f.ma) + '<span>/</span>' + zf('ges','GES',f.ges) + zf('agt','AGT',f.agt) + zf('rs','RS',rsv);
+    const z = zf('gf','GF',f.gf) + zf('ma','MA',f.ma) + zf('ges','GES',f.ges) + zf('agt','AGT',f.agt) + zf('rs','RS',rsv);
     const t = [['al','Alarm'],['s3','S3'],['s4','S4'],['s1','S1'],['s2','S2']].map(([x,l]) => `<div><label>${l}</label>${inp(k + '.' + x, f[x] || '')}</div>`).join('');
-    return `<div class="fzh">${FZ[k]} · ${FZNAME[k]}${f.ausMeldung ? ' <span class="warn" style="font-size:13px">Stärke aus Meldung – prüfen</span>' : ''}</div>
+    return `<div class="fzh">${FZ[k]}&ensp;·&ensp;${FZNAME[k]}${f.ausMeldung ? ' <span class="warn" style="font-size:13px">Stärke aus Meldung – prüfen</span>' : ''}</div>
       <div class="gz">${z}</div><div class="g5">${t}</div>`;
   };
-  openSheet(`<button type="button" class="sheet-x" id="ex">✕</button><div class="sheet-t">${fmtDat(e.d)} · ${esc(e.sw)}<br><a href="${esc(e.hp && e.hp.url || 'https://www.feuerwehr-burgschwalbach.de/einsatzabteilung/einsaetze/')}" target="_blank" rel="noopener" style="color:#60a5fa;font-size:14px;font-weight:600">Einsatz öffnen ↗</a></div>
+  openSheet(`<button type="button" class="sheet-x" id="ex">✕</button><div class="sheet-t">${fmtDat(e.d)} · ${esc(e.sw)} · <a href="${esc(e.hp && e.hp.url || 'https://www.feuerwehr-burgschwalbach.de/einsatzabteilung/einsaetze/')}" target="_blank" rel="noopener" style="color:#60a5fa;font-size:15px;font-weight:600;white-space:nowrap">Einsatz öffnen ↗</a></div>
     <div class="g2"><div><label>Datum</label>${inp('d', e.d, 'date')}</div><div><label>Alarm</label>${inp('alarm', e.alarm)}</div>
     <div><label>Stichwort</label>${inp('sw', e.sw)}</div><div><label>Meldebild</label>${inp('mb', e.mb)}</div>
     <div><label>Ort</label>${inp('ort', e.ort)}</div><div><label>Straße</label>${inp('str', e.str)}</div>
@@ -469,6 +497,7 @@ function edit(id){
   $('artopts').querySelectorAll('button').forEach(b => b.onclick = () => { art = b.dataset.a; $('artopts').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
   $('ecancel').onclick = closeSheet; $('ex').onclick = closeSheet;
   $('sheetin').querySelectorAll('input[type=number]').forEach(zahlSwipe);
+  $('sheetin').querySelectorAll('input[data-f]').forEach(i => { if (/^(alarm|[mt]\.(al|s\d))$/.test(i.dataset.f)) zeitWahl(i); });
   $('ers').onclick = () => { closeSheet(); rsHolen(e.d); };
   $('edel').onclick = () => {
     if (!confirm('Einsatz löschen?')) return;
