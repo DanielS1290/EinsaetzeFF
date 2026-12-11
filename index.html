@@ -23,7 +23,8 @@
   button.primary{background:var(--blue);padding:20px;font-size:19px;border-radius:24px}
   button.small{width:auto;margin:0;padding:6px 12px;font-size:14px;border-radius:10px;background:#34363d}
   button.red{background:#7f1d1d}
-  #status{position:fixed;left:20px;right:20px;max-width:480px;margin:0 auto;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:60;padding:12px 14px;border-radius:16px;background:#33363d;box-shadow:0 6px 24px rgba(0,0,0,.55);white-space:pre-wrap;font-size:15px}
+  #status{position:fixed;left:20px;right:20px;max-width:480px;margin:0 auto;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:60;padding:12px 14px;border-radius:16px;background:#33363d;box-shadow:0 6px 24px rgba(0,0,0,.55);white-space:pre-wrap;font-size:15px;text-align:center;line-height:1.35}
+  #status b.ok{display:inline-block;font-size:1em;line-height:1;vertical-align:-1px;color:#22c55e}
   #status:empty{display:none}
   .ok{color:#6ee787}.err{color:#ff7b7b}.mut{color:var(--mut);font-size:13px}
   section{display:none;padding:14px 20px}
@@ -73,11 +74,12 @@
   .e1 .dt{width:112px;flex:none}
   .dt .wd{color:var(--mut);display:inline-block;width:26px}
   .e1 .sw,.r1 .sw{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .ein.g{display:grid;grid-template-columns:112px 1fr;column-gap:10px;align-items:start}
+  .ein.g{display:grid;grid-template-columns:86px 1fr;column-gap:6px;align-items:start}
   .ein.g > div{line-height:20px;min-width:0}
   .ein.g > .dt,.ein.g > .r1{height:30px;display:flex;align-items:center}
   .r1{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:700}
-  button.edit{width:30px;height:30px;padding:0;flex:none;display:flex;align-items:center;justify-content:center}
+  .ein.g{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background .3s}
+  .ein.g.press{background:#2a2d34}
   .klein{font-size:12.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .anl{font-size:12.5px;color:var(--mut)}
   .fzb{grid-row:span 2;display:grid;column-gap:5px;font-size:12.5px;color:var(--mut);line-height:20px;white-space:nowrap;align-items:center}
@@ -186,7 +188,7 @@
 </nav>
 
 <script>
-const VERSION = '2026-12-11.6';
+const VERSION = '2026-12-11.8';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -299,7 +301,7 @@ function parseBKSText(text){
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let sayT = null;
-const say = (t, c) => { const s = $('status'); s.textContent = c === 'ok' ? t.replace(/\.$/, ' ') : t; if (c === 'ok') s.insertAdjacentHTML('beforeend', '<b style="color:#22c55e">✔</b>'); s.className = c || ''; clearTimeout(sayT); if (t) sayT = setTimeout(() => s.textContent = '', c === 'err' ? 10000 : 5000); };
+const say = (t, c) => { const s = $('status'); s.textContent = c === 'ok' ? t.replace(/\.$/, ' ') : t; if (c === 'ok') s.insertAdjacentHTML('beforeend', '<b class="ok">✔</b>'); s.className = c || ''; clearTimeout(sayT); if (t) sayT = setTimeout(() => s.textContent = '', c === 'err' ? 10000 : 5000); };
 $('status').onclick = () => $('status').textContent = '';
 
 /* ---------- Speicher ---------- */
@@ -348,7 +350,7 @@ const ARTC = {'Brand':'#ef4444','TH':'#3b82f6','Einsatzbereitschaft':'#ec4899','
 const ARTLANG = a => /^überörtlich/.test(a) ? ARTLAB[a] + ' überörtl.' : ARTLAB[a];
 const istTH = e => e.art === 'TH' || e.art === 'überörtlich TH';
 const rsGes = e => { const a = e.m && e.m.rs, b = e.t && e.t.rs; return a == null && b == null ? (e.rs ?? (e.hp ? e.hp.rs : null) ?? null) : (a || 0) + (b || 0); };
-const swCol = s => /^B/i.test(s) ? '#f87171' : /^H/i.test(s) ? '#60a5fa' : /^G/i.test(s) ? '#fb923c' : /^[UW]/i.test(s) ? '#2dd4bf' : '#d1d5db';
+const swCol = s => /^B/i.test(s) ? '#ef4444' : /^H/i.test(s) ? '#60a5fa' : /^G/i.test(s) ? '#fb923c' : /^[UW]/i.test(s) ? '#2dd4bf' : '#d1d5db';
 const lum = c => { const n = parseInt(c.slice(1), 16); return (0.299*(n>>16&255) + 0.587*(n>>8&255) + 0.114*(n&255)) / 255; };
 const badge = a => { const c = ARTC[a] || '#555555';
   return INNER.has(a) ? `<span class="badge" style="background:${c};border:1.5px solid ${c};color:${lum(c) > .6 ? '#1b1c20' : '#fff'}">${esc(ARTLAB[a] || a || '?')}</span>`
@@ -385,9 +387,9 @@ function renderList(){
     const reale = L.filter(e => e.d.startsWith(j)), pl = ph[j] || [];
     h += `<div class="yh">${j} · ${reale.length + pl.length} Einsätze</div>`;
     for (const e of reale) {
-      h += `<div class="ein g">` +
+      h += `<div class="ein g" data-lp="${esc(e.id)}">` +
         `<div class="dt">${fmtDat(e.d)}</div>` +
-        `<div class="r1"><span class="sw"><span style="color:${swCol(e.sw)}">${esc(e.sw)}</span>${e.mb ? ` · <span style="font-weight:500">${esc(e.mb)}</span>` : ''}</span>${badge(e.art)}<button class="small edit" data-id="${esc(e.id)}">✎</button></div>` +
+        `<div class="r1"><span class="sw"><span style="color:${swCol(e.sw)}">${esc(e.sw)}</span>${e.mb ? ` · <span style="font-weight:500">${esc(e.mb)}</span>` : ''}</span>${badge(e.art)}</div>` +
         `<div class="klein">${wd(e.d)} ${esc((e.alarm || '').slice(0,5))} Uhr</div>` +
         `<div class="anl">${esc(e.anl || '')}</div>` +
         `<div class="klein">${esc(e.ort || '')}</div>` +
@@ -400,7 +402,7 @@ function renderList(){
     }
   }
   $('elist').innerHTML = h || '<div class="mut">Noch keine Einsätze.</div>';
-  $('elist').querySelectorAll('button[data-id]').forEach(b => b.onclick = () => edit(b.dataset.id));
+  $('elist').querySelectorAll('[data-lp]').forEach(el => langDruck(el, () => edit(el.dataset.lp)));
 }
 
 /* ---------- Bearbeiten ---------- */
@@ -408,6 +410,18 @@ function openSheet(html){ $('sheetin').innerHTML = html; $('sheet').hidden = fal
 const closeSheet = () => $('sheet').hidden = true;
 $('sheet').onclick = e => { if (e.target === $('sheet')) closeSheet(); };
 
+// Langes Drücken (ca. 0,5 s) öffnet die Bearbeitung; Bewegen/Wischen bricht ab
+function langDruck(el, fn){
+  let t = null, x = 0, y = 0;
+  const stop = () => { clearTimeout(t); t = null; el.classList.remove('press'); };
+  el.addEventListener('pointerdown', ev => {
+    x = ev.clientX; y = ev.clientY; el.classList.add('press');
+    t = setTimeout(() => { stop(); if (navigator.vibrate) navigator.vibrate(30); fn(); }, 500);
+  });
+  el.addEventListener('pointermove', ev => { if (t && Math.hypot(ev.clientX - x, ev.clientY - y) > 10) stop(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => el.addEventListener(n, stop));
+  el.addEventListener('contextmenu', ev => ev.preventDefault());
+}
 function edit(id){
   const e = DB.items.find(x => x.id === id); if (!e) return;
   const inp = (n, v, t) => `<input data-f="${n}" value="${esc(v ?? '')}"${t ? ` type="${t}"` : ''}>`;
