@@ -163,6 +163,7 @@
   <label><input id="auto" type="checkbox"> Beim Öffnen und nach dem Import automatisch synchronisieren</label>
   <button id="save">Speichern</button>
   <button id="sync">Jetzt synchronisieren</button>
+  <button id="rssync">RS von Homepage holen</button>
   <div class="mut" style="margin-top:12px;line-height:1.6" id="stand"></div>
   <div class="mut" style="margin-top:12px">Die Einsätze liegen in <code>data/einsaetze.json</code>.</div>
 
@@ -185,7 +186,7 @@
 </nav>
 
 <script>
-const VERSION = '2026-12-11.5';
+const VERSION = '2026-12-11.6';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -298,7 +299,7 @@ function parseBKSText(text){
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let sayT = null;
-const say = (t, c) => { const s = $('status'); s.textContent = t; s.className = c || ''; clearTimeout(sayT); if (t) sayT = setTimeout(() => s.textContent = '', c === 'err' ? 10000 : 5000); };
+const say = (t, c) => { const s = $('status'); s.textContent = c === 'ok' ? t.replace(/\.$/, ' ') : t; if (c === 'ok') s.insertAdjacentHTML('beforeend', '<b style="color:#22c55e">✔</b>'); s.className = c || ''; clearTimeout(sayT); if (t) sayT = setTimeout(() => s.textContent = '', c === 'err' ? 10000 : 5000); };
 $('status').onclick = () => $('status').textContent = '';
 
 /* ---------- Speicher ---------- */
@@ -342,13 +343,16 @@ const fmtDat = d => d.slice(8,10) + '.' + d.slice(5,7) + '.' + d.slice(0,4);
 /* ---------- Arten ---------- */
 const ARTEN = ['Brand','TH','Einsatzbereitschaft','überörtlich Brand','BMA','überörtlich TH','Kreisbereitschaft'];
 const INNER = new Set(ARTEN.slice(0,3));
-const ARTLAB = {'Brand':'Brand','TH':'TH','Einsatzbereitschaft':'Einsatzber.','überörtlich Brand':'Brand Ü','BMA':'BMA','überörtlich TH':'TH Ü','Kreisbereitschaft':'Kreisber.'};
+const ARTLAB = {'Brand':'Brand','TH':'TH','Einsatzbereitschaft':'Einsatzber.','überörtlich Brand':'Brand','BMA':'BMA','überörtlich TH':'TH','Kreisbereitschaft':'Kreisber.'};
 const ARTC = {'Brand':'#ef4444','TH':'#3b82f6','Einsatzbereitschaft':'#ec4899','überörtlich Brand':'#ef4444','BMA':'#f97316','überörtlich TH':'#3b82f6','Kreisbereitschaft':'#22c55e'};
+const ARTLANG = a => /^überörtlich/.test(a) ? ARTLAB[a] + ' überörtl.' : ARTLAB[a];
 const istTH = e => e.art === 'TH' || e.art === 'überörtlich TH';
-const rsGes = e => { const a = e.m && e.m.rs, b = e.t && e.t.rs; return a == null && b == null ? (e.rs ?? null) : (a || 0) + (b || 0); };
+const rsGes = e => { const a = e.m && e.m.rs, b = e.t && e.t.rs; return a == null && b == null ? (e.rs ?? (e.hp ? e.hp.rs : null) ?? null) : (a || 0) + (b || 0); };
 const swCol = s => /^B/i.test(s) ? '#f87171' : /^H/i.test(s) ? '#60a5fa' : /^G/i.test(s) ? '#fb923c' : /^[UW]/i.test(s) ? '#2dd4bf' : '#d1d5db';
 const lum = c => { const n = parseInt(c.slice(1), 16); return (0.299*(n>>16&255) + 0.587*(n>>8&255) + 0.114*(n&255)) / 255; };
-const badge = a => `<span class="badge" style="background:${ARTC[a] || '#555'};color:${lum(ARTC[a] || '#555555') > .6 ? '#1b1c20' : '#fff'}">${esc(ARTLAB[a] || a || '?')}</span>`;
+const badge = a => { const c = ARTC[a] || '#555555';
+  return INNER.has(a) ? `<span class="badge" style="background:${c};border:1.5px solid ${c};color:${lum(c) > .6 ? '#1b1c20' : '#fff'}">${esc(ARTLAB[a] || a || '?')}</span>`
+    : `<span class="badge" style="background:transparent;border:1.5px solid ${c};color:${c}">${esc(ARTLAB[a] || a || '?')}</span>`; };
 
 /* ---------- Liste ---------- */
 // Fahrzeugzeilen als Raster: Trennpunkte beider Fahrzeuge stehen genau untereinander
@@ -357,8 +361,8 @@ function fzZeile(k, f, alarm, agt){
   if (!f || (!f.s3 && !f.ges)) return fz + p + `<span style="grid-column:3 / span ${agt ? 7 : 5}">nicht ausgerückt</span>`;
   const a = f.al || alarm;
   return fz + p + `<span>${f.gf}/${f.ma}/<b>${f.ges}</b>${f.ausMeldung ? '<span class="warn">*</span>' : ''}</span>` +
-    (agt ? p + `<span>${f.agt} AGT</span>` : '') +
-    p + `<span>S3 <b>${mmss(dif(a, f.s3))}</b></span>` + p + `<span>S4 <b>${mmss(dif(a, f.s4))}</b></span>`;
+    p + `<span>S3 <b>${mmss(dif(a, f.s3))}</b></span>` + p + `<span>S4 <b>${mmss(dif(a, f.s4))}</b></span>` +
+    (agt ? p + `<span><b>${f.agt}</b> AGT</span>` : '');
 }
 function fzBlock(e){
   const agt = !istTH(e), rs = rsGes(e), n = agt ? 9 : 7;
@@ -382,9 +386,9 @@ function renderList(){
     h += `<div class="yh">${j} · ${reale.length + pl.length} Einsätze</div>`;
     for (const e of reale) {
       h += `<div class="ein g">` +
-        `<div class="dt"><span class="wd">${wd(e.d)}</span>${fmtDat(e.d)}</div>` +
+        `<div class="dt">${fmtDat(e.d)}</div>` +
         `<div class="r1"><span class="sw"><span style="color:${swCol(e.sw)}">${esc(e.sw)}</span>${e.mb ? ` · <span style="font-weight:500">${esc(e.mb)}</span>` : ''}</span>${badge(e.art)}<button class="small edit" data-id="${esc(e.id)}">✎</button></div>` +
-        `<div class="klein">${esc((e.alarm || '').slice(0,5))} Uhr</div>` +
+        `<div class="klein">${wd(e.d)} ${esc((e.alarm || '').slice(0,5))} Uhr</div>` +
         `<div class="anl">${esc(e.anl || '')}</div>` +
         `<div class="klein">${esc(e.ort || '')}</div>` +
         fzBlock(e) +
@@ -419,14 +423,17 @@ function edit(id){
     <div class="g2"><div><label>Datum</label>${inp('d', e.d, 'date')}</div><div><label>Alarm</label>${inp('alarm', e.alarm)}</div>
     <div><label>Stichwort</label>${inp('sw', e.sw)}</div><div><label>Meldebild</label>${inp('mb', e.mb)}</div>
     <div style="grid-column:1/-1"><label>Ort</label>${inp('ort', e.ort)}</div></div>
-    <label>Einsatzart</label><div class="opts" style="--c:2" id="artopts">${ARTEN.map(a => `<button type="button" data-a="${a}" class="${a === e.art ? 'on' : ''}" style="color:${ARTC[a]}">${ARTLAB[a]}</button>`).join('')}</div>
+    <label>Einsatzart</label><div class="opts" style="--c:2" id="artopts">${ARTEN.map(a => `<button type="button" data-a="${a}" class="${a === e.art ? 'on' : ''}" style="color:${ARTC[a]}">${ARTLANG(a)}</button>`).join('')}</div>
     ${fzBlock('m')}${fzBlock('t')}
     ${e.nr ? `<div class="mut" style="margin-top:12px">Leitstellen-Nr. ${esc(e.nr)} · Quelle ${esc(e.src)}${e.kr ? ' · Kräfte gesamt ' + e.kr : ''}</div>` : ''}
+    <div class="mut" style="margin-top:10px">Homepage: ${e.hp ? `${e.hp.ges ?? '?'} Kräfte (${e.hp.agt ?? '?'} AGT, <b style="color:#fff">${e.hp.rs ?? '?'} RS</b>) · Nr. ${esc(e.hp.nr || '')} · <a href="${esc(e.hp.url)}" target="_blank" rel="noopener" style="color:#60a5fa">öffnen</a>` : 'noch nicht gefunden'}</div>
+    <button id="ers" type="button">RS von Homepage holen</button>
     <button class="primary" id="esave">Speichern</button>
     <div class="g2"><button id="ecancel">Abbrechen</button><button id="edel" class="red">Löschen</button></div>`);
   let art = e.art;
   $('artopts').querySelectorAll('button').forEach(b => b.onclick = () => { art = b.dataset.a; $('artopts').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
   $('ecancel').onclick = closeSheet;
+  $('ers').onclick = () => { closeSheet(); rsHolen(e.d); };
   $('edel').onclick = () => {
     if (!confirm('Einsatz löschen?')) return;
     Object.keys(e).forEach(k => { if (!['id'].includes(k)) delete e[k]; });
@@ -539,7 +546,7 @@ function yearChart(y){
     s += `<text x="${x+bw/2}" y="${yy-4}" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">${tot(j)}</text>`;
     s += `<text x="${x+bw/2}" y="${H-7}" text-anchor="middle" fill="${j === jahrSel ? '#fff' : '#9a9ca4'}" font-size="9" font-weight="${j === jahrSel ? 800 : 400}">${j.slice(2)}</text>`;
   });
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${s}</svg><div class="legend l2" style="margin-top:8px">${ARTEN.map(k => `<div class="lg"><i style="background:${ARTC[k]}"></i><span>${ARTLAB[k]}</span></div>`).join('')}</div>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${s}</svg><div class="legend l2" style="margin-top:8px">${ARTEN.map(k => `<div class="lg"><i style="${INNER.has(k) ? 'background:' + ARTC[k] : 'border:2px solid ' + ARTC[k] + ';box-sizing:border-box'}"></i><span>${ARTLANG(k)}</span></div>`).join('')}</div>`;
 }
 function kennzahlen(L){   // wie „Ber.Übersicht“ in der Excel
   const k = {};
@@ -577,7 +584,7 @@ function renderDash(){
     [ges && jahrSel !== 'alle' ? (tage / ges).toFixed(1) : '–', 'alle x Tage'],
     [L.filter(e => e.m && e.m.s3).length, '08/44 ausgerückt'], [L.filter(e => e.t && e.t.s3).length, '08/19 ausgerückt']]
     .map(k => `<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
-  $('c-art').innerHTML = donut(ARTEN.map(k => [ARTLAB[k], cnt[k] || 0, ARTC[k]]));
+  $('c-art').innerHTML = donut(ARTEN.map(k => [ARTLANG(k), cnt[k] || 0, ARTC[k]]));
   $('c-jahr').innerHTML = yearChart(yz);
 
   // Zeiten: gewähltes Jahr gegen Vorjahr (bei „Alle“: alle Jahre mit Zeiten)
@@ -633,6 +640,48 @@ async function putFile(path, contentB64, msg, sha){
   }
 }
 
+/* ---------- Homepage (RS) ---------- */
+const swCode = s => ((s || '').match(/[A-Z]\d\.\d{2}/i) || [''])[0].toUpperCase();
+function hpAnwenden(H){
+  let n = 0;
+  for (const e of DB.items) {
+    if (e.del || !e.d) continue;
+    const c = H.filter(h => h.d === e.d && (!h.sw || !swCode(e.sw) || h.sw.toUpperCase() === swCode(e.sw)));
+    if (!c.length) continue;
+    const min = h => { const [a, b] = [(h.zeit || '00:00'), (e.alarm || '00:00').slice(0,5)].map(x => +x.slice(0,2) * 60 + +x.slice(3,5)); return Math.abs(a - b); };
+    const h = c.sort((a, b) => min(a) - min(b))[0];
+    const neu = {id: h.id, nr: h.nr, ges: h.ges, agt: h.agt, rs: h.rs, url: h.url};
+    if (JSON.stringify(e.hp) === JSON.stringify(neu)) continue;
+    e.hp = neu; e.upd = now(); DB.dirty = true; n++;
+  }
+  if (n) saveDB();
+  return n;
+}
+// GitHub Action im Daten-Repo starten, auf Ende warten, dann synchronisieren
+async function rsHolen(datum){
+  if (!needCfg()) { say('Repo/Token fehlen (Einstellungen).', 'err'); return; }
+  const base = `https://api.github.com/repos/${cfg().repo}/actions`;
+  say('Homepage wird gelesen …');
+  try {
+    const start = Date.now() - 5000;
+    const r = await fetch(`${base}/workflows/homepage.yml/dispatches`, {method: 'POST', headers: hdr(),
+      body: JSON.stringify({ref: 'main', inputs: {datum: datum || '', alle: 'false'}})});
+    if (r.status === 403 || r.status === 404) throw new Error('Token darf die Action nicht starten.\nToken: Permissions → Actions → Read and write.');
+    if (!r.ok) throw new Error(r.status + ': ' + (await r.text()).slice(0, 200));
+    for (let i = 0; i < 60; i++) {            // max. ca. 5 min
+      await new Promise(res => setTimeout(res, 5000));
+      const q = await (await fetch(`${base}/workflows/homepage.yml/runs?per_page=3&event=workflow_dispatch`, {headers: hdr(), cache: 'no-store'})).json();
+      const run = (q.workflow_runs || []).find(x => new Date(x.created_at).getTime() >= start);
+      if (!run) continue;
+      if (run.status !== 'completed') { say('Homepage wird gelesen … (' + (i + 1) * 5 + ' s)'); continue; }
+      if (run.conclusion !== 'success') throw new Error('Action fehlgeschlagen – Details im Daten-Repo unter Actions.');
+      await sync(false);
+      return;
+    }
+    throw new Error('Action läuft noch – später nochmal synchronisieren.');
+  } catch (err) { say('RS-Sync-Fehler:\n' + err.message, 'err'); }
+}
+
 let syncing = false;
 async function sync(auto){
   if (syncing) return;
@@ -647,6 +696,9 @@ async function sync(auto){
     // 1) Jahreszahlen vor 2025 (nur lesen)
     const hj = await getFile('data/jahre.json');
     if (hj) { DB.jahre = JSON.parse(hj.text).jahre || {}; saveDB(); }
+    // 1b) RS/AGT von der Homepage (data/homepage.json, erzeugt von der GitHub Action)
+    const hp = await getFile('data/homepage.json');
+    if (hp) { DB.hpStand = JSON.parse(hp.text).stand; hpAnwenden(JSON.parse(hp.text).items || []); }
     // 2) Einsätze zusammenführen (neuere Änderung gewinnt, gelöschte bleiben als Markierung)
     for (let tries = 0; tries < 3; tries++) {
       const rem = await getFile('data/einsaetze.json');
@@ -686,6 +738,7 @@ $('lbtn').onclick = async () => {
   renderAll(); tab('t-list'); sync(false);
 };
 $('sync').onclick = () => sync(false);
+$('rssync').onclick = () => rsHolen('');
 $('save').onclick = () => {
   const t = $('token').value.trim();
   saveCfg({repo: $('repo').value.trim() || DEFAULT_REPO, auto: $('auto').checked, ...(t ? {token: t} : {})});
