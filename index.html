@@ -106,11 +106,11 @@
   .ein.g.press{background:#2a2d34}
   .klein{font-size:12.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .anl{font-size:12.5px;color:var(--mut)}
-  .fzb{grid-row:span 2;display:grid;justify-content:start;column-gap:5px;font-size:12.5px;color:var(--mut);line-height:22px;white-space:nowrap;align-items:center;grid-auto-rows:22px}
+  .fzb{grid-row:span 2;display:grid;justify-content:start;column-gap:3px;font-size:12.5px;color:var(--mut);line-height:22px;white-space:nowrap;align-items:center;grid-auto-rows:22px}
   .fzb{font-variant-numeric:tabular-nums}
   .fzb b{color:#fff;font-weight:600}
   .fzb .fz{color:#fff;font-weight:700}
-  .fzb i{font-style:normal}
+  .fzb i{font-style:normal;justify-self:center}
   .fzb .rs{justify-self:start;align-self:center;display:flex;gap:5px}
   .fzb .rs b{font-size:inherit;font-weight:600}
   .fzl{font-size:12.5px;color:var(--mut)}
@@ -215,7 +215,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.12-4';
+const VERSION = '26.12.12-6';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -396,8 +396,15 @@ function fzZeile(k, f, alarm, agt){
     (agt ? p + `<span><b>${f.agt}</b> AGT</span>` : '');
 }
 function fzBlock(e){
+  if (!e.m && !e.t) {
+    const h = e.hp || {}, t = [];
+    if (h.ges != null) t.push(`<b>${h.ges}</b> Kräfte`);
+    if (h.agt != null && !istTH(e)) t.push(`<b>${h.agt}</b> AGT`);
+    if (h.rs != null) t.push(`<b>${h.rs}</b> RS`);
+    return `<div class="fzb" style="display:block">${t.join(' <i>·</i> ') || 'keine Fahrzeugdaten'}</div>`;
+  }
   const agt = !istTH(e), rs = rsGes(e), n = agt ? 9 : 7;
-  return `<div class="fzb" style="grid-template-columns:repeat(${n + 1},auto)">${fzZeile('m', e.m, e.alarm, agt)}` +
+  return `<div class="fzb" style="grid-template-columns:2.7em .2em 2.4em .2em 3.1em .2em 3.1em${agt ? ' .2em 2.9em' : ''} auto">${fzZeile('m', e.m, e.alarm, agt)}` +
     `<span class="rs" style="grid-column:${n + 1};grid-row:1 / span 2">${rs != null ? `<i>·</i><span><b>${rs}</b> RS</span>` : ''}</span>${fzZeile('t', e.t, e.alarm, agt)}</div>`;
 }
 function renderList(){
@@ -419,7 +426,7 @@ function renderList(){
     for (const [ei, e] of reale.entries()) {
       h += `<div class="ein g${ende === 'reale' && ei === reale.length - 1 ? ' yend' : ''}" data-lp="${esc(e.id)}">` +
         `<div class="dt">${fmtDat(e.d)}</div>` +
-        `<div class="r1"><span class="sw"><span style="color:${swCol(e.sw)}">${esc(e.sw)}</span>${e.mb ? ` · <span style="font-weight:500">${esc(e.mb)}</span>` : ''}</span><span class="bx">${badge(e.art)}</span></div>` +
+        `<div class="r1"><span class="sw">${e.sw ? `<span style="color:${swCol(e.sw)}">${esc(e.sw)}</span>` : ''}${e.mb ? `${e.sw ? ' · ' : ''}<span style="font-weight:500">${esc(e.mb)}</span>` : ''}</span><span class="bx">${badge(e.art)}</span></div>` +
         `<div class="klein">${wd(e.d)}, ${esc((e.alarm || '').slice(0,5))} Uhr</div>` +
         `<div class="anl">${esc(e.anl || '')}</div>` +
         `<div class="klein">${esc((e.ort || '').replace(/Burgschwalbach/g, 'Burgschwalb.'))}</div>` +
@@ -520,12 +527,14 @@ function edit(id){
     DB.dirty = true; saveDB(); closeSheet(); renderAll(); autoSync();
   };
   $('esave').onclick = () => {
+    const had = {m: !!e.m, t: !!e.t};
     $('sheetin').querySelectorAll('[data-f]').forEach(el => {
       const [a, b] = el.dataset.f.split('.'), v = el.value.trim();
       const val = el.type === 'number' ? (v === '' ? (b === 'rs' ? null : 0) : Number(v)) : (b && /^(al|s\d)$/.test(b) ? tm(v) : v);
       if (b) { e[a] = e[a] || leerFz(); e[a][b] = val; } else e[a] = val;
     });
     for (const k of ['m','t']) if (e[k]) delete e[k].ausMeldung;
+    for (const k of ['m','t']) { const f = e[k]; if (f && !had[k] && !f.ges && !f.agt && !f.s3 && !f.s4 && !f.al && f.rs == null) delete e[k]; }
     e.rs = e.m ? e.m.rs : null;
     e.art = art; e.upd = now();
     DB.dirty = true; saveDB(); closeSheet(); renderAll(); say('Gespeichert.', 'ok'); autoSync();
@@ -640,10 +649,11 @@ function kennzahlen(L){   // wie „Ber.Übersicht“ in der Excel
     }
     k[nm + ' Besatzung'] = fmt1(avg(aus.map(e => e[key].ges)));
   }
-  const B = L.filter(e => /^B/i.test(e.sw));
+  const LD = L.filter(e => e.m || e.t);
+  const B = LD.filter(e => /^B/i.test(e.sw));
   k['AGT bei B-Einsätzen'] = fmt1(avg(B.map(e => (e.m ? e.m.agt : 0) + (e.t ? e.t.agt : 0))));
-  k['Personal E-Stelle'] = fmt1(avg(L.map(e => (e.m && e.m.s3 ? e.m.ges : 0) + (e.t && e.t.s3 ? e.t.ges : 0))));
-    k['RS an E-Stelle'] = fmt1(avg(L.map(rsGes)));
+  k['Personal E-Stelle'] = fmt1(avg(LD.map(e => (e.m && e.m.s3 ? e.m.ges : 0) + (e.t && e.t.s3 ? e.t.ges : 0))));
+    k['RS an E-Stelle'] = fmt1(avg(L.map(rsGes).filter(v => v != null)));
   k['Gesamteinsatzdauer'] = hhmm(L.reduce((s,e) => s + (Math.max(dif(e.alarm || (e.m && e.m.al), e.m && e.m.s2) || 0, dif(e.alarm || (e.t && e.t.al), e.t && e.t.s2) || 0)), 0));
   return k;
 }
