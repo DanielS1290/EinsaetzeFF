@@ -215,7 +215,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.12-7';
+const VERSION = '26.12.12-8';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -406,7 +406,7 @@ function fzBlock(e){
     return `<div class="fzb" style="display:block">${e.art === 'Kreisbereitschaft' ? '' : t.join(' <i>·</i> ') || 'keine Fahrzeugdaten'}</div>`;
   }
   const agt = !istTH(e), rs = rsGes(e), n = agt ? 9 : 7;
-  return `<div class="fzb" style="grid-template-columns:2.7em .2em 2.4em .2em 3.1em .2em 3.1em${agt ? ' .2em 2.9em' : ''} auto">${fzZeile('m', e.m, e.alarm, agt)}` +
+  return `<div class="fzb" style="grid-template-columns:3.2em .5em 2.8em .5em 3.7em .5em 3.7em${agt ? ' .5em 3.5em' : ''} auto">${fzZeile('m', e.m, e.alarm, agt)}` +
     `<span class="rs" style="grid-column:${n + 1};grid-row:1 / span 2">${rs != null ? `<i>·</i><span><b>${rs}</b> RS</span>` : ''}</span>${fzZeile('t', e.t, e.alarm, agt)}</div>`;
 }
 function renderList(){
