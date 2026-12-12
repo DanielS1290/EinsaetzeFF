@@ -74,7 +74,10 @@
   .gz>div:nth-child(-n+2)::after{content:'/';position:absolute;right:-6px;width:6px;text-align:center;bottom:11px;color:var(--mut);line-height:20px}
   .gz input{width:52px;display:block;margin:0 auto;padding:11px 4px;font-size:15px;border-radius:12px;background:#33353c;text-align:center;touch-action:none}
   .gz label{margin:6px 0 3px;font-size:11.5px;text-align:center}
-  input[type=date]{text-align:center}
+  input[type=date]{text-align:center;display:flex;justify-content:center}
+  input[type=date]::-webkit-datetime-edit{flex:none;text-align:center}
+  .sheet button:not(.primary):not(.red):not(.sheet-x):not([data-a]){background:#3a3d45}
+  #tp button:not(.primary){background:#3a3d45}
   input[type=date]::-webkit-date-and-time-value{text-align:center}
   input.zeit{cursor:pointer}
   #tp{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:70;display:flex;align-items:center;justify-content:center;padding:14px}
@@ -84,21 +87,26 @@
   .opts{display:grid;grid-template-columns:repeat(var(--c,1),1fr);gap:8px}
   .opts button{margin:0;background:#33353c;font-weight:600;padding:13px 14px;font-size:15px;text-align:center}
   .opts button.on{background:var(--blue)}
+  .art{display:grid;grid-template-columns:repeat(12,1fr);gap:8px}
+  .art button{grid-column:span 3;margin:0;padding:11px 4px;font-size:14px;background:transparent;border:2px solid transparent;border-radius:14px;text-align:center}
+  .art button:nth-child(n+5){grid-column:span 4}
+  .art button.on{background:transparent;border-color:currentColor}
   .ein{padding:12px 0;border-bottom:1px solid var(--line)}
   .e1{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:700}
   .dt{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px;font-weight:700}
   .e1 .dt{width:112px;flex:none}
   .dt .wd{color:var(--mut);display:inline-block;width:26px}
   .e1 .sw,.r1 .sw{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .ein.g{display:grid;grid-template-columns:95px 1fr;column-gap:6px;align-items:start}
-  .ein.g > div{line-height:20px;min-width:0}
-  .ein.g > .dt,.ein.g > .r1{height:30px;display:flex;align-items:center}
+  .ein.g{display:grid;grid-template-columns:92px 1fr;column-gap:6px;align-items:start}
+  .ein.g{grid-auto-rows:22px}
+  .ein.g > div{line-height:22px;min-width:0}
+  .ein.g > .dt,.ein.g > .r1{height:22px;display:flex;align-items:center}
   .r1{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:700}
   .ein.g{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background .3s}
   .ein.g.press{background:#2a2d34}
   .klein{font-size:12.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .anl{font-size:12.5px;color:var(--mut)}
-  .fzb{grid-row:span 2;display:grid;justify-content:start;column-gap:5px;font-size:12.5px;color:var(--mut);line-height:20px;white-space:nowrap;align-items:center}
+  .fzb{grid-row:span 2;display:grid;justify-content:start;column-gap:5px;font-size:12.5px;color:var(--mut);line-height:22px;white-space:nowrap;align-items:center;grid-auto-rows:22px}
   .fzb b{color:#fff;font-weight:600}
   .fzb .fz{color:#fff;font-weight:700}
   .fzb i{font-style:normal}
@@ -110,11 +118,12 @@
   .ort{font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .badge{font-size:11.5px;font-weight:700;padding:3px 7px;border-radius:8px;white-space:nowrap}
   .yh{color:#fff;font-weight:800;font-size:17px;margin:18px 0 2px;text-align:center}
+  .yh:not(:first-of-type){border-top:1px solid #fff;padding-top:14px;margin-top:22px}
   .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .g5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
   .g5 input,.g2 input,.g2 select{padding:11px 8px;font-size:15px;border-radius:12px;background:#33353c;text-align:center}
   .g5 label,.g2 label{margin:6px 0 3px;font-size:11.5px;text-align:center}
-  .fzh{margin:18px 0 0;font-weight:800;font-size:16px}
+  .fzh{margin:18px 0 0;font-weight:800;font-size:16px;text-align:center}
   .drop{border:2px dashed #3a3d45;border-radius:24px;padding:26px 16px;text-align:center;color:var(--mut);margin:14px 0}
   .drop.over{border-color:var(--blue);color:#fff}
   .res{padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px}
@@ -204,7 +213,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.12-1';
+const VERSION = '26.12.12-2';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -363,6 +372,8 @@ const ARTEN = ['Brand','TH','Einsatzbereitschaft','überörtlich Brand','BMA','�
 const INNER = new Set(ARTEN.slice(0,3));
 const ARTLAB = {'Brand':'Brand','TH':'TH','Einsatzbereitschaft':'Einsatzber.','überörtlich Brand':'Brand','BMA':'BMA','überörtlich TH':'TH','Kreisbereitschaft':'Kreisber.'};
 const ARTC = {'Brand':'#ef4444','TH':'#3b82f6','Einsatzbereitschaft':'#ec4899','überörtlich Brand':'#ef4444','BMA':'#f97316','überörtlich TH':'#3b82f6','Kreisbereitschaft':'#22c55e'};
+const ARTREI = ['Brand','überörtlich Brand','TH','überörtlich TH','BMA','Einsatzbereitschaft','Kreisbereitschaft'];
+const ARTBTN = {'Brand':'Brand','überörtlich Brand':'Brand Ü','TH':'TH','überörtlich TH':'TH Ü','BMA':'BMA','Einsatzbereitschaft':'Einsatzber.','Kreisbereitschaft':'Kreisber.'};
 const ARTLANG = a => /^überörtlich/.test(a) ? ARTLAB[a] + ' überörtl.' : ARTLAB[a];
 const istTH = e => e.art === 'TH' || e.art === 'überörtlich TH';
 const rsGes = e => { const a = e.m && e.m.rs, b = e.t && e.t.rs; return a == null && b == null ? (e.rs ?? (e.hp ? e.hp.rs : null) ?? null) : (a || 0) + (b || 0); };
@@ -376,7 +387,7 @@ const badge = a => { const c = ARTC[a] || '#555555';
 // Fahrzeugzeilen als Raster: Trennpunkte beider Fahrzeuge stehen genau untereinander
 function fzZeile(k, f, alarm, agt){
   const fz = `<span class="fz">${FZ[k]}</span>`, p = '<i>·</i>';
-  if (!f || (!f.s3 && !f.ges)) return fz + p + `<span style="grid-column:3 / span ${agt ? 7 : 5}">nicht ausgerückt</span>`;
+  if (!f || (!f.s3 && !f.ges)) return fz + `<span style="grid-column:2 / span ${agt ? 8 : 6};text-align:center">nicht ausgerückt</span>`;
   const a = f.al || alarm;
   return fz + p + `<span>${f.gf}/${f.ma}/<b>${f.ges}</b>${f.ausMeldung ? '<span class="warn">*</span>' : ''}</span>` +
     p + `<span>S3 <b>${mmss(dif(a, f.s3))}</b></span>` + p + `<span>S4 <b>${mmss(dif(a, f.s4))}</b></span>` +
@@ -408,7 +419,7 @@ function renderList(){
         `<div class="r1"><span class="sw"><span style="color:${swCol(e.sw)}">${esc(e.sw)}</span>${e.mb ? ` · <span style="font-weight:500">${esc(e.mb)}</span>` : ''}</span>${badge(e.art)}</div>` +
         `<div class="klein">${wd(e.d)}, ${esc((e.alarm || '').slice(0,5))} Uhr</div>` +
         `<div class="anl">${esc(e.anl || '')}</div>` +
-        `<div class="klein">${esc(e.ort || '')}</div>` +
+        `<div class="klein">${esc((e.ort || '').replace(/Burgschwalbach/g, 'Burgschwalb'))}</div>` +
         fzBlock(e) +
         `<div class="klein">${esc(e.str || '')}</div></div>`;
     }
@@ -481,12 +492,11 @@ function edit(id){
     return `<div class="fzh">${FZ[k]}&ensp;·&ensp;${FZNAME[k]}${f.ausMeldung ? ' <span class="warn" style="font-size:13px">Stärke aus Meldung – prüfen</span>' : ''}</div>
       <div class="gz">${z}</div><div class="g5">${t}</div>`;
   };
-  openSheet(`<button type="button" class="sheet-x" id="ex">✕</button><div class="sheet-t">${fmtDat(e.d)} · ${esc(e.sw)} · <a href="${esc(e.hp && e.hp.url || 'https://www.feuerwehr-burgschwalbach.de/einsatzabteilung/einsaetze/')}" target="_blank" rel="noopener" style="color:#60a5fa;font-size:15px;font-weight:600;white-space:nowrap">Einsatz öffnen ↗</a></div>
+  openSheet(`<button type="button" class="sheet-x" id="ex">✕</button><div class="sheet-t">${fmtDat(e.d)} · ${esc(e.sw)} · <a href="${esc(e.hp && e.hp.url || 'https://www.feuerwehr-burgschwalbach.de/einsatzabteilung/einsaetze/')}" target="_blank" rel="noopener" style="color:#60a5fa;font-size:15px;font-weight:600;white-space:nowrap;text-decoration:none">Einsatz öffnen ↗</a></div>
     <div class="g2"><div><label>Datum</label>${inp('d', e.d, 'date')}</div><div><label>Alarm</label>${inp('alarm', e.alarm)}</div>
     <div><label>Stichwort</label>${inp('sw', e.sw)}</div><div><label>Meldebild</label>${inp('mb', e.mb)}</div>
-    <div><label>Ort</label>${inp('ort', e.ort)}</div><div><label>Straße</label>${inp('str', e.str)}</div>
-    <div style="grid-column:1/-1"><label>Weitere Infos (Anlass)</label>${inp('anl', e.anl)}</div></div>
-    <label>Einsatzart</label><div class="opts" style="--c:2" id="artopts">${ARTEN.map(a => `<button type="button" data-a="${a}" class="${a === e.art ? 'on' : ''}" style="color:${ARTC[a]}">${ARTLANG(a)}</button>`).join('')}</div>
+    <div><label>Ort</label>${inp('ort', e.ort)}</div><div><label>Straße</label>${inp('str', e.str)}</div></div>
+    <label>Einsatzart</label><div class="art" id="artopts">${ARTREI.map(a => `<button type="button" data-a="${a}" class="${a === e.art ? 'on' : ''}" style="color:${ARTC[a]}">${ARTBTN[a]}</button>`).join('')}</div>
     ${fzBlock('m')}${fzBlock('t')}
     ${e.nr ? `<div class="mut" style="margin-top:12px">Leitstellen-Nr. ${esc(e.nr)} · Quelle ${esc(e.src)}${e.kr ? ' · Kräfte gesamt ' + e.kr : ''}</div>` : ''}
     <div class="mut" style="margin-top:10px">Homepage: ${e.hp ? `${e.hp.ges ?? '?'} Kräfte (${e.hp.agt ?? '?'} AGT, <b style="color:#fff">${e.hp.rs ?? '?'} RS</b>) · Nr. ${esc(e.hp.nr || '')} · <a href="${esc(e.hp.url)}" target="_blank" rel="noopener" style="color:#60a5fa">öffnen</a>` : 'noch nicht gefunden'}</div>
