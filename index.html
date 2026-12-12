@@ -106,6 +106,7 @@
   .ein.g.press{background:#2a2d34}
   .klein{font-size:12.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .anl{font-size:12.5px;color:var(--mut)}
+  .anl b{color:#fff;font-weight:600}
   .fzb{grid-row:span 2;display:grid;justify-content:start;column-gap:3px;font-size:12.5px;color:var(--mut);line-height:22px;white-space:nowrap;align-items:center;grid-auto-rows:22px}
   .fzb{font-variant-numeric:tabular-nums}
   .fzb b{color:#fff;font-weight:600}
@@ -215,7 +216,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.12-8';
+const VERSION = '26.12.12-9';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -397,14 +398,14 @@ function fzZeile(k, f, alarm, agt){
     p + `<span>S3 <b>${mmss(dif(a, f.s3))}</b></span>` + p + `<span>S4 <b>${mmss(dif(a, f.s4))}</b></span>` +
     (agt ? p + `<span><b>${f.agt}</b> AGT</span>` : '');
 }
-function fzBlock(e){
-  if (!e.m && !e.t) {
+function hpInfo(e){
     const h = e.hp || {}, t = [];
     if (h.ges != null) t.push(`<b>${h.ges}</b> Kräfte`);
     if (h.agt != null && !istTH(e)) t.push(`<b>${h.agt}</b> AGT`);
     if (h.rs != null) t.push(`<b>${h.rs}</b> RS`);
-    return `<div class="fzb" style="display:block">${e.art === 'Kreisbereitschaft' ? '' : t.join(' <i>·</i> ') || 'keine Fahrzeugdaten'}</div>`;
-  }
+    return e.art === 'Kreisbereitschaft' ? '' : t.join(' <i style="font-style:normal">·</i> ') || 'keine Fahrzeugdaten';
+}
+function fzBlock(e){
   const agt = !istTH(e), rs = rsGes(e), n = agt ? 9 : 7;
   return `<div class="fzb" style="grid-template-columns:3.2em .5em 2.8em .5em 3.7em .5em 3.7em${agt ? ' .5em 3.5em' : ''} auto">${fzZeile('m', e.m, e.alarm, agt)}` +
     `<span class="rs" style="grid-column:${n + 1};grid-row:1 / span 2">${rs != null ? `<i>·</i><span><b>${rs}</b> RS</span>` : ''}</span>${fzZeile('t', e.t, e.alarm, agt)}</div>`;
@@ -430,10 +431,14 @@ function renderList(){
         `<div class="dt">${fmtDat(e.d)}</div>` +
         `<div class="r1"><span class="sw">${e.sw ? `<span style="color:${swCol(e.sw)}">${esc(e.sw)}</span>` : ''}${e.mb ? `${e.sw ? ' · ' : ''}<span style="font-weight:500">${esc(e.mb)}</span>` : ''}</span><span class="bx">${badge(e.art)}</span></div>` +
         `<div class="klein">${wd(e.d)}, ${esc((e.alarm || '').slice(0,5))} Uhr</div>` +
-        `<div class="anl">${esc(e.anl || '')}</div>` +
-        `<div class="klein">${esc((e.ort || '').replace(/Burgschwalbach/g, 'Burgschwalb.'))}</div>` +
-        fzBlock(e) +
-        `<div class="klein">${esc(e.str || '')}</div></div>`;
+        (e.m || e.t
+          ? `<div class="anl">${esc(e.anl || '')}</div>` +
+            `<div class="klein">${esc((e.ort || '').replace(/Burgschwalbach/g, 'Burgschwalb.'))}</div>` + fzBlock(e) +
+            `<div class="klein">${esc(e.str || '')}</div></div>`
+          // ohne Fahrzeugdaten (ältere Jahre): kompakt in 3 Zeilen
+          : `<div class="anl">${hpInfo(e)}</div>` +
+            `<div class="klein">${esc((e.ort || '').replace(/Burgschwalbach/g, 'Burgschwalb.'))}</div>` +
+            `<div class="anl">${esc([e.str, e.anl].filter(Boolean).join(' · '))}</div></div>`);
     }
     for (const [ai, a] of pl.entries()) {
       h += `<div class="ein hist${ende === 'pl' && ai === pl.length - 1 ? ' yend' : ''}"><div class="e1"><span class="dt"><span class="wd"></span>??.??.${j}</span>` +
