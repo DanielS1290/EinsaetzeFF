@@ -215,7 +215,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.12-6';
+const VERSION = '26.12.12-7';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -227,7 +227,9 @@ const num = v => { const n = parseInt(String(v ?? '').trim(), 10); return isNaN(
 const leerFz = () => ({zf:0, gf:0, ma:0, ges:0, agt:0, al:null, s3:null, s4:null, ein:'', s1:null, s2:null});
 
 function autoArt(e){
-  const inner = /burgschwalbach/i.test(`${e.ort || ''} ${e.ot || ''}`);
+  // innerorts nur, wenn ausschließlich Burgschwalbach genannt ist (sobald etwas anderes dabeisteht: überörtlich)
+  const ortTxt = `${e.ort || ''} ${e.ot || ''}`;
+  const inner = /burgschwalbach/i.test(ortTxt) && !/[a-zäöüß]/i.test(ortTxt.replace(/burgschwalbach/gi, ''));
   const brand = /^B/i.test(e.sw || '');
   if (inner) return brand ? 'Brand' : 'TH';
   if (/BMA/i.test(e.mb || '') || /^B2\.07/.test(e.sw || '')) return 'BMA';
@@ -401,7 +403,7 @@ function fzBlock(e){
     if (h.ges != null) t.push(`<b>${h.ges}</b> Kräfte`);
     if (h.agt != null && !istTH(e)) t.push(`<b>${h.agt}</b> AGT`);
     if (h.rs != null) t.push(`<b>${h.rs}</b> RS`);
-    return `<div class="fzb" style="display:block">${t.join(' <i>·</i> ') || 'keine Fahrzeugdaten'}</div>`;
+    return `<div class="fzb" style="display:block">${e.art === 'Kreisbereitschaft' ? '' : t.join(' <i>·</i> ') || 'keine Fahrzeugdaten'}</div>`;
   }
   const agt = !istTH(e), rs = rsGes(e), n = agt ? 9 : 7;
   return `<div class="fzb" style="grid-template-columns:2.7em .2em 2.4em .2em 3.1em .2em 3.1em${agt ? ' .2em 2.9em' : ''} auto">${fzZeile('m', e.m, e.alarm, agt)}` +
