@@ -216,7 +216,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.12-9';
+const VERSION = '26.12.12-10';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -400,6 +400,7 @@ function fzZeile(k, f, alarm, agt){
 }
 function hpInfo(e){
     const h = e.hp || {}, t = [];
+    if (h.keine) return '';
     if (h.ges != null) t.push(`<b>${h.ges}</b> Kräfte`);
     if (h.agt != null && !istTH(e)) t.push(`<b>${h.agt}</b> AGT`);
     if (h.rs != null) t.push(`<b>${h.rs}</b> RS`);
