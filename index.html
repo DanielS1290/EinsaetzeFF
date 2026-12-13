@@ -62,6 +62,14 @@
   th{color:var(--mut);font-weight:600}
   td:first-child,th:first-child{text-align:left}
   tr.grp td{color:var(--mut);font-size:12px;padding-top:14px;border-bottom:0;font-weight:700}
+  .jahr{display:grid;grid-template-columns:52px minmax(0,180px) 52px;justify-content:center;gap:10px;align-items:center}
+  .jahr button{margin:0;height:50px;padding:0}
+  .jahr .pf{font-size:24px;line-height:1}
+  .jahr .pf:disabled{opacity:.3}
+  #jbtn{text-align:center;font-size:18px;font-weight:800}
+  .chk{display:flex;align-items:center;gap:10px;margin:14px 0 4px;font-size:15px}
+  .chk input{margin:0;flex:none}
+  .wheel.nd .wdots{display:none}
   .sel{display:flex;justify-content:space-between;align-items:center;text-align:left;margin:0;font-weight:700;font-size:15px}
   .sel:after{content:'';width:8px;height:8px;border-right:2px solid #9a9ca4;border-bottom:2px solid #9a9ca4;transform:rotate(45deg);margin:-4px 4px 0 0}
   .sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:flex;align-items:center;justify-content:center;padding:14px}
@@ -168,7 +176,7 @@
 
 <section id="t-dash">
   <h1>Dashboard</h1>
-  <button type="button" class="sel" id="jbtn"><span id="jlab"></span></button>
+  <div class="jahr"><button type="button" class="pf" id="jzur" aria-label="Älteres Jahr">‹</button><button type="button" id="jbtn"><span id="jlab"></span></button><button type="button" class="pf" id="jvor" aria-label="Neueres Jahr">›</button></div>
   <div class="kpis" id="kpis"></div>
   <div class="card"><h3>Einsatzarten</h3><div id="c-art"></div></div>
   <div class="card"><h3>Einsätze pro Jahr</h3><div id="c-jahr"></div></div>
@@ -194,21 +202,24 @@
 </section>
 
 <section id="t-set">
-  <h2 style="margin-top:6px">Sync</h2>
+  <h1>Einstellungen</h1>
   <label>Daten-Repo (Besitzer/Name)</label>
   <input id="repo" placeholder="DanielS1290/EinsaetzeFF_data">
   <label>GitHub-Token</label>
   <input id="token" type="password" placeholder="github_pat_...">
-  <label><input id="auto" type="checkbox"> Beim Öffnen und nach dem Import automatisch synchronisieren</label>
-  <button id="save">Speichern</button>
-  <button id="sync">Jetzt synchronisieren</button>
-  <button id="rssync">RS von Homepage holen</button>
-  <div class="mut" style="margin-top:12px;line-height:1.6" id="stand"></div>
-  <div class="mut" style="margin-top:12px">Die Einsätze liegen in <code>data/einsaetze.json</code>.</div>
 
   <h2>Anzeige</h2>
-  <label><input id="fsauto" type="checkbox"> Vollbild beim ersten Antippen</label>
+  <label class="chk"><input id="fsauto" type="checkbox"> Vollbild beim ersten Antippen</label>
   <button type="button" id="fsbtn">Vollbild ein/aus</button>
+
+  <h2>Repository</h2>
+  <button class="primary" id="sync" style="margin-top:0">Jetzt synchronisieren</button>
+  <button id="rssync">RS von Homepage holen</button>
+  <label class="chk"><input id="auto" type="checkbox"> Beim Öffnen und nach dem Import automatisch synchronisieren</label>
+  <button id="save">Speichern</button>
+  <button id="repoopen" type="button">Repo öffnen</button>
+  <div class="mut" style="margin-top:14px;line-height:1.6" id="stand"></div>
+  <div class="mut" style="margin-top:8px">Die Einsätze liegen in <code>data/einsaetze.json</code>.</div>
 
   <h2>Lokale Daten</h2>
   <button id="reset" class="red">Lokale Daten löschen und neu aus dem Repo laden</button>
@@ -225,7 +236,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.13-2';
+const VERSION = '26.12.13-3';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -387,7 +398,7 @@ const INNER = new Set(ARTEN.slice(0,3));
 const ARTLAB = {'Brand':'Brand','TH':'TH','Einsatzbereitschaft':'Einsatzber.','überörtlich Brand':'Brand','BMA':'BMA','überörtlich TH':'TH','Kreisbereitschaft':'Kreisber.'};
 const ARTC = {'Brand':'#ef4444','TH':'#3b82f6','Einsatzbereitschaft':'#ec4899','überörtlich Brand':'#ef4444','BMA':'#f97316','überörtlich TH':'#3b82f6','Kreisbereitschaft':'#22c55e'};
 const ARTREI = ['Brand','überörtlich Brand','TH','überörtlich TH','BMA','Einsatzbereitschaft','Kreisbereitschaft'];
-const ARTBTN = {'Brand':'Brand','überörtlich Brand':'Brand üö','TH':'TH','überörtlich TH':'TH üö','BMA':'BMA','Einsatzbereitschaft':'Einsatzber.','Kreisbereitschaft':'Kreisber.'};
+const ARTBTN = {'Brand':'Brand','überörtlich Brand':'Brand überö','TH':'TH','überörtlich TH':'TH überö','BMA':'BMA','Einsatzbereitschaft':'Einsatzber.','Kreisbereitschaft':'Kreisber.'};
 const ARTLANG = a => /^überörtlich/.test(a) ? ARTLAB[a] + ' überörtl.' : ARTLAB[a];
 const istTH = e => e.art === 'TH' || e.art === 'überörtlich TH';
 const rsGes = e => { const a = e.m && e.m.rs, b = e.t && e.t.rs; return a == null && b == null ? (e.rs ?? (e.hp ? e.hp.rs : null) ?? null) : (a || 0) + (b || 0); };
@@ -551,18 +562,18 @@ function edit(id){
   const fzBlock = k => {
     const f = e[k] || leerFz();
     const rsv = f.rs !== undefined ? f.rs : (k === 'm' ? e.rs : null);
-    const zf = (x,l,v) => `<div><label>${l}</label><div class="wheel" data-w="${k}.${x}" data-v="${v ?? ''}"></div><input type="hidden" data-f="${k}.${x}" data-n="1" value="${v ?? ''}"></div>`;
-    const z = zf('gf','GF',f.gf) + zf('ma','MA',f.ma) + zf('ges','GES',f.ges) + zf('agt','AGT',f.agt) + zf('rs','RS',rsv);
+    const zf = (x,l,v) => `<div><label>${l}</label><div class="wheel nd" data-w="${k}.${x}" data-v="${v ?? ''}"></div><input type="hidden" data-f="${k}.${x}" data-n="1" value="${v ?? ''}"></div>`;
+    const z = zf('gf','GF',f.gf) + zf('ma','Mannsch.',f.ma) + zf('ges','GES',f.ges) + zf('agt','AGT',f.agt) + zf('rs','RS',rsv);
     const t = [['al','Alarm'],['s3','S3'],['s4','S4'],['s1','S1'],['s2','S2']].map(([x,l]) => `<div><label>${l}</label>${inp(k + '.' + x, f[x] || '')}</div>`).join('');
     return `<div class="fzh">${FZ[k]}&ensp;·&ensp;${FZNAME[k]}${f.ausMeldung ? ' <span class="warn" style="font-size:13px">Stärke aus Meldung – prüfen</span>' : ''}</div>
       <div class="gz">${z}</div><div class="g5">${t}</div>`;
   };
   openSheet(`<button type="button" class="sheet-x" id="ex">✕</button><div class="sheet-t">${fmtDat(e.d)}&ensp;·&ensp;${esc(e.sw)}&ensp;·&ensp;<a href="${esc(e.hp && e.hp.url || 'https://www.feuerwehr-burgschwalbach.de/einsatzabteilung/einsaetze/')}" target="_blank" rel="noopener" style="color:#60a5fa;font-size:15px;font-weight:600;white-space:nowrap;text-decoration:none">Einsatz öffnen ↗</a></div>
     <div class="g2"><div><label>Datum</label>${inp('d', e.d, 'date')}</div><div><label>Alarm</label>${inp('alarm', e.alarm)}</div>
-    <div><label>Stichwort</label>${inp('sw', e.sw)}</div><div><label>Meldebild</label>${inp('mb', e.mb)}</div>
     <div><label>Ort</label>${inp('ort', e.ort)}</div><div><label>Straße</label>${inp('str', e.str)}</div>
-    <div style="grid-column:1/-1"><label>Anlass</label>${inp('anl', e.anl)}</div></div>
-    <label>Einsatzart</label><div class="wheel" id="artw"></div>
+    <div><label>Stichwort</label>${inp('sw', e.sw)}</div><div><label>Einsatzart</label><div class="wheel" id="artw"></div></div>
+    <div style="grid-column:1/-1"><label>Meldebild</label>${inp('mb', e.mb)}</div>
+    <div style="grid-column:1/-1"><label>Bemerkung</label>${inp('anl', e.anl)}</div></div>
     ${fzBlock('m')}${fzBlock('t')}
     ${e.nr ? `<div class="mut" style="margin-top:12px">Leitstellen-Nr. ${esc(e.nr)} · Quelle ${esc(e.src)}${e.kr ? ' · Kräfte gesamt ' + e.kr : ''}</div>` : ''}
     <div class="mut" style="margin-top:10px">Homepage: ${e.hp ? `${e.hp.ges ?? '?'} Kräfte (${e.hp.agt ?? '?'} AGT, <b style="color:#fff">${e.hp.rs ?? '?'} RS</b>) · Nr. ${esc(e.hp.nr || '')} · <a href="${esc(e.hp.url)}" target="_blank" rel="noopener" style="color:#60a5fa">öffnen</a>` : 'noch nicht gefunden'}</div>
@@ -575,9 +586,9 @@ function edit(id){
   wArt.set(e.art);
   $('sheetin').querySelectorAll('.wheel[data-w]').forEach(host => {
     const hid = host.parentElement.querySelector('input[type=hidden]'), rs = /\.rs$/.test(host.dataset.w);
-    const cur = host.dataset.v === '' ? '' : Number(host.dataset.v), mx = Math.max(10, cur === '' ? 0 : cur);
-    const items = Array.from({length: mx + 1}, (_, i) => ({v: String(mx - i), h: String(mx - i)}));   // oben max., unten 0
-    if (rs) items.push({v: '', h: '–'});
+    const cur = host.dataset.v === '' ? '' : Number(host.dataset.v), mx = Math.max(rs ? 4 : 10, cur === '' ? 0 : cur);
+    const items = Array.from({length: mx + 1}, (_, i) => ({v: String(i), h: String(i)}));   // oben 0, unten max.
+    if (rs) items.unshift({v: '', h: '–'});
     const w = makeWheel(host, v => { hid.value = v; });
     w.setItems(items); w.set(cur === '' ? (rs ? '' : '0') : String(cur));
     if (cur === '' && !rs) hid.value = '0';
@@ -727,6 +738,7 @@ function renderDash(){
   const jahre = [...new Set([...Object.keys(yz), ...all.map(e => e.d.slice(0,4))])].sort().reverse();
   if (jahrSel !== 'alle' && !jahre.includes(jahrSel)) jahrSel = jahre[0];
   $('jlab').textContent = jahrSel === 'alle' ? 'Alle Jahre' : jahrSel;
+  { const ji = jahre.indexOf(jahrSel); $('jzur').disabled = jahrSel === 'alle' ? !jahre.length : ji >= jahre.length - 1; $('jvor').disabled = jahrSel === 'alle' || ji <= 0; }
   const L = jahrSel === 'alle' ? all : all.filter(e => e.d.startsWith(jahrSel));
   const cnt = jahrSel === 'alle'
     ? ARTEN.reduce((o,k) => (o[k] = Object.values(yz).reduce((s,y) => s + (y[k] || 0), 0), o), {})
@@ -759,6 +771,8 @@ function renderDash(){
   const top = Object.entries(mb).sort((a,b) => b[1] - a[1]).slice(0, 8), tm = Math.max(1, ...top.map(t => t[1]));
   $('c-top').innerHTML = top.map(([n,v]) => `<div class="hb"><span>${esc(n)}</span><div><u style="width:${v/tm*100}%;background:#ef4444"></u></div><b>${v}</b></div>`).join('') || '<div class="mut">Keine Daten</div>';
 }
+$('jzur').onclick = () => { const js = [...new Set([...Object.keys(zaehlJahre()), ...einsaetze().map(e => e.d.slice(0,4))])].sort().reverse(); jahrSel = jahrSel === 'alle' ? js[0] : js[Math.min(js.length - 1, js.indexOf(jahrSel) + 1)]; renderDash(); };
+$('jvor').onclick = () => { const js = [...new Set([...Object.keys(zaehlJahre()), ...einsaetze().map(e => e.d.slice(0,4))])].sort().reverse(); if (jahrSel !== 'alle') jahrSel = js[Math.max(0, js.indexOf(jahrSel) - 1)]; renderDash(); };
 $('jbtn').onclick = () => {
   const js = [...new Set([...Object.keys(zaehlJahre()), ...einsaetze().map(e => e.d.slice(0,4))])].sort().reverse();
   openSheet(`<div class="sheet-t">Zeitraum</div><div class="opts" style="--c:1;margin-bottom:8px"><button data-j="alle" class="${jahrSel === 'alle' ? 'on' : ''}">Alle Jahre</button></div>
@@ -875,7 +889,7 @@ async function sync(auto){
 }
 const autoSync = () => { if (cfg().auto !== false && needCfg()) sync(true); };
 function zeigeStand(){
-  const c = DB.last ? new Date(DB.last).toLocaleString('de-DE', {dateStyle: 'short', timeStyle: 'short'}) : 'noch nie';
+  const c = DB.last ? new Date(DB.last).toLocaleString('de-DE', {day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit'}).replace(/(\d{2}\.\d{2}\.\d{2}),? /, '$1, ') : 'noch nie';
   $('stand').innerHTML = `Letzte Synchronisierung: <b style="color:#fff">${c}</b>${DB.dirty ? ' · <span class="warn">lokale Änderungen offen</span>' : ''}`;
 }
 $('lbtn').onclick = async () => {
@@ -892,6 +906,7 @@ $('lbtn').onclick = async () => {
   renderAll(); tab('t-list'); sync(false);
 };
 $('sync').onclick = () => sync(false);
+$('repoopen').onclick = () => window.open('https://github.com/' + (cfg().repo || DEFAULT_REPO), '_blank', 'noopener');
 $('rssync').onclick = () => rsHolen('');
 $('save').onclick = () => {
   const t = $('token').value.trim();
