@@ -216,7 +216,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.12-10';
+const VERSION = '26.12.13-1';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -382,7 +382,8 @@ const ARTBTN = {'Brand':'Brand','überörtlich Brand':'Brand üö','TH':'TH','ü
 const ARTLANG = a => /^überörtlich/.test(a) ? ARTLAB[a] + ' überörtl.' : ARTLAB[a];
 const istTH = e => e.art === 'TH' || e.art === 'überörtlich TH';
 const rsGes = e => { const a = e.m && e.m.rs, b = e.t && e.t.rs; return a == null && b == null ? (e.rs ?? (e.hp ? e.hp.rs : null) ?? null) : (a || 0) + (b || 0); };
-const swCol = s => /^B/i.test(s) ? '#ef4444' : /^H/i.test(s) ? '#60a5fa' : /^G/i.test(s) ? '#fb923c' : /^[UW]/i.test(s) ? '#2dd4bf' : '#d1d5db';
+const mbKurz = m => /^BMA[\s-]*Seniorenresidenz/i.test(m || '') ? 'BMA' : (m || '');
+const swCol = s => /^[BF]/i.test(s) ? '#ef4444' : /^H/i.test(s) ? '#60a5fa' : /^G/i.test(s) ? '#fb923c' : /^[UW]/i.test(s) ? '#2dd4bf' : '#d1d5db';
 const lum = c => { const n = parseInt(c.slice(1), 16); return (0.299*(n>>16&255) + 0.587*(n>>8&255) + 0.114*(n&255)) / 255; };
 const badge = a => { const c = ARTC[a] || '#555555';
   return INNER.has(a) ? `<span class="badge" style="background:${c};border:1.5px solid ${c};color:${lum(c) > .6 ? '#1b1c20' : '#fff'}">${esc(ARTLAB[a] || a || '?')}</span>`
@@ -430,7 +431,7 @@ function renderList(){
     for (const [ei, e] of reale.entries()) {
       h += `<div class="ein g${ende === 'reale' && ei === reale.length - 1 ? ' yend' : ''}" data-lp="${esc(e.id)}">` +
         `<div class="dt">${fmtDat(e.d)}</div>` +
-        `<div class="r1"><span class="sw">${e.sw ? `<span style="color:${swCol(e.sw)}">${esc(e.sw)}</span>` : ''}${e.mb ? `${e.sw ? ' · ' : ''}<span style="font-weight:500">${esc(e.mb)}</span>` : ''}</span><span class="bx">${badge(e.art)}</span></div>` +
+        `<div class="r1"><span class="sw">${e.sw ? `<span style="color:${swCol(e.sw)}">${esc(e.sw)}</span>` : ''}${e.mb ? `${e.sw ? ' · ' : ''}<span style="font-weight:500">${esc(mbKurz(e.mb))}</span>` : ''}</span><span class="bx">${badge(e.art)}</span></div>` +
         `<div class="klein">${wd(e.d)}, ${esc((e.alarm || '').slice(0,5))} Uhr</div>` +
         (e.m || e.t
           ? `<div class="anl">${esc(e.anl || '')}</div>` +
