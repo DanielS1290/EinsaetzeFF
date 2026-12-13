@@ -71,7 +71,7 @@
   .sheet-x{position:sticky;top:0;float:right;width:36px;height:36px;margin:0 0 -36px;padding:0;border-radius:50%;background:#3a3d45;font-size:18px;z-index:2}
   .gz{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
   .gz>div{position:relative}
-  .gz>div:nth-child(-n+2)::after{content:'/';position:absolute;right:-6px;width:6px;text-align:center;bottom:11px;color:var(--mut);line-height:20px}
+  .gz>div:nth-child(-n+2)::after{content:'/';position:absolute;right:-6px;width:6px;text-align:center;bottom:16px;color:var(--mut);line-height:20px}
   .gz input{width:52px;display:block;margin:0 auto;padding:11px 4px;font-size:15px;border-radius:12px;background:#33353c;text-align:center;touch-action:none}
   .gz label{margin:6px 0 3px;font-size:11.5px;text-align:center}
   input[type=date]{text-align:center;display:flex;justify-content:center}
@@ -87,6 +87,15 @@
   .opts{display:grid;grid-template-columns:repeat(var(--c,1),1fr);gap:8px}
   .opts button{margin:0;background:#33353c;font-weight:600;padding:13px 14px;font-size:15px;text-align:center}
   .opts button.on{background:var(--blue)}
+  .wheel{position:relative;height:52px;background:#33353c;border-radius:16px;overflow:hidden;touch-action:pan-y;cursor:pointer}
+  .wheel .ws{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain}
+  .wheel .ws::-webkit-scrollbar{display:none}
+  .wheel .wi{height:52px;scroll-snap-align:center;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:15px;white-space:nowrap}
+  .wheel .wdots{position:absolute;right:5px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:3px;pointer-events:none}
+  .wheel .wdots i{width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.3}
+  .wheel .wdots i.on{opacity:1}
+  .wheel .wdots i.sm{transform:scale(.6)}
+  .gz .wheel .wi{font-size:16px}
   .art{display:grid;grid-template-columns:repeat(12,1fr);gap:8px}
   .art button{grid-column:span 3;margin:0;padding:11px 4px;font-size:14px;background:#3a3d45;border:2px solid transparent;border-radius:14px;text-align:center}
   .art button:nth-child(n+5){grid-column:span 4}
@@ -216,7 +225,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.13-1';
+const VERSION = '26.12.13-2';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -468,7 +477,44 @@ function langDruck(el, fn){
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => el.addEventListener(n, stop));
   el.addEventListener('contextmenu', ev => ev.preventDefault());
 }
-// Zahlenfelder: senkrecht wischen ändert den Wert (aufwärts = größer, 0 unten, max. 10), Tippen öffnet die Tastatur
+// Senkrechter Schieber (hoch/runter wischen); Antippen schaltet weiter. Punkte rechts in der Farbe des Textes
+function makeWheel(host, onChange){
+  host.className = 'wheel';
+  host.innerHTML = '<div class="ws"></div><div class="wdots"></div>';
+  const sc = host.firstElementChild, dd = host.lastElementChild;
+  let list = [], cur = 0, want = 0, t = 0, key = '', live = 0, quiet = false, qt = 0;
+  const buzz = () => { try { if (navigator.vibrate) navigator.vibrate(25); } catch(e){} };
+  const dots = () => {
+    const n = list.length, MAX = 7;
+    let a = 0, b = n;
+    if (n > MAX) { a = Math.min(Math.max(cur - 3, 0), n - MAX); b = a + MAX; }
+    dd.style.color = (list[cur] && list[cur].c) || '#fff';
+    dd.innerHTML = Array.from({length: b - a}, (_, k) => { const i = a + k, edge = n > MAX && ((k === 0 && a > 0) || (k === MAX - 1 && b < n)); return `<i class="${i === cur ? 'on' : ''}${edge ? ' sm' : ''}"></i>`; }).join('');
+    dd.hidden = n < 2;
+  };
+  const apply = () => { if (sc.clientHeight) { quiet = true; clearTimeout(qt); qt = setTimeout(() => { quiet = false; }, 250); live = want; sc.scrollTop = want * sc.clientHeight; } };
+  sc.addEventListener('scroll', () => {
+    if (!quiet) { const l = Math.max(0, Math.min(list.length - 1, Math.round(sc.scrollTop / (sc.clientHeight || 1)))); if (l !== live) { live = l; buzz(); } }
+    clearTimeout(t);
+    t = setTimeout(() => {
+      const i = Math.max(0, Math.min(list.length - 1, Math.round(sc.scrollTop / (sc.clientHeight || 1))));
+      if (i !== cur) { cur = want = i; dots(); onChange(list[i].v); }
+    }, 90);
+  }, {passive:true});
+  sc.addEventListener('click', () => { if (list.length < 2) return; sc.scrollTo({top:((cur + 1) % list.length) * sc.clientHeight, behavior:'smooth'}); });
+  if (window.ResizeObserver) new ResizeObserver(apply).observe(host);
+  return {
+    setItems(items){
+      const k = items.map(i => i.v + '§' + i.h).join('|');
+      if (k === key) return;
+      key = k; list = items; cur = want = 0;
+      sc.innerHTML = items.map(i => `<div class="wi"${i.c ? ` style="color:${i.c}"` : ''}>${i.h}</div>`).join('');
+      dots(); apply();
+    },
+    set(v){ const i = Math.max(0, list.findIndex(x => x.v === v)); cur = want = i; dots(); apply(); }
+  };
+}
+// (alt) Zahlenfelder: senkrecht wischen ändert den Wert (aufwärts = größer, 0 unten, max. 10), Tippen öffnet die Tastatur
 function zahlSwipe(inp){
   let y0 = null, v0 = 0, moved = false;
   inp.addEventListener('touchstart', ev => { y0 = ev.touches[0].clientY; v0 = +inp.value || 0; moved = false; }, {passive: true});
@@ -505,7 +551,7 @@ function edit(id){
   const fzBlock = k => {
     const f = e[k] || leerFz();
     const rsv = f.rs !== undefined ? f.rs : (k === 'm' ? e.rs : null);
-    const zf = (x,l,v) => `<div><label>${l}</label>${inp(k + '.' + x, v, 'number')}</div>`;
+    const zf = (x,l,v) => `<div><label>${l}</label><div class="wheel" data-w="${k}.${x}" data-v="${v ?? ''}"></div><input type="hidden" data-f="${k}.${x}" data-n="1" value="${v ?? ''}"></div>`;
     const z = zf('gf','GF',f.gf) + zf('ma','MA',f.ma) + zf('ges','GES',f.ges) + zf('agt','AGT',f.agt) + zf('rs','RS',rsv);
     const t = [['al','Alarm'],['s3','S3'],['s4','S4'],['s1','S1'],['s2','S2']].map(([x,l]) => `<div><label>${l}</label>${inp(k + '.' + x, f[x] || '')}</div>`).join('');
     return `<div class="fzh">${FZ[k]}&ensp;·&ensp;${FZNAME[k]}${f.ausMeldung ? ' <span class="warn" style="font-size:13px">Stärke aus Meldung – prüfen</span>' : ''}</div>
@@ -516,7 +562,7 @@ function edit(id){
     <div><label>Stichwort</label>${inp('sw', e.sw)}</div><div><label>Meldebild</label>${inp('mb', e.mb)}</div>
     <div><label>Ort</label>${inp('ort', e.ort)}</div><div><label>Straße</label>${inp('str', e.str)}</div>
     <div style="grid-column:1/-1"><label>Anlass</label>${inp('anl', e.anl)}</div></div>
-    <label>Einsatzart</label><div class="art" id="artopts">${ARTREI.map(a => `<button type="button" data-a="${a}" class="${a === e.art ? 'on' : ''}" style="color:${ARTC[a]}">${ARTBTN[a]}</button>`).join('')}</div>
+    <label>Einsatzart</label><div class="wheel" id="artw"></div>
     ${fzBlock('m')}${fzBlock('t')}
     ${e.nr ? `<div class="mut" style="margin-top:12px">Leitstellen-Nr. ${esc(e.nr)} · Quelle ${esc(e.src)}${e.kr ? ' · Kräfte gesamt ' + e.kr : ''}</div>` : ''}
     <div class="mut" style="margin-top:10px">Homepage: ${e.hp ? `${e.hp.ges ?? '?'} Kräfte (${e.hp.agt ?? '?'} AGT, <b style="color:#fff">${e.hp.rs ?? '?'} RS</b>) · Nr. ${esc(e.hp.nr || '')} · <a href="${esc(e.hp.url)}" target="_blank" rel="noopener" style="color:#60a5fa">öffnen</a>` : 'noch nicht gefunden'}</div>
@@ -524,9 +570,19 @@ function edit(id){
     <button class="primary" id="esave">Speichern</button>
     <div class="g2"><button id="ecancel">Abbrechen</button><button id="edel" class="red">Löschen</button></div>`);
   let art = e.art;
-  $('artopts').querySelectorAll('button').forEach(b => b.onclick = () => { art = b.dataset.a; $('artopts').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+  const wArt = makeWheel($('artw'), v => { art = v; });
+  wArt.setItems(ARTREI.map(a => ({v: a, h: ARTBTN[a], c: ARTC[a]})));
+  wArt.set(e.art);
+  $('sheetin').querySelectorAll('.wheel[data-w]').forEach(host => {
+    const hid = host.parentElement.querySelector('input[type=hidden]'), rs = /\.rs$/.test(host.dataset.w);
+    const cur = host.dataset.v === '' ? '' : Number(host.dataset.v), mx = Math.max(10, cur === '' ? 0 : cur);
+    const items = Array.from({length: mx + 1}, (_, i) => ({v: String(mx - i), h: String(mx - i)}));   // oben max., unten 0
+    if (rs) items.push({v: '', h: '–'});
+    const w = makeWheel(host, v => { hid.value = v; });
+    w.setItems(items); w.set(cur === '' ? (rs ? '' : '0') : String(cur));
+    if (cur === '' && !rs) hid.value = '0';
+  });
   $('ecancel').onclick = closeSheet; $('ex').onclick = closeSheet;
-  $('sheetin').querySelectorAll('input[type=number]').forEach(zahlSwipe);
   $('sheetin').querySelectorAll('input[data-f]').forEach(i => { if (/^(alarm|[mt]\.(al|s\d))$/.test(i.dataset.f)) zeitWahl(i); });
   $('ers').onclick = () => { closeSheet(); rsHolen(e.d); };
   $('edel').onclick = () => {
@@ -539,7 +595,7 @@ function edit(id){
     const had = {m: !!e.m, t: !!e.t};
     $('sheetin').querySelectorAll('[data-f]').forEach(el => {
       const [a, b] = el.dataset.f.split('.'), v = el.value.trim();
-      const val = el.type === 'number' ? (v === '' ? (b === 'rs' ? null : 0) : Number(v)) : (b && /^(al|s\d)$/.test(b) ? tm(v) : v);
+      const val = el.dataset.n ? (v === '' ? (b === 'rs' ? null : 0) : Number(v)) : (b && /^(al|s\d)$/.test(b) ? tm(v) : v);
       if (b) { e[a] = e[a] || leerFz(); e[a][b] = val; } else e[a] = val;
     });
     for (const k of ['m','t']) if (e[k]) delete e[k].ausMeldung;
