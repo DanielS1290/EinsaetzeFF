@@ -580,9 +580,8 @@ function edit(id){
     <div style="grid-column:1/-1"><label>Meldebild</label>${inp('mb', e.mb)}</div>
     <div style="grid-column:1/-1"><label>Bemerkung</label>${inp('anl', e.anl)}</div></div>
     ${fzBlock('m')}${fzBlock('t')}
-    <button id="ers" type="button">RS von Homepage holen</button>
-    <button class="primary" id="esave">Speichern</button>
-    <div class="g2"><button id="ecancel">Abbrechen</button><button id="edel" class="red">Löschen</button></div>
+    <div class="g2" style="margin-top:12px"><button id="ers" type="button" style="margin:0">RS sync</button><button class="primary" id="esave" style="margin:0">Speichern</button></div>
+    <div class="g2" style="margin-top:8px"><button id="edel" class="red" style="margin:0">Löschen</button><button id="ecancel" style="margin:0">Abbrechen</button></div>
     ${e.nr ? `<div class="mut" style="margin-top:12px">Leitstellen-Nr. ${esc(e.nr)} · Quelle ${esc(e.src)}${e.kr ? ' · Kräfte gesamt ' + e.kr : ''}</div>` : ''}
     <div class="mut" style="margin-top:10px">Homepage: ${e.hp ? `${e.hp.ges ?? '?'} Kräfte (${e.hp.agt ?? '?'} AGT, <b style="color:#fff">${e.hp.rs ?? '?'} RS</b>) · Nr. ${esc(e.hp.nr || '')} · <a href="${esc(e.hp.url)}" target="_blank" rel="noopener" style="color:#60a5fa">öffnen</a>` : 'noch nicht gefunden'}</div>`);
   let art = e.art;
