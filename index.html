@@ -70,6 +70,11 @@
   .chk{display:flex;align-items:center;gap:10px;margin:14px 0 4px;font-size:15px}
   .chk input{margin:0;flex:none}
   .wheel.nd .wdots{display:none}
+  .g2 .wheel,.g2 .wheel .wi{height:42px}
+  .g2 .wheel{border-radius:12px}
+  .g2 input{height:42px}
+  input[type=date]{-webkit-appearance:none;appearance:none}
+  input[type=date]::-webkit-calendar-picker-indicator{display:none}
   .sel{display:flex;justify-content:space-between;align-items:center;text-align:left;margin:0;font-weight:700;font-size:15px}
   .sel:after{content:'';width:8px;height:8px;border-right:2px solid #9a9ca4;border-bottom:2px solid #9a9ca4;transform:rotate(45deg);margin:-4px 4px 0 0}
   .sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:flex;align-items:center;justify-content:center;padding:14px}
@@ -236,7 +241,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.13-3';
+const VERSION = '26.12.13-4';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -398,7 +403,7 @@ const INNER = new Set(ARTEN.slice(0,3));
 const ARTLAB = {'Brand':'Brand','TH':'TH','Einsatzbereitschaft':'Einsatzber.','überörtlich Brand':'Brand','BMA':'BMA','überörtlich TH':'TH','Kreisbereitschaft':'Kreisber.'};
 const ARTC = {'Brand':'#ef4444','TH':'#3b82f6','Einsatzbereitschaft':'#ec4899','überörtlich Brand':'#ef4444','BMA':'#f97316','überörtlich TH':'#3b82f6','Kreisbereitschaft':'#22c55e'};
 const ARTREI = ['Brand','überörtlich Brand','TH','überörtlich TH','BMA','Einsatzbereitschaft','Kreisbereitschaft'];
-const ARTBTN = {'Brand':'Brand','überörtlich Brand':'Brand überö','TH':'TH','überörtlich TH':'TH überö','BMA':'BMA','Einsatzbereitschaft':'Einsatzber.','Kreisbereitschaft':'Kreisber.'};
+const ARTBTN = {'Brand':'Brand','überörtlich Brand':'Brand überö.','TH':'TH','überörtlich TH':'TH überö.','BMA':'BMA','Einsatzbereitschaft':'Einsatzber.','Kreisbereitschaft':'Kreisber.'};
 const ARTLANG = a => /^überörtlich/.test(a) ? ARTLAB[a] + ' überörtl.' : ARTLAB[a];
 const istTH = e => e.art === 'TH' || e.art === 'überörtlich TH';
 const rsGes = e => { const a = e.m && e.m.rs, b = e.t && e.t.rs; return a == null && b == null ? (e.rs ?? (e.hp ? e.hp.rs : null) ?? null) : (a || 0) + (b || 0); };
@@ -490,7 +495,7 @@ function langDruck(el, fn){
 }
 // Senkrechter Schieber (hoch/runter wischen); Antippen schaltet weiter. Punkte rechts in der Farbe des Textes
 function makeWheel(host, onChange){
-  host.className = 'wheel';
+  host.classList.add('wheel');
   host.innerHTML = '<div class="ws"></div><div class="wdots"></div>';
   const sc = host.firstElementChild, dd = host.lastElementChild;
   let list = [], cur = 0, want = 0, t = 0, key = '', live = 0, quiet = false, qt = 0;
@@ -571,15 +576,15 @@ function edit(id){
   openSheet(`<button type="button" class="sheet-x" id="ex">✕</button><div class="sheet-t">${fmtDat(e.d)}&ensp;·&ensp;${esc(e.sw)}&ensp;·&ensp;<a href="${esc(e.hp && e.hp.url || 'https://www.feuerwehr-burgschwalbach.de/einsatzabteilung/einsaetze/')}" target="_blank" rel="noopener" style="color:#60a5fa;font-size:15px;font-weight:600;white-space:nowrap;text-decoration:none">Einsatz öffnen ↗</a></div>
     <div class="g2"><div><label>Datum</label>${inp('d', e.d, 'date')}</div><div><label>Alarm</label>${inp('alarm', e.alarm)}</div>
     <div><label>Ort</label>${inp('ort', e.ort)}</div><div><label>Straße</label>${inp('str', e.str)}</div>
-    <div><label>Stichwort</label>${inp('sw', e.sw)}</div><div><label>Einsatzart</label><div class="wheel" id="artw"></div></div>
+    <div><label>Stichwort</label>${inp('sw', e.sw)}</div><div><label>Einsatzart</label><div class="wheel nd" id="artw"></div></div>
     <div style="grid-column:1/-1"><label>Meldebild</label>${inp('mb', e.mb)}</div>
     <div style="grid-column:1/-1"><label>Bemerkung</label>${inp('anl', e.anl)}</div></div>
     ${fzBlock('m')}${fzBlock('t')}
-    ${e.nr ? `<div class="mut" style="margin-top:12px">Leitstellen-Nr. ${esc(e.nr)} · Quelle ${esc(e.src)}${e.kr ? ' · Kräfte gesamt ' + e.kr : ''}</div>` : ''}
-    <div class="mut" style="margin-top:10px">Homepage: ${e.hp ? `${e.hp.ges ?? '?'} Kräfte (${e.hp.agt ?? '?'} AGT, <b style="color:#fff">${e.hp.rs ?? '?'} RS</b>) · Nr. ${esc(e.hp.nr || '')} · <a href="${esc(e.hp.url)}" target="_blank" rel="noopener" style="color:#60a5fa">öffnen</a>` : 'noch nicht gefunden'}</div>
     <button id="ers" type="button">RS von Homepage holen</button>
     <button class="primary" id="esave">Speichern</button>
-    <div class="g2"><button id="ecancel">Abbrechen</button><button id="edel" class="red">Löschen</button></div>`);
+    <div class="g2"><button id="ecancel">Abbrechen</button><button id="edel" class="red">Löschen</button></div>
+    ${e.nr ? `<div class="mut" style="margin-top:12px">Leitstellen-Nr. ${esc(e.nr)} · Quelle ${esc(e.src)}${e.kr ? ' · Kräfte gesamt ' + e.kr : ''}</div>` : ''}
+    <div class="mut" style="margin-top:10px">Homepage: ${e.hp ? `${e.hp.ges ?? '?'} Kräfte (${e.hp.agt ?? '?'} AGT, <b style="color:#fff">${e.hp.rs ?? '?'} RS</b>) · Nr. ${esc(e.hp.nr || '')} · <a href="${esc(e.hp.url)}" target="_blank" rel="noopener" style="color:#60a5fa">öffnen</a>` : 'noch nicht gefunden'}</div>`);
   let art = e.art;
   const wArt = makeWheel($('artw'), v => { art = v; });
   wArt.setItems(ARTREI.map(a => ({v: a, h: ARTBTN[a], c: ARTC[a]})));
