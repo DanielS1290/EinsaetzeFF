@@ -70,7 +70,10 @@
   .chk{display:flex;align-items:center;gap:10px;margin:14px 0 4px;font-size:15px}
   .chk input{margin:0;flex:none}
   .wheel.nd .wdots{display:none}
-  .g2 .wheel,.g2 .wheel .wi{height:42px}
+  .g2 .wheel,.g2 .wheel .wi,.gz .wheel,.gz .wheel .wi{height:42px}
+  input[type=date]::-webkit-datetime-edit{text-align:center;width:100%}
+  input[type=date]::-webkit-date-and-time-value{text-align:center;margin:0 auto}
+  input[type=date]{display:block;min-width:0}
   .g2 .wheel{border-radius:12px}
   .g2 input{height:42px}
   input[type=date]{-webkit-appearance:none;appearance:none}
@@ -241,7 +244,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.13-4';
+const VERSION = '26.12.14-1';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -403,7 +406,7 @@ const INNER = new Set(ARTEN.slice(0,3));
 const ARTLAB = {'Brand':'Brand','TH':'TH','Einsatzbereitschaft':'Einsatzber.','überörtlich Brand':'Brand','BMA':'BMA','überörtlich TH':'TH','Kreisbereitschaft':'Kreisber.'};
 const ARTC = {'Brand':'#ef4444','TH':'#3b82f6','Einsatzbereitschaft':'#ec4899','überörtlich Brand':'#ef4444','BMA':'#f97316','überörtlich TH':'#3b82f6','Kreisbereitschaft':'#22c55e'};
 const ARTREI = ['Brand','überörtlich Brand','TH','überörtlich TH','BMA','Einsatzbereitschaft','Kreisbereitschaft'];
-const ARTBTN = {'Brand':'Brand','überörtlich Brand':'Brand überö.','TH':'TH','überörtlich TH':'TH überö.','BMA':'BMA','Einsatzbereitschaft':'Einsatzber.','Kreisbereitschaft':'Kreisber.'};
+const ARTBTN = {'Brand':'Brand','überörtlich Brand':'Brand überö.','TH':'TH','überörtlich TH':'TH überö.','BMA':'BMA','Einsatzbereitschaft':'Einsatzbereitschaft','Kreisbereitschaft':'Kreisbereitschaft'};
 const ARTLANG = a => /^überörtlich/.test(a) ? ARTLAB[a] + ' überörtl.' : ARTLAB[a];
 const istTH = e => e.art === 'TH' || e.art === 'überörtlich TH';
 const rsGes = e => { const a = e.m && e.m.rs, b = e.t && e.t.rs; return a == null && b == null ? (e.rs ?? (e.hp ? e.hp.rs : null) ?? null) : (a || 0) + (b || 0); };
@@ -586,7 +589,7 @@ function edit(id){
     <div class="mut" style="margin-top:10px">Homepage: ${e.hp ? `${e.hp.ges ?? '?'} Kräfte (${e.hp.agt ?? '?'} AGT, <b style="color:#fff">${e.hp.rs ?? '?'} RS</b>) · Nr. ${esc(e.hp.nr || '')} · <a href="${esc(e.hp.url)}" target="_blank" rel="noopener" style="color:#60a5fa">öffnen</a>` : 'noch nicht gefunden'}</div>`);
   let art = e.art;
   const wArt = makeWheel($('artw'), v => { art = v; });
-  wArt.setItems(ARTREI.map(a => ({v: a, h: ARTBTN[a], c: ARTC[a]})));
+  wArt.setItems(['Brand','überörtlich Brand','BMA','TH','überörtlich TH','Einsatzbereitschaft','Kreisbereitschaft'].map(a => ({v: a, h: ARTBTN[a], c: ARTC[a]})));
   wArt.set(e.art);
   $('sheetin').querySelectorAll('.wheel[data-w]').forEach(host => {
     const hid = host.parentElement.querySelector('input[type=hidden]'), rs = /\.rs$/.test(host.dataset.w);
