@@ -64,6 +64,7 @@
   .legend{width:100%}
   .lg{display:flex;align-items:center;gap:8px;font-size:14px;padding:3px 0}
   .lg i{width:12px;height:12px;border-radius:4px;flex:none}
+  .lgp .c1,.lgp .c2{flex:none;min-width:0;width:52px;text-align:center}.lgp .c3{flex:none;min-width:0;width:56px;text-align:center}
   .lg span{flex:1}.lg b{min-width:28px;text-align:right}.lg em{min-width:38px;text-align:right;color:var(--mut);font-style:normal}
   .l2{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
   .hb{display:grid;grid-template-columns:150px 1fr 30px;align-items:center;gap:8px;font-size:13.5px;margin:7px 0}
@@ -258,7 +259,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.15-8';
+const VERSION = '26.12.15-9';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -688,32 +689,42 @@ const fmtN = (n, d) => (Math.round(n * 10 ** d) / 10 ** d).toLocaleString('de-DE
 const pad2 = n => String(n).padStart(2, '0');
 const vjZeile = (p, c, d) => p == null || c == null || isNaN(p) || isNaN(c) ? '' : `Vorjahr ${fmtN(p, d)}<br>${c > p ? '↗ +' : c < p ? '↘ ' : '= '}${fmtN(c - p, d)}`;
 
+function sector(cx, cy, a0, a1, Ro, ri, c){   // Ringstück mit abgerundeten Ecken
+  const span = a1 - a0; if (span <= .02) return '';
+  c = Math.min(c, span * ri / 3.2, (Ro - ri) / 2.2);
+  const P = (a, d) => `${(cx + d * Math.cos(a)).toFixed(2)} ${(cy + d * Math.sin(a)).toFixed(2)}`;
+  const eo = Math.asin(c / (Ro - c)), ei = Math.asin(c / (ri + c)), dO = Math.sqrt((Ro - c) ** 2 - c * c), dI = Math.sqrt((ri + c) ** 2 - c * c);
+  return `M${P(a0,dI)}L${P(a0,dO)}A${c} ${c} 0 0 1 ${P(a0+eo,Ro)}A${Ro} ${Ro} 0 ${span - 2*eo > Math.PI ? 1 : 0} 1 ${P(a1-eo,Ro)}A${c} ${c} 0 0 1 ${P(a1,dO)}L${P(a1,dI)}A${c} ${c} 0 0 1 ${P(a1-ei,ri)}A${ri} ${ri} 0 ${span - 2*ei > Math.PI ? 1 : 0} 0 ${P(a0+ei,ri)}A${c} ${c} 0 0 1 ${P(a0,dI)}Z`;
+}
 function donut(items, pj){
   const leg = items.filter(i => i[1] > 0 || (pj && i[3] > 0)), pit = pj ? items.filter(i => i[3] > 0) : [];
   items = items.filter(i => i[1] > 0);
   const tot = items.reduce((a,i) => a + i[1], 0), ptot = pit.reduce((a,i) => a + i[3], 0);
   if (!tot) return '<div class="mut">Keine Daten</div>';
-  const R = 70, r = 42, RR = 76.5, cx = 80, cy = 80, p = (a, rad) => [cx + rad*Math.cos(a), cy + rad*Math.sin(a)];
+  const R = 70, r = 42, RO = 80, RI = 73, cx = 80, cy = 80;
   const sw = it => it[4] ? `background:${it[2]}` : `border:2px solid ${it[2]};box-sizing:border-box`;   // überörtlich: nur Rahmen
+  const seg = (it, a0, a1, Ro, ri, c, gap, w, op) => {   // gefüllt (innerorts) oder nur Rahmen (überörtlich), mit Abstand
+    const rm = (Ro + ri) / 2, d = gap / rm;
+    if (it[4]) return `<path d="${sector(cx, cy, a0 + d, a1 - d, Ro, ri, c)}" fill="${it[2]}"${op ? ` opacity="${op}"` : ''}/>`;
+    const q = w / 2, dq = (gap + q) / rm;
+    return `<path d="${sector(cx, cy, a0 + dq, a1 - dq, Ro - q, ri + q, Math.max(c - q, .5))}" fill="none" stroke="${it[2]}" stroke-width="${w}" stroke-linejoin="round"${op ? ` opacity="${op}"` : ''}/>`;
+  };
   let a0 = -Math.PI/2, svg = '';
   items.forEach(it => {
-    const ang = it[1] / tot * 2 * Math.PI, a1 = a0 + ang;
-    if (items.length === 1) svg += `<circle cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="${it[2]}" stroke-width="${R-r}"/>`;
-    else { const o = it[4] ? 0 : 1, Ro = R - o, ri = r + o, big = ang > Math.PI ? 1 : 0, [x0,y0] = p(a0,Ro), [x1,y1] = p(a1,Ro), [x2,y2] = p(a1,ri), [x3,y3] = p(a0,ri);
-      svg += `<path d="M${x0} ${y0}A${Ro} ${Ro} 0 ${big} 1 ${x1} ${y1}L${x2} ${y2}A${ri} ${ri} 0 ${big} 0 ${x3} ${y3}Z" ` + (it[4] ? `fill="${it[2]}" stroke="#26282e" stroke-width="1.5"/>` : `fill="none" stroke="${it[2]}" stroke-width="2"/>`); }
+    const a1 = a0 + it[1] / tot * 2 * Math.PI;
+    svg += items.length === 1 ? `<circle cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="${it[2]}" stroke-width="${R-r}"/>` : seg(it, a0, a1, R, r, 3, 1.25, 2);
     a0 = a1;
   });
   if (ptot) { let b0 = -Math.PI/2;   // äußerer Ring = Vorjahr
-    pit.forEach(it => { const ang = it[3] / ptot * 2 * Math.PI, b1 = b0 + ang;
-      if (pit.length === 1) svg += `<circle cx="${cx}" cy="${cy}" r="${RR}" fill="none" stroke="${it[2]}" stroke-width="7" opacity=".55"/>`;
-      else { const [x0,y0] = p(b0 + .015, RR), [x1,y1] = p(b1 - .015, RR); svg += `<path d="M${x0} ${y0}A${RR} ${RR} 0 ${ang > Math.PI ? 1 : 0} 1 ${x1} ${y1}" fill="none" stroke="${it[2]}" stroke-width="7" opacity=".55"/>`; }
+    pit.forEach(it => { const b1 = b0 + it[3] / ptot * 2 * Math.PI;
+      svg += pit.length === 1 ? `<circle cx="${cx}" cy="${cy}" r="${(RO+RI)/2}" fill="none" stroke="${it[2]}" stroke-width="${RO-RI}" opacity=".55"/>` : seg(it, b0, b1, RO, RI, 2.5, .6, 1.5, .55);
       b0 = b1; });
-    const rt = RR - 2.1;
-    svg += `<path id="vjp" d="M${cx - rt} ${cy}A${rt} ${rt} 0 1 1 ${cx + rt} ${cy}A${rt} ${rt} 0 1 1 ${cx - rt} ${cy}" fill="none"/><text font-size="6" font-weight="800" fill="#fff" stroke="#26282e" stroke-width=".7" paint-order="stroke" text-anchor="middle"><textPath href="#vjp" startOffset="25%">Vorjahr</textPath></text>`; }
+    const rt = RO + 1.5;   // Beschriftung außerhalb des Rings
+    svg += `<path id="vjp" d="M${cx - rt} ${cy}A${rt} ${rt} 0 1 1 ${cx + rt} ${cy}A${rt} ${rt} 0 1 1 ${cx - rt} ${cy}" fill="none"/><text font-size="6" font-weight="800" fill="#c9cad1" text-anchor="middle"><textPath href="#vjp" startOffset="25%">Vorjahr</textPath></text>`; }
   const lg = pj
-    ? `<div class="legend"><div class="lg mut"><i></i><span></span><em>${pj}</em><b>${jahrSel}</b><em>Δ</em></div>${leg.map(it => { const d = it[1] - it[3]; return `<div class="lg"><i style="${sw(it)}"></i><span>${esc(it[0])}</span><em>${it[3]}</em><b>${it[1]}</b><em>${d > 0 ? '↗ ' + d : d < 0 ? '↘ ' + -d : '='}</em></div>`; }).join('')}</div>`
+    ? `<div class="legend lgp"><div class="lg mut"><i></i><span></span><em class="c1">${pj}</em><b class="c2">${jahrSel}</b><em class="c3">Δ</em></div>${leg.map(it => { const d = it[1] - it[3]; return `<div class="lg"><i style="${sw(it)}"></i><span>${esc(it[0])}</span><em class="c1">${it[3]}</em><b class="c2">${it[1]}</b><em class="c3">${d > 0 ? '↗ ' + d : d < 0 ? '↘ ' + -d : '='}</em></div>`; }).join('')}</div>`
     : `<div class="legend l2">${items.map(it => `<div class="lg"><i style="${sw(it)}"></i><span>${esc(it[0])}</span><b>${it[1]}</b><em>${Math.round(it[1]/tot*100)}%</em></div>`).join('')}</div>`;
-  return `<div class="dn"><svg viewBox="0 0 160 160" width="240" height="240">${svg}<text x="80" y="64" text-anchor="middle" fill="#9a9ca4" font-size="${jahrSel === 'alle' ? 9 : 11}" font-weight="700">${jahrSel === 'alle' ? 'Alle Jahre' : jahrSel}</text><text x="80" y="88" text-anchor="middle" fill="#fff" font-size="24" font-weight="800">${tot}</text><text x="80" y="101" text-anchor="middle" fill="#9a9ca4" font-size="9">gesamt</text></svg>${lg}</div>`;
+  return `<div class="dn"><svg viewBox="-8 -8 176 176" width="260" height="260">${svg}<text x="80" y="64" text-anchor="middle" fill="#9a9ca4" font-size="${jahrSel === 'alle' ? 9 : 11}" font-weight="700">${jahrSel === 'alle' ? 'Alle Jahre' : jahrSel}</text><text x="80" y="88" text-anchor="middle" fill="#fff" font-size="24" font-weight="800">${tot}</text><text x="80" y="101" text-anchor="middle" fill="#9a9ca4" font-size="9">gesamt</text></svg>${lg}</div>`;
 }
 function colChart(items, color, pv, labs){
   const W = 340, H = 170, pb = 22, pt = 16, n = items.length, mx = Math.max(1, ...items.map(i => i.v), ...(pv || [0]));
