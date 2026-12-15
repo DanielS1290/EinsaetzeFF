@@ -22,6 +22,7 @@
   h3{margin:0 0 12px;font-size:17px;font-weight:700}
   label{display:block;margin:10px 0 4px;font-size:13px;color:var(--mut)}
   input,select,button{width:100%;padding:14px;font-size:16px;border-radius:16px;border:0;background:var(--card);color:#fff;font-family:inherit}
+  textarea{width:100%;box-sizing:border-box;padding:11px 12px;font-size:15px;line-height:1.4;border-radius:12px;border:0;background:#33353c;color:#fff;font-family:inherit;resize:vertical;min-height:80px;display:block}
   input[type=checkbox]{width:auto}
   button{margin-top:12px;font-weight:700;background:var(--card);cursor:pointer}
   button.primary{background:var(--blue)}
@@ -259,7 +260,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.15-11';
+const VERSION = '26.12.15-12';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -598,6 +599,7 @@ function edit(id){
     <div style="grid-column:1/-1"><label>Meldebild</label>${inp('mb', e.mb)}</div>
     <div style="grid-column:1/-1"><label>Bemerkung</label>${inp('anl', e.anl)}</div></div>
     ${fzBlock('m')}${fzBlock('t')}
+    <div style="margin-top:12px"><label>Eigene Bemerkungen</label><textarea data-f="bem" rows="3" placeholder="Notizen zum Einsatz">${esc(e.bem || '')}</textarea></div>
     <div class="g2" style="margin-top:12px"><button id="ers" type="button" style="margin:0">RS sync</button><button class="primary" id="esave" style="margin:0">Speichern</button></div>
     <div class="g2" style="margin-top:8px"><button id="edel" class="red" style="margin:0">Löschen</button><button id="ecancel" style="margin:0">Abbrechen</button></div>
     ${e.nr ? `<div class="mut" style="margin-top:12px">Leitstellen-Nr. ${esc(e.nr)} · Quelle ${esc(e.src)}${e.kr ? ' · Kräfte gesamt ' + e.kr : ''}</div>` : ''}
@@ -687,7 +689,7 @@ const avg = a => { a = a.filter(x => x != null && !isNaN(x)); return a.length ? 
 const fmt1 = n => n == null ? '–' : (Math.round(n * 10) / 10).toLocaleString('de-DE');
 const fmtN = (n, d) => (Math.round(n * 10 ** d) / 10 ** d).toLocaleString('de-DE');
 const pad2 = n => String(n).padStart(2, '0');
-const vjZeile = (p, c, d) => p == null || c == null || isNaN(p) || isNaN(c) ? '' : `Vorjahr: ${fmtN(p, d)}`;
+const vjZeile = (p, c, d, l) => p == null || c == null || isNaN(p) || isNaN(c) ? '' : `${l}: ${fmtN(p, d)}`;
 
 function sector(cx, cy, a0, a1, Ro, ri, c){   // Ringstück mit abgerundeten Ecken
   const span = a1 - a0; if (span <= .02) return '';
@@ -720,7 +722,7 @@ function donut(items, pj){
       svg += pit.length === 1 ? `<circle cx="${cx}" cy="${cy}" r="${(RO+RI)/2}" fill="none" stroke="${it[2]}" stroke-width="${RO-RI}"/>` : seg(it, b0, b1, RO, RI, 3, .6, 1.5);
       b0 = b1; });
     const rt = RO + 1.5;   // Beschriftung außerhalb des Rings
-    svg += `<path id="vjp" d="M${cx - rt} ${cy}A${rt} ${rt} 0 1 1 ${cx + rt} ${cy}A${rt} ${rt} 0 1 1 ${cx - rt} ${cy}" fill="none"/><text font-size="8" font-weight="800" fill="#fff" letter-spacing="3.2"><textPath href="#vjp" startOffset="33.3%">Vorjahr</textPath></text>`; }
+    svg += `<path id="vjp" d="M${cx - rt} ${cy}A${rt} ${rt} 0 1 1 ${cx + rt} ${cy}A${rt} ${rt} 0 1 1 ${cx - rt} ${cy}" fill="none"/><text font-size="8" font-weight="800" fill="#fff" letter-spacing="3.2"><textPath href="#vjp" startOffset="33.3%">${pj}</textPath></text>`; }
   const lg = pj
     ? `<div class="legend lgp"><div class="lg mut"><i></i><span></span><em class="c1">${pj}</em><b class="c2">${jahrSel}</b><em class="c3">Δ</em></div>${leg.map(it => { const d = it[1] - it[3]; return `<div class="lg"><i style="${sw(it)}"></i><span>${esc(it[0])}</span><em class="c1">${it[3]}</em><b class="c2">${it[1]}</b><em class="c3">${d > 0 ? '↗ ' + d : d < 0 ? '↘ ' + -d : '='}</em></div>`; }).join('')}</div>`
     : `<div class="legend l2">${items.map(it => `<div class="lg"><i style="${sw(it)}"></i><span>${esc(it[0])}</span><b>${it[1]}</b><em>${Math.round(it[1]/tot*100)}%</em></div>`).join('')}</div>`;
@@ -812,7 +814,7 @@ function renderDash(){
   const LP = PA;   // Vorjahr immer als ganzes Jahr
   const pcnt = !hasP ? {} : detP ? ARTEN.reduce((o,k) => (o[k] = LP.filter(e => e.art === k).length, o), {}) : yz[pj];
   const pges = ARTEN.reduce((s,k) => s + (pcnt[k] || 0), 0), pinn = [...INNER].reduce((s,k) => s + (pcnt[k] || 0), 0);
-  const vj = (p, c, d) => hasP ? vjZeile(p, c, d || 0) : '';
+  const vj = (p, c, d) => hasP ? vjZeile(p, c, d || 0, pj) : '';
   const nm = L.filter(e => e.m && e.m.s3).length, nt = L.filter(e => e.t && e.t.s3).length;
   $('kpis').innerHTML = [[ges, 'Einsätze', vj(pges, ges)], [inn, 'innerorts', vj(pinn, inn)], [ges - inn, 'überörtlich', vj(pges - pinn, ges - inn)],
     [ges && jahrSel !== 'alle' ? fmtN(tage / ges, 1) : '–', 'alle x Tage', ges && pges ? vj(365 / pges, tage / ges, 1) : ''],
@@ -839,7 +841,7 @@ function renderDash(){
   $('c-std').innerHTML = colChart(std.map((v,i) => ({v, l: i % 2 === 0 ? String(i) : null})), '#3b82f6', detP ? pstd : null, [jahrSel, pj], true);
   $('c-mon').innerHTML = colChart(mon.map((v,i) => ({v, l:['J','F','M','A','M','J','J','A','S','O','N','D'][i]})), '#f97316', detP ? pmon : null, [jahrSel, pj]);
   const top = Object.entries(mb).sort((a,b) => b[1] - a[1]).slice(0, 8), tm = Math.max(1, ...top.map(t => t[1]), ...(detP ? top.map(t => pmb[t[0]] || 0) : [0]));
-  $('c-top').innerHTML = top.map(([n,v]) => { const pv = pmb[n] || 0; return `<div class="hb"${detP ? ' style="grid-template-columns:150px 1fr 56px"' : ''}><span>${esc(n)}</span><div style="position:relative"><u style="width:${v/tm*100}%;background:#ef4444"></u>${detP ? `<i class="tk" style="left:calc(${pv/tm*100}% - 1px)"></i>` : ''}</div><b>${v}${detP ? ` <small class="vjn">/ ${pv}</small>` : ''}</b></div>`; }).join('') + (detP && top.length ? '<div class="mut" style="margin-top:6px">Strich und Zahl nach dem Schrägstrich = Vorjahr</div>' : '') || '<div class="mut">Keine Daten</div>';
+  $('c-top').innerHTML = top.map(([n,v]) => { const pv = pmb[n] || 0; return `<div class="hb"${detP ? ' style="grid-template-columns:150px 1fr 56px"' : ''}><span>${esc(n)}</span><div style="position:relative"><u style="width:${v/tm*100}%;background:#ef4444"></u>${detP ? `<i class="tk" style="left:calc(${pv/tm*100}% - 1px)"></i>` : ''}</div><b>${v}${detP ? ` <small class="vjn">/ ${pv}</small>` : ''}</b></div>`; }).join('') + (detP && top.length ? `<div class="mut" style="margin-top:6px">Strich und Zahl nach dem Schrägstrich = ${pj}</div>` : '') || '<div class="mut">Keine Daten</div>';
 }
 $('jzur').onclick = () => { const js = [...new Set([...Object.keys(zaehlJahre()), ...einsaetze().map(e => e.d.slice(0,4))])].sort().reverse(); jahrSel = jahrSel === 'alle' ? js[0] : js[Math.min(js.length - 1, js.indexOf(jahrSel) + 1)]; renderDash(); };
 $('jvor').onclick = () => { const js = [...new Set([...Object.keys(zaehlJahre()), ...einsaetze().map(e => e.d.slice(0,4))])].sort().reverse(); if (jahrSel !== 'alle') jahrSel = js[Math.max(0, js.indexOf(jahrSel) - 1)]; renderDash(); };
