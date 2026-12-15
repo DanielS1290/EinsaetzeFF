@@ -40,7 +40,7 @@
   nav button{flex:1;margin:0;border-top:3px solid transparent;border-radius:0;background:transparent;color:var(--mut);padding:15px 0;font-size:12.5px;font-weight:600}
   nav button.on{color:#fff;border-top-color:var(--blue)}
   nav button.ico{flex:0 0 64px}
-  .tscroll{overflow-x:auto;margin:0 -18px;padding:0 18px;-webkit-overflow-scrolling:touch}
+  .tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
   table.zt{width:max-content;min-width:100%}
   table.zt th,table.zt td{white-space:nowrap;padding-left:10px}
   table.zt td:first-child,table.zt th:first-child{position:sticky;left:0;background:var(--card);padding-left:0;padding-right:10px;z-index:1}
@@ -764,9 +764,8 @@ function renderDash(){
   $('c-art').innerHTML = donut(ARTEN.map(k => [ARTLANG(k), cnt[k] || 0, ARTC[k]]));
   $('c-jahr').innerHTML = yearChart(yz);
 
-  // Zeiten: gewähltes Jahr gegen Vorjahr (bei „Alle“: alle Jahre mit Zeiten)
-  const zj = [...new Set(all.map(e => e.d.slice(0,4)))].sort();
-  const cols = jahrSel === 'alle' ? zj : zj.filter(j => j === jahrSel || j === String(+jahrSel - 1));
+  // Zeiten: immer alle Jahre mit Zeiten, unabhängig vom gewählten Zeitraum
+  const cols = [...new Set(all.map(e => e.d.slice(0,4)))].sort();
   const K = cols.map(j => kennzahlen(all.filter(e => e.d.startsWith(j))));
   const grp = {'08/44 (MLF)': n => n.startsWith('MLF'), '08/19 (MTF)': n => n.startsWith('MTF'), 'Gesamt': n => !/^M[LT]F/.test(n)};
   const names = K.length ? Object.keys(K[0]) : [];
@@ -955,7 +954,7 @@ function tab(id, dir){
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { const d = TABS.indexOf(b.dataset.tab) - TABS.indexOf(curTab()); tab(b.dataset.tab, Math.sign(d)); });
 let sx = 0, sy = 0, st = 0, sok = false;
-document.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); sok = e.touches.length === 1 && $('sheet').hidden && sx > 24 && sx < innerWidth - 24; }, {passive: true});
+document.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); sok = e.touches.length === 1 && $('sheet').hidden && sx > 24 && sx < innerWidth - 24 && !(e.target.closest && (t2 => t2 && t2.scrollWidth > t2.clientWidth)(e.target.closest('.tscroll'))); }, {passive: true});
 document.addEventListener('touchend', e => {
   if (!sok) return; sok = false;
   const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
