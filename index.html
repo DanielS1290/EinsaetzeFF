@@ -44,6 +44,8 @@
   table.zt{width:max-content;min-width:100%}
   table.zt th,table.zt td{white-space:nowrap;padding:3px 4px 3px 10px}
   table.zt td:not(.ta):not([colspan]),table.zt th:not(.ta){width:1%}
+  table.zt td:not(:first-child):not(.ta),table.zt th:not(:first-child):not(.ta){text-align:center;padding-left:6px;padding-right:6px}
+  .ar{display:inline-block;transform:translateY(-2px);margin:0 1px}
   table.zt tr.grp td:first-child{position:static;text-align:center;color:#fff;font-size:14px}
   .gv{position:sticky;left:0;width:var(--tw,100%);text-align:center}
   table.zt td.ta,table.zt th.ta{padding:3px 2px;text-align:center;font-weight:800;font-size:15px}
@@ -253,7 +255,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.15-4';
+const VERSION = '26.12.15-5';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -749,8 +751,8 @@ function kennzahlen(L){   // wie „Ber.Übersicht“ in der Excel
   k['Gesamteinsatzdauer'] = hhmm(L.reduce((s,e) => s + (Math.max(dif(e.alarm || (e.m && e.m.al), e.m && e.m.s2) || 0, dif(e.alarm || (e.t && e.t.al), e.t && e.t.s2) || 0)), 0));
   return k;
 }
-const ZLAB = {'→ S3': 'bis S3', '→ S4 IN': 'bis S4 innerö.', '→ S4 ÜB': 'bis S4 überö.', 'Anfahrt IN': 'S3 → S4 innerö.', 'Anfahrt ÜB': 'S3 → S4 überö.'};
-const zlab = n => esc(ZLAB[n] || n).replace(/S3/g, '<span class="s3">S3</span>').replace(/S4/g, '<span class="s4">S4</span>');
+const ZLAB = {'→ S3': 'bis S3', '→ S4 IN': 'bis S4 innerö.', '→ S4 ÜB': 'bis S4 überö.', 'Anfahrt IN': 'S3 → S4 innerö.', 'Anfahrt ÜB': 'S3 → S4 überö.', 'Gesamteinsatzdauer': 'Gesamteinsatzdauer (h)'};
+const zlab = n => esc(ZLAB[n] || n).replace(/S3/g, '<span class="s3">S3</span>').replace(/S4/g, '<span class="s4">S4</span>').replace(/→/g, '<span class="ar">→</span>');
 const zv = v => { if (typeof v !== 'string') return null; const m = v.match(/^(\d+):(\d+)/); if (m) return +m[1] * 60 + +m[2]; const x = parseFloat(v.replace(/\./g, '').replace(',', '.')); return isNaN(x) ? null : x; };
 const zdir = n => /Gesamteinsatzdauer/.test(n) ? 0 : /→ S|Anfahrt/.test(n) ? -1 : 1;   // -1: weniger ist besser (Zeiten), +1: mehr ist besser (Mannschaft)
 const ztrend = (n, a, b) => { const x = zv(a), y = zv(b), d = zdir(n); if (x == null || y == null || !d || x === y) return ''; return `<span style="color:${(y - x) * d > 0 ? '#22c55e' : '#ef4444'}">${y > x ? '↗' : '↘'}</span>`; };
@@ -786,7 +788,7 @@ function renderDash(){
   const names = K.length ? Object.keys(K[0]) : [];
   $('c-zeit').innerHTML = K.length ? `<div class="tscroll"><table class="zt"><tr><th></th>${cols.map((j, i) => (i ? '<th class="ta"></th>' : '') + `<th>${j}</th>`).join('')}</tr>` +
     Object.entries(grp).map(([g, f]) => `<tr class="grp"><td colspan="${cols.length * 2}"><div class="gv">${g}</div></td></tr>` +
-      names.filter(f).map(n => `<tr><td>${zlab(n.replace(/^M[LT]F /, ''))}</td>${K.map((k, i) => (i ? `<td class="ta">${ztrend(n, K[i - 1][n], k[n])}</td>` : '') + `<td>${k[n]}</td>`).join('')}</tr>`).join('')).join('') +
+      names.filter(f).map(n => `<tr><td>${zlab(n.replace(/^M[LT]F /, ''))}</td>${K.map((k, i) => (i ? `<td class="ta">${ztrend(n, K[i - 1][n], k[n])}</td>` : '') + `<td>${k[n].replace(/ h$/, '')}</td>`).join('')}</tr>`).join('')).join('') +
     '</table></div><div class="mut" style="margin-top:8px">Zeiten ab Alarmierung, Ø in min:s · Ausrücken über 15 min wird nicht gewertet · Pfeile: Vergleich zum Vorjahr, grün = besser, rot = schlechter</div>' : '<div class="mut">Keine Daten</div>';
   $('c-zeit').dataset.fresh = '1'; zfit();
 
