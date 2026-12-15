@@ -43,6 +43,7 @@
   .tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
   table.zt{width:max-content;min-width:100%}
   table.zt th,table.zt td{white-space:nowrap;padding-left:10px}
+  table.zt tr.grp td:first-child{position:static;text-align:center;color:#fff;font-size:14px}
   table.zt td:first-child,table.zt th:first-child{position:sticky;left:0;background:var(--card);padding-left:0;padding-right:10px;z-index:1}
   .card{background:var(--card);border-radius:24px;padding:18px;margin:14px 0}
   .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
@@ -192,7 +193,7 @@
   <div class="kpis" id="kpis"></div>
   <div class="card"><h3>Einsatzarten</h3><div id="c-art"></div></div>
   <div class="card"><h3>Einsätze pro Jahr</h3><div id="c-jahr"></div></div>
-  <div class="card"><h3>Zeiten und Personal</h3><div id="c-zeit"></div></div>
+  <div class="card"><h3>Zeiten und Mannschaft</h3><div id="c-zeit"></div></div>
   <div class="card"><h3>Uhrzeit der Alarmierung</h3><div id="c-std"></div></div>
   <div class="card"><h3>Monate</h3><div id="c-mon"></div></div>
   <div class="card"><h3>Häufigste Meldebilder</h3><div id="c-top"></div></div>
@@ -248,7 +249,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.15-1';
+const VERSION = '26.12.15-2';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -744,6 +745,8 @@ function kennzahlen(L){   // wie „Ber.Übersicht“ in der Excel
   k['Gesamteinsatzdauer'] = hhmm(L.reduce((s,e) => s + (Math.max(dif(e.alarm || (e.m && e.m.al), e.m && e.m.s2) || 0, dif(e.alarm || (e.t && e.t.al), e.t && e.t.s2) || 0)), 0));
   return k;
 }
+const ZLAB = {'→ S3': 'bis Status 3', '→ S4 IN': 'bis Status 4 innerö.', '→ S4 ÜB': 'bis Status 4 überö.', 'Anfahrt IN': 'Status 3 → 4 innerö.', 'Anfahrt ÜB': 'Status 3 → 4 überö.'};
+const zlab = n => ZLAB[n] || n;
 function renderDash(){
   const all = einsaetze(), yz = zaehlJahre();
   const jahre = [...new Set([...Object.keys(yz), ...all.map(e => e.d.slice(0,4))])].sort().reverse();
@@ -770,9 +773,9 @@ function renderDash(){
   const grp = {'08/44 (MLF)': n => n.startsWith('MLF'), '08/19 (MTF)': n => n.startsWith('MTF'), 'Gesamt': n => !/^M[LT]F/.test(n)};
   const names = K.length ? Object.keys(K[0]) : [];
   $('c-zeit').innerHTML = K.length ? `<div class="tscroll"><table class="zt"><tr><th></th>${cols.map(j => `<th>${j}</th>`).join('')}</tr>` +
-    Object.entries(grp).map(([g, f]) => `<tr class="grp"><td>${g}</td><td colspan="${cols.length}"></td></tr>` +
-      names.filter(f).map(n => `<tr><td>${esc(n.replace(/^M[LT]F /, ''))}</td>${K.map(k => `<td>${k[n]}</td>`).join('')}</tr>`).join('')).join('') +
-    '</table></div><div class="mut" style="margin-top:8px">Zeiten ab Alarmierung, Ø in min:s · IN = innerorts, ÜB = überörtlich · Ausrücken über 15 min wird nicht gewertet</div>' : '<div class="mut">Keine Daten</div>';
+    Object.entries(grp).map(([g, f]) => `<tr class="grp"><td colspan="${cols.length + 1}">${g}</td></tr>` +
+      names.filter(f).map(n => `<tr><td>${esc(zlab(n.replace(/^M[LT]F /, '')))}</td>${K.map(k => `<td>${k[n]}</td>`).join('')}</tr>`).join('')).join('') +
+    '</table></div><div class="mut" style="margin-top:8px">Zeiten ab Alarmierung, Ø in min:s · Ausrücken über 15 min wird nicht gewertet</div>' : '<div class="mut">Keine Daten</div>';
 
   const std = Array(24).fill(0), mon = Array(12).fill(0), mb = {};
   L.forEach(e => { const h = parseInt(e.alarm); if (!isNaN(h)) std[h]++; mon[+e.d.slice(5,7) - 1]++; const k = (e.mb || e.sw || '?').trim(); mb[k] = (mb[k] || 0) + 1; });
