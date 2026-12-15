@@ -40,6 +40,10 @@
   nav button{flex:1;margin:0;border-top:3px solid transparent;border-radius:0;background:transparent;color:var(--mut);padding:15px 0;font-size:12.5px;font-weight:600}
   nav button.on{color:#fff;border-top-color:var(--blue)}
   nav button.ico{flex:0 0 64px}
+  .tscroll{overflow-x:auto;margin:0 -18px;padding:0 18px;-webkit-overflow-scrolling:touch}
+  table.zt{width:max-content;min-width:100%}
+  table.zt th,table.zt td{white-space:nowrap;padding-left:10px}
+  table.zt td:first-child,table.zt th:first-child{position:sticky;left:0;background:var(--card);padding-left:0;padding-right:10px;z-index:1}
   .card{background:var(--card);border-radius:24px;padding:18px;margin:14px 0}
   .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
   .kpi{background:var(--card);border-radius:22px;padding:16px 6px;text-align:center}
@@ -244,7 +248,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.14-4';
+const VERSION = '26.12.15-1';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -713,7 +717,7 @@ function yearChart(y){
   let s = '';
   js.forEach((j, i) => {
     const x = 2 + i*step + (step - bw)/2; let yy = H - pb;
-    ARTEN.forEach(k => { const v = y[j][k] || 0; if (!v) return; const h = v / mx * (H - pb - pt); yy -= h; s += `<rect x="${x}" y="${yy}" width="${bw}" height="${h}" fill="${ARTC[k]}"/>`; });
+    ARTEN.forEach(k => { const v = y[j][k] || 0; if (!v) return; const h = v / mx * (H - pb - pt); yy -= h; s += INNER.has(k) ? `<rect x="${x}" y="${yy}" width="${bw}" height="${h}" fill="${ARTC[k]}"/>` : `<rect x="${x+1}" y="${yy+1}" width="${bw-2}" height="${Math.max(h-2,.5)}" fill="none" stroke="${ARTC[k]}" stroke-width="2"/>`; });
     s += `<text x="${x+bw/2}" y="${yy-4}" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">${tot(j)}</text>`;
     s += `<text x="${x+bw/2}" y="${H-7}" text-anchor="middle" fill="${j === jahrSel ? '#fff' : '#9a9ca4'}" font-size="9" font-weight="${j === jahrSel ? 800 : 400}">${j.slice(2)}</text>`;
   });
@@ -766,10 +770,10 @@ function renderDash(){
   const K = cols.map(j => kennzahlen(all.filter(e => e.d.startsWith(j))));
   const grp = {'08/44 (MLF)': n => n.startsWith('MLF'), '08/19 (MTF)': n => n.startsWith('MTF'), 'Gesamt': n => !/^M[LT]F/.test(n)};
   const names = K.length ? Object.keys(K[0]) : [];
-  $('c-zeit').innerHTML = K.length ? `<table><tr><th></th>${cols.map(j => `<th>${j}</th>`).join('')}</tr>` +
-    Object.entries(grp).map(([g, f]) => `<tr class="grp"><td colspan="${cols.length + 1}">${g}</td></tr>` +
+  $('c-zeit').innerHTML = K.length ? `<div class="tscroll"><table class="zt"><tr><th></th>${cols.map(j => `<th>${j}</th>`).join('')}</tr>` +
+    Object.entries(grp).map(([g, f]) => `<tr class="grp"><td>${g}</td><td colspan="${cols.length}"></td></tr>` +
       names.filter(f).map(n => `<tr><td>${esc(n.replace(/^M[LT]F /, ''))}</td>${K.map(k => `<td>${k[n]}</td>`).join('')}</tr>`).join('')).join('') +
-    '</table><div class="mut" style="margin-top:8px">Zeiten ab Alarmierung, Ø in min:s · IN = innerorts, ÜB = überörtlich · Ausrücken über 15 min wird nicht gewertet</div>' : '<div class="mut">Keine Daten</div>';
+    '</table></div><div class="mut" style="margin-top:8px">Zeiten ab Alarmierung, Ø in min:s · IN = innerorts, ÜB = überörtlich · Ausrücken über 15 min wird nicht gewertet</div>' : '<div class="mut">Keine Daten</div>';
 
   const std = Array(24).fill(0), mon = Array(12).fill(0), mb = {};
   L.forEach(e => { const h = parseInt(e.alarm); if (!isNaN(h)) std[h]++; mon[+e.d.slice(5,7) - 1]++; const k = (e.mb || e.sw || '?').trim(); mb[k] = (mb[k] || 0) + 1; });
