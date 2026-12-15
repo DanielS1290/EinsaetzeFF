@@ -258,7 +258,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.15-6';
+const VERSION = '26.12.15-7';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -704,11 +704,11 @@ function donut(items, pj){
   });
   if (ptot) { let b0 = -Math.PI/2;   // dünner äußerer Ring = Vorjahr
     pit.forEach(it => { const ang = it[3] / ptot * 2 * Math.PI, b1 = b0 + ang;
-      if (pit.length === 1) svg += `<circle cx="${cx}" cy="${cy}" r="78" fill="none" stroke="${it[2]}" stroke-width="3" opacity=".55"/>`;
-      else { const [x0,y0] = p(b0 + .02, 78), [x1,y1] = p(b1 - .02, 78); svg += `<path d="M${x0} ${y0}A78 78 0 ${ang > Math.PI ? 1 : 0} 1 ${x1} ${y1}" fill="none" stroke="${it[2]}" stroke-width="3" opacity=".55"/>`; }
+      if (pit.length === 1) svg += `<circle cx="${cx}" cy="${cy}" r="77.7" fill="none" stroke="${it[2]}" stroke-width="4.5" opacity=".55"/>`;
+      else { const [x0,y0] = p(b0 + .02, 77.7), [x1,y1] = p(b1 - .02, 77.7); svg += `<path d="M${x0} ${y0}A77.7 77.7 0 ${ang > Math.PI ? 1 : 0} 1 ${x1} ${y1}" fill="none" stroke="${it[2]}" stroke-width="4.5" opacity=".55"/>`; }
       b0 = b1; }); }
   const lg = pj
-    ? `<div class="legend"><div class="lg mut"><i></i><span></span><b>${jahrSel}</b><em>${pj}</em><em>Δ</em></div>${leg.map(it => { const d = it[1] - it[3]; return `<div class="lg"><i style="background:${it[2]}"></i><span>${esc(it[0])}</span><b>${it[1]}</b><em>${it[3]}</em><em>${d > 0 ? '↗ ' + d : d < 0 ? '↘ ' + -d : '='}</em></div>`; }).join('')}</div><div class="mut">Äußerer Ring = Vorjahr</div>`
+    ? `<div class="legend"><div class="lg mut"><i></i><span></span><em>${pj}</em><b>${jahrSel}</b><em>Δ</em></div>${leg.map(it => { const d = it[1] - it[3]; return `<div class="lg"><i style="background:${it[2]}"></i><span>${esc(it[0])}</span><em>${it[3]}</em><b>${it[1]}</b><em>${d > 0 ? '↗ ' + d : d < 0 ? '↘ ' + -d : '='}</em></div>`; }).join('')}</div><div class="mut">Äußerer Ring = Vorjahr</div>`
     : `<div class="legend l2">${items.map(it => `<div class="lg"><i style="background:${it[2]}"></i><span>${esc(it[0])}</span><b>${it[1]}</b><em>${Math.round(it[1]/tot*100)}%</em></div>`).join('')}</div>`;
   return `<div class="dn"><svg viewBox="0 0 160 160" width="240" height="240">${svg}<text x="80" y="84" text-anchor="middle" fill="#fff" font-size="24" font-weight="800">${tot}</text><text x="80" y="99" text-anchor="middle" fill="#9a9ca4" font-size="9">gesamt</text></svg>${lg}</div>`;
 }
@@ -723,7 +723,7 @@ function colChart(items, color, pv, labs){
     if (it.v && (!pv || n <= 12)) s += `<text x="${xc+bw/2}" y="${y-4}" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">${it.v}</text>`;
     if (it.l != null) s += `<text x="${x + (pv ? bw + 1 : bw/2)}" y="${H-7}" text-anchor="middle" fill="#9a9ca4" font-size="9.5">${esc(it.l)}</text>`;
   });
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${s}</svg>` + (pv ? `<div style="display:flex;gap:16px;font-size:12px;color:var(--mut);margin-top:6px"><span style="display:flex;align-items:center;gap:4px"><i style="width:10px;height:10px;border-radius:2px;background:${color}"></i>${labs[0]}</span><span style="display:flex;align-items:center;gap:4px"><i style="width:10px;height:10px;border-radius:2px;background:#878787"></i>${labs[1]}</span></div>` : '');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${s}</svg>` + (pv ? `<div style="display:flex;gap:16px;font-size:12px;color:var(--mut);margin-top:6px"><span style="display:flex;align-items:center;gap:4px"><i style="width:10px;height:10px;border-radius:2px;background:#878787"></i>${labs[1]}</span><span style="display:flex;align-items:center;gap:4px"><i style="width:10px;height:10px;border-radius:2px;background:${color}"></i>${labs[0]}</span></div>` : '');
 }
 function zaehlJahre(){   // Anzahl je Jahr und Art: vor 2025 aus der Übersicht, sonst aus den Einsätzen
   const y = {};
@@ -743,7 +743,7 @@ function yearChart(y){
     s += `<text x="${x+bw/2}" y="${yy-4}" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">${tot(j)}</text>`;
     s += `<text x="${x+bw/2}" y="${H-7}" text-anchor="middle" fill="${j === jahrSel ? '#fff' : '#9a9ca4'}" font-size="9" font-weight="${j === jahrSel ? 800 : 400}">${j.slice(2)}</text>`;
   });
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${s}</svg><div class="legend l2" style="margin-top:8px">${ARTEN.map(k => `<div class="lg"><i style="${INNER.has(k) ? 'background:' + ARTC[k] : 'border:2px solid ' + ARTC[k] + ';box-sizing:border-box'}"></i><span>${ARTLANG(k)}</span></div>`).join('')}</div>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${s}</svg><div class="legend l2" style="margin-top:8px">${ARTEN.map(k => `<div class="lg"><i style="${INNER.has(k) ? 'background:' + ARTC[k] : 'border:2px solid ' + ARTC[k] + ';box-sizing:border-box'}"></i><span>${ARTLANG(k).replace('Einsatzber.', 'Einsatzbereitschaft').replace('Kreisber.', 'Kreisbereitschaft')}</span></div>`).join('')}</div>`;
 }
 function kennzahlen(L){   // wie „Ber.Übersicht“ in der Excel
   const k = {};
