@@ -56,6 +56,9 @@
   .kpi{background:var(--card);border-radius:22px;padding:16px 6px;text-align:center}
   .kpi b{display:block;font-size:26px;font-weight:800}
   .kpi span{font-size:13px;color:var(--mut)}
+  .kpi .vj{display:block;font-size:12px;color:var(--mut);margin-top:6px}
+  .tk{position:absolute;top:-3px;width:2px;height:22px;background:#fff}
+  .vjn{font-size:12px;font-weight:400;color:var(--mut)}
   .dn{display:flex;flex-direction:column;align-items:center;gap:14px}
   .dn svg{max-width:100%;height:auto}
   .legend{width:100%}
@@ -255,7 +258,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.15-5';
+const VERSION = '26.12.15-6';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -680,11 +683,15 @@ drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); importFi
 /* ---------- Dashboard ---------- */
 let jahrSel = String(new Date().getFullYear());
 const avg = a => { a = a.filter(x => x != null && !isNaN(x)); return a.length ? a.reduce((s,x) => s + x, 0) / a.length : null; };
-const fmt1 = n => n == null ? '–' : (Math.round(n * 100) / 100).toLocaleString('de-DE');
+const fmt1 = n => n == null ? '–' : (Math.round(n * 10) / 10).toLocaleString('de-DE');
+const fmtN = (n, d) => (Math.round(n * 10 ** d) / 10 ** d).toLocaleString('de-DE');
+const pad2 = n => String(n).padStart(2, '0');
+const vjZeile = (p, c, d) => p == null || c == null || isNaN(p) || isNaN(c) ? '' : `Vj ${fmtN(p, d)} · ${c > p ? '↗ +' : c < p ? '↘ ' : '= '}${fmtN(c - p, d)}`;
 
-function donut(items){
+function donut(items, pj){
+  const leg = items.filter(i => i[1] > 0 || (pj && i[3] > 0)), pit = pj ? items.filter(i => i[3] > 0) : [];
   items = items.filter(i => i[1] > 0);
-  const tot = items.reduce((a,i) => a + i[1], 0);
+  const tot = items.reduce((a,i) => a + i[1], 0), ptot = pit.reduce((a,i) => a + i[3], 0);
   if (!tot) return '<div class="mut">Keine Daten</div>';
   const R = 74, r = 44, cx = 80, cy = 80, p = (a, rad) => [cx + rad*Math.cos(a), cy + rad*Math.sin(a)];
   let a0 = -Math.PI/2, svg = '';
@@ -695,20 +702,28 @@ function donut(items){
       svg += `<path d="M${x0} ${y0}A${R} ${R} 0 ${big} 1 ${x1} ${y1}L${x2} ${y2}A${r} ${r} 0 ${big} 0 ${x3} ${y3}Z" fill="${it[2]}" stroke="#26282e" stroke-width="1.5"/>`; }
     a0 = a1;
   });
-  return `<div class="dn"><svg viewBox="0 0 160 160" width="240" height="240">${svg}<text x="80" y="84" text-anchor="middle" fill="#fff" font-size="24" font-weight="800">${tot}</text><text x="80" y="99" text-anchor="middle" fill="#9a9ca4" font-size="9">gesamt</text></svg>
-    <div class="legend l2">${items.map(it => `<div class="lg"><i style="background:${it[2]}"></i><span>${esc(it[0])}</span><b>${it[1]}</b><em>${Math.round(it[1]/tot*100)}%</em></div>`).join('')}</div></div>`;
+  if (ptot) { let b0 = -Math.PI/2;   // dünner äußerer Ring = Vorjahr
+    pit.forEach(it => { const ang = it[3] / ptot * 2 * Math.PI, b1 = b0 + ang;
+      if (pit.length === 1) svg += `<circle cx="${cx}" cy="${cy}" r="78" fill="none" stroke="${it[2]}" stroke-width="3" opacity=".55"/>`;
+      else { const [x0,y0] = p(b0 + .02, 78), [x1,y1] = p(b1 - .02, 78); svg += `<path d="M${x0} ${y0}A78 78 0 ${ang > Math.PI ? 1 : 0} 1 ${x1} ${y1}" fill="none" stroke="${it[2]}" stroke-width="3" opacity=".55"/>`; }
+      b0 = b1; }); }
+  const lg = pj
+    ? `<div class="legend"><div class="lg mut"><i></i><span></span><b>${jahrSel}</b><em>${pj}</em><em>Δ</em></div>${leg.map(it => { const d = it[1] - it[3]; return `<div class="lg"><i style="background:${it[2]}"></i><span>${esc(it[0])}</span><b>${it[1]}</b><em>${it[3]}</em><em>${d > 0 ? '↗ ' + d : d < 0 ? '↘ ' + -d : '='}</em></div>`; }).join('')}</div><div class="mut">Äußerer Ring = Vorjahr</div>`
+    : `<div class="legend l2">${items.map(it => `<div class="lg"><i style="background:${it[2]}"></i><span>${esc(it[0])}</span><b>${it[1]}</b><em>${Math.round(it[1]/tot*100)}%</em></div>`).join('')}</div>`;
+  return `<div class="dn"><svg viewBox="0 0 160 160" width="240" height="240">${svg}<text x="80" y="84" text-anchor="middle" fill="#fff" font-size="24" font-weight="800">${tot}</text><text x="80" y="99" text-anchor="middle" fill="#9a9ca4" font-size="9">gesamt</text></svg>${lg}</div>`;
 }
-function colChart(items, color){
-  const W = 340, H = 170, pb = 22, pt = 16, n = items.length, mx = Math.max(1, ...items.map(i => i.v));
-  const step = (W - 4) / n, bw = Math.min(30, step * .7);
+function colChart(items, color, pv, labs){
+  const W = 340, H = 170, pb = 22, pt = 16, n = items.length, mx = Math.max(1, ...items.map(i => i.v), ...(pv || [0]));
+  const step = (W - 4) / n, bw = pv ? Math.min(14, step * .38) : Math.min(30, step * .7), hh = H - pb - pt;
   let s = '';
   items.forEach((it, i) => {
-    const x = 2 + i*step + (step - bw)/2, h = it.v / mx * (H - pb - pt), y = H - pb - h;
-    s += `<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="3" fill="${color}"/>`;
-    if (it.v) s += `<text x="${x+bw/2}" y="${y-4}" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">${it.v}</text>`;
-    if (it.l != null) s += `<text x="${x+bw/2}" y="${H-7}" text-anchor="middle" fill="#9a9ca4" font-size="9.5">${esc(it.l)}</text>`;
+    const x = 2 + i*step + (step - (pv ? 2*bw + 2 : bw))/2, xc = pv ? x + bw + 2 : x, h = it.v / mx * hh, y = H - pb - h;
+    if (pv && pv[i]) { const ph = pv[i] / mx * hh; s += `<rect x="${x}" y="${H - pb - ph}" width="${bw}" height="${ph}" rx="3" fill="#878787"/>`; }
+    s += `<rect x="${xc}" y="${y}" width="${bw}" height="${h}" rx="3" fill="${color}"/>`;
+    if (it.v && (!pv || n <= 12)) s += `<text x="${xc+bw/2}" y="${y-4}" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">${it.v}</text>`;
+    if (it.l != null) s += `<text x="${x + (pv ? bw + 1 : bw/2)}" y="${H-7}" text-anchor="middle" fill="#9a9ca4" font-size="9.5">${esc(it.l)}</text>`;
   });
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${s}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${s}</svg>` + (pv ? `<div style="display:flex;gap:16px;font-size:12px;color:var(--mut);margin-top:6px"><span style="display:flex;align-items:center;gap:4px"><i style="width:10px;height:10px;border-radius:2px;background:${color}"></i>${labs[0]}</span><span style="display:flex;align-items:center;gap:4px"><i style="width:10px;height:10px;border-radius:2px;background:#878787"></i>${labs[1]}</span></div>` : '');
 }
 function zaehlJahre(){   // Anzahl je Jahr und Art: vor 2025 aus der Übersicht, sonst aus den Einsätzen
   const y = {};
@@ -724,7 +739,7 @@ function yearChart(y){
   let s = '';
   js.forEach((j, i) => {
     const x = 2 + i*step + (step - bw)/2; let yy = H - pb;
-    ARTEN.forEach(k => { const v = y[j][k] || 0; if (!v) return; const h = v / mx * (H - pb - pt); yy -= h; s += INNER.has(k) ? `<rect x="${x}" y="${yy}" width="${bw}" height="${h}" fill="${ARTC[k]}"/>` : `<rect x="${x+1}" y="${yy+1}" width="${bw-2}" height="${Math.max(h-2,.5)}" fill="none" stroke="${ARTC[k]}" stroke-width="2"/>`; });
+    ARTEN.forEach(k => { const v = y[j][k] || 0; if (!v) return; const h = v / mx * (H - pb - pt); yy -= h; s += INNER.has(k) ? `<rect x="${x}" y="${yy}" width="${bw}" height="${h}" rx="3" fill="${ARTC[k]}"/>` : `<rect x="${x+1}" y="${yy+1}" width="${bw-2}" height="${Math.max(h-2,.5)}" rx="2" fill="none" stroke="${ARTC[k]}" stroke-width="2"/>`; });
     s += `<text x="${x+bw/2}" y="${yy-4}" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">${tot(j)}</text>`;
     s += `<text x="${x+bw/2}" y="${H-7}" text-anchor="middle" fill="${j === jahrSel ? '#fff' : '#9a9ca4'}" font-size="9" font-weight="${j === jahrSel ? 800 : 400}">${j.slice(2)}</text>`;
   });
@@ -774,11 +789,20 @@ function renderDash(){
   const ges = ARTEN.reduce((s,k) => s + (cnt[k] || 0), 0), inn = [...INNER].reduce((s,k) => s + (cnt[k] || 0), 0);
   let tage = 365;
   if (jahrSel === String(new Date().getFullYear())) tage = Math.ceil((Date.now() - new Date(jahrSel + '-01-01')) / 864e5);
-  $('kpis').innerHTML = [[ges, 'Einsätze'], [inn, 'innerorts'], [ges - inn, 'überörtlich'],
-    [ges && jahrSel !== 'alle' ? (tage / ges).toFixed(1) : '–', 'alle x Tage'],
-    [L.filter(e => e.m && e.m.s3).length, '08/44 ausgerückt'], [L.filter(e => e.t && e.t.s3).length, '08/19 ausgerückt']]
-    .map(k => `<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
-  $('c-art').innerHTML = donut(ARTEN.map(k => [ARTLANG(k), cnt[k] || 0, ARTC[k]]));
+  const pj = jahrSel === 'alle' ? null : String(+jahrSel - 1), hd = new Date(), lfd = jahrSel === String(hd.getFullYear());
+  const cut = pad2(hd.getMonth() + 1) + '-' + pad2(hd.getDate());
+  const PA = pj ? all.filter(e => e.d.startsWith(pj)) : [], detP = PA.length > 0, hasP = !!pj && (detP || !!yz[pj]);
+  const LP = lfd ? PA.filter(e => e.d.slice(5) <= cut) : PA;   // Vorjahr: im laufenden Jahr nur bis zum selben Datum
+  const pcnt = !hasP ? {} : detP ? ARTEN.reduce((o,k) => (o[k] = LP.filter(e => e.art === k).length, o), {}) : yz[pj];
+  const pges = ARTEN.reduce((s,k) => s + (pcnt[k] || 0), 0), pinn = [...INNER].reduce((s,k) => s + (pcnt[k] || 0), 0);
+  const vj = (p, c, d) => hasP ? vjZeile(p, c, d || 0) : '';
+  const nm = L.filter(e => e.m && e.m.s3).length, nt = L.filter(e => e.t && e.t.s3).length;
+  $('kpis').innerHTML = [[ges, 'Einsätze', vj(pges, ges)], [inn, 'innerorts', vj(pinn, inn)], [ges - inn, 'überörtlich', vj(pges - pinn, ges - inn)],
+    [ges && jahrSel !== 'alle' ? fmtN(tage / ges, 1) : '–', 'alle x Tage', ges && pges ? vj(tage / pges, tage / ges, 1) : ''],
+    [nm, '08/44 ausgerückt', detP ? vj(LP.filter(e => e.m && e.m.s3).length, nm) : ''], [nt, '08/19 ausgerückt', detP ? vj(LP.filter(e => e.t && e.t.s3).length, nt) : '']]
+    .map(k => `<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span>${k[2] ? `<small class="vj">${k[2]}</small>` : ''}</div>`).join('') +
+    (hasP ? `<div class="mut" style="grid-column:1/-1;text-align:center">Vj = Vorjahr${lfd && detP ? ' bis ' + pad2(+cut.slice(3)) + '.' + cut.slice(0,2) + '.' : ''}</div>` : '');
+  $('c-art').innerHTML = donut(ARTEN.map(k => [ARTLANG(k), cnt[k] || 0, ARTC[k], pcnt[k] || 0]), hasP ? pj : null);
   $('c-jahr').innerHTML = yearChart(yz);
 
   // Zeiten: immer alle Jahre mit Zeiten, unabhängig vom gewählten Zeitraum
@@ -792,12 +816,14 @@ function renderDash(){
     '</table></div><div class="mut" style="margin-top:8px">Zeiten ab Alarmierung, Ø in min:s · Ausrücken über 15 min wird nicht gewertet · Pfeile: Vergleich zum Vorjahr, grün = besser, rot = schlechter</div>' : '<div class="mut">Keine Daten</div>';
   $('c-zeit').dataset.fresh = '1'; zfit();
 
-  const std = Array(24).fill(0), mon = Array(12).fill(0), mb = {};
+  const std = Array(24).fill(0), mon = Array(12).fill(0), mb = {}, pstd = Array(24).fill(0), pmon = Array(12).fill(0), pmb = {};
   L.forEach(e => { const h = parseInt(e.alarm); if (!isNaN(h)) std[h]++; mon[+e.d.slice(5,7) - 1]++; const k = (e.mb || e.sw || '?').trim(); mb[k] = (mb[k] || 0) + 1; });
-  $('c-std').innerHTML = colChart(std.map((v,i) => ({v, l: i % 3 === 0 ? String(i) : null})), '#3b82f6');
-  $('c-mon').innerHTML = colChart(mon.map((v,i) => ({v, l:['J','F','M','A','M','J','J','A','S','O','N','D'][i]})), '#f97316');
-  const top = Object.entries(mb).sort((a,b) => b[1] - a[1]).slice(0, 8), tm = Math.max(1, ...top.map(t => t[1]));
-  $('c-top').innerHTML = top.map(([n,v]) => `<div class="hb"><span>${esc(n)}</span><div><u style="width:${v/tm*100}%;background:#ef4444"></u></div><b>${v}</b></div>`).join('') || '<div class="mut">Keine Daten</div>';
+  LP.forEach(e => { const h = parseInt(e.alarm); if (!isNaN(h)) pstd[h]++; const k = (e.mb || e.sw || '?').trim(); pmb[k] = (pmb[k] || 0) + 1; });
+  PA.forEach(e => { pmon[+e.d.slice(5,7) - 1]++; });
+  $('c-std').innerHTML = colChart(std.map((v,i) => ({v, l: i % 3 === 0 ? String(i) : null})), '#3b82f6', detP ? pstd : null, [jahrSel, pj]);
+  $('c-mon').innerHTML = colChart(mon.map((v,i) => ({v, l:['J','F','M','A','M','J','J','A','S','O','N','D'][i]})), '#f97316', detP ? pmon : null, [jahrSel, pj]);
+  const top = Object.entries(mb).sort((a,b) => b[1] - a[1]).slice(0, 8), tm = Math.max(1, ...top.map(t => t[1]), ...(detP ? top.map(t => pmb[t[0]] || 0) : [0]));
+  $('c-top').innerHTML = top.map(([n,v]) => { const pv = pmb[n] || 0; return `<div class="hb"${detP ? ' style="grid-template-columns:150px 1fr 56px"' : ''}><span>${esc(n)}</span><div style="position:relative"><u style="width:${v/tm*100}%;background:#ef4444"></u>${detP ? `<i class="tk" style="left:calc(${pv/tm*100}% - 1px)"></i>` : ''}</div><b>${v}${detP ? ` <small class="vjn">/ ${pv}</small>` : ''}</b></div>`; }).join('') + (detP && top.length ? '<div class="mut" style="margin-top:6px">Strich und Zahl nach dem Schrägstrich = Vorjahr</div>' : '') || '<div class="mut">Keine Daten</div>';
 }
 $('jzur').onclick = () => { const js = [...new Set([...Object.keys(zaehlJahre()), ...einsaetze().map(e => e.d.slice(0,4))])].sort().reverse(); jahrSel = jahrSel === 'alle' ? js[0] : js[Math.min(js.length - 1, js.indexOf(jahrSel) + 1)]; renderDash(); };
 $('jvor').onclick = () => { const js = [...new Set([...Object.keys(zaehlJahre()), ...einsaetze().map(e => e.d.slice(0,4))])].sort().reverse(); if (jahrSel !== 'alle') jahrSel = js[Math.max(0, js.indexOf(jahrSel) - 1)]; renderDash(); };
