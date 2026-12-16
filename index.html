@@ -285,7 +285,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.16-2';
+const VERSION = '26.12.16-3';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -1064,8 +1064,8 @@ $('reset').onclick = async () => {
 };
 
 /* ---------- OneDrive (Bilder) ---------- */
-const OD = {cid: '5aeea23c-1883-4d70-a593-06709b994865', redirect: 'https://daniels1290.github.io/EinsaetzeFF/', scope: 'Files.ReadWrite.AppFolder offline_access', auth: 'https://login.microsoftonline.com/consumers/oauth2/v2.0'};
-const OD_G = 'https://graph.microsoft.com/v1.0/me/drive/special/approot';
+const OD = {cid: '5aeea23c-1883-4d70-a593-06709b994865', redirect: 'https://daniels1290.github.io/EinsaetzeFF/', scope: 'Files.ReadWrite offline_access', auth: 'https://login.microsoftonline.com/consumers/oauth2/v2.0'};
+const OD_G = 'https://graph.microsoft.com/v1.0/me/drive/root:/Feuerwehr/FF/App';   // OneDrive/Feuerwehr/FF/App
 const odLoad = () => { try { return JSON.parse(localStorage.getItem('ff_od') || '{}'); } catch(e) { return {}; } };
 const odMsg = (t, c) => { const o = $('odstat'); o.textContent = t; o.className = 'mut' + (c ? ' ' + c : ''); };
 const odStatus = () => odMsg(odLoad().rt ? 'Mit OneDrive verbunden.' : 'Nicht verbunden.', odLoad().rt ? 'ok' : '');
