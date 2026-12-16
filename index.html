@@ -285,7 +285,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.16-3';
+const VERSION = '26.12.16-4';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -1112,9 +1112,9 @@ async function odTest(){
   g.fillStyle = '#fff'; g.font = 'bold 22px sans-serif'; g.fillText('OneDrive-Test', 160, 85);
   g.fillStyle = '#9a9ca4'; g.font = '16px sans-serif'; g.fillText(new Date().toLocaleString('de-DE'), 160, 115);
   const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
-  await odFetch(':/test/test.jpg:/content', {method: 'PUT', headers: {'Content-Type': 'image/jpeg'}, body: blob});
+  await odFetch('/test/test.jpg:/content', {method: 'PUT', headers: {'Content-Type': 'image/jpeg'}, body: blob});
   odMsg('Hochgeladen, lade zurück …');
-  const meta = await (await odFetch(':/test/test.jpg')).json(), url = meta['@microsoft.graph.downloadUrl'];
+  const meta = await (await odFetch('/test/test.jpg')).json(), url = meta['@microsoft.graph.downloadUrl'];
   if (!url) throw new Error('Keine Download-Adresse erhalten.');
   const back = await (await fetch(url)).blob();
   $('odimg').src = URL.createObjectURL(back); $('odimg').hidden = false;
