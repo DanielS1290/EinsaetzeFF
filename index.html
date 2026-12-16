@@ -59,15 +59,21 @@
   .kpi span{display:block;font-size:13px;color:var(--mut);margin-bottom:2px}
   .kpi .vj b{display:inline;font-size:inherit;font-weight:700;color:#fff}
   .rep{padding:2px 6px 4px}
-  .rep .cap{font-size:13px;color:var(--mut);margin-right:44px}
-  .rep .rt{font-size:22px;font-weight:800;line-height:1.25;margin-top:2px;margin-right:44px}
+  .rep .rt{font-size:22px;font-weight:800;line-height:1.25;margin-right:44px}
   .rep .sec{margin-top:20px;padding-bottom:6px;font-size:13px;font-weight:700;color:var(--mut);border-bottom:1px solid var(--line)}
-  .rep .kv{display:grid;grid-template-columns:84px 1fr;gap:12px;padding:9px 0;font-size:15px;border-bottom:1px solid var(--line)}
-  .rep .kv span{color:var(--mut)}
-  .rep .zt5{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;margin:12px 0 6px}
+  .rep .rg{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;margin-top:12px}
+  .rep .rg>div{padding:8px 0;border-bottom:1px solid var(--line);min-width:0}
+  .rep .rg .f{grid-column:1/-1}
+  .rep .rg label{margin:0 0 2px;font-size:12px}
+  .rep .rg .v{font-size:15px;white-space:pre-wrap;word-break:break-word}
+  .rep .zt5{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;margin:12px 0 8px;align-items:start}
   .rep .zt5 b{display:block;font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}
-  .rep .zt5.big b{font-size:22px;font-weight:800}
   .rep .zt5 i{display:block;font-style:normal;font-size:11px;color:var(--mut);margin-top:2px}
+  .rep .zt5 small{display:block;font-size:12px;font-weight:600;margin-top:3px;font-variant-numeric:tabular-nums}
+  .rep .crew{text-align:center;font-size:20px;font-weight:700;color:#fff}
+  .rep .crew b{font-weight:800}
+  .rep .crew small{font-size:14px;font-weight:600;color:var(--mut);margin-left:4px}
+  .rep .crew .d{color:var(--mut);font-weight:400;margin:0 9px}
   .rep .note{border-left:3px solid var(--blue);padding:4px 0 4px 12px;margin-top:10px;white-space:pre-wrap;font-size:15px;border-radius:0}
   .kpi .vj{display:block;font-size:12px;color:var(--mut);margin-top:6px}
   .tk{position:absolute;top:-3px;width:2px;height:22px;background:#fff}
@@ -272,7 +278,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.15-15';
+const VERSION = '26.12.16-1';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -343,7 +349,7 @@ function parseBKSWorkbook(wb){
   const e = {
     nr: String(r['Einsatznummer Leitstelle'] || '').trim(), d: isoD(al), alarm: tm(al),
     sw: String(r['Einsatzstichwort'] || '').trim(), mb: String(r['Meldebild'] || '').trim(),
-    anl: String(r['Einsatzstelle - Bemerkung Einsatzanlass'] || '').trim(), ort: r['Einsatzstelle - Ort'], ot: r['Einsatzstelle - Ortsteil'], str: r['Einsatzstelle - Straße'], obj: r['Einsatzstelle - Objekt'],
+    anl: String((k => k ? r[k] : '')(Object.keys(r).find(x => /Bemerkung\s*Einsatzanlass/i.test(x))) || '').trim(), ort: r['Einsatzstelle - Ort'], ot: r['Einsatzstelle - Ortsteil'], str: r['Einsatzstelle - Straße'], obj: r['Einsatzstelle - Objekt'],
     kr: num(r['Ausgerückte Kräfte insgesamt']), src:'xlsx'
   };
   const alle = rows(fzSheet).filter(x => x['Fahrzeuge']).map(x => ({
@@ -366,7 +372,7 @@ function parseBKSText(text){
   const e = {
     nr: (text.match(/Einsatznummer Leitstelle:\s*(\d+)/) || [])[1] || '', d: isoD(al), alarm: tm(al),
     sw: feld('Einsatzstichwort'), mb: feld('Meldebild'),
-    anl: feld('Einsatzstelle - Bemerkung Einsatzanlass'), ort: feld('Einsatzstelle - Ort'), ot: feld('Einsatzstelle - Ortsteil'), str: feld('Einsatzstelle - Straße'), obj: feld('Einsatzstelle - Objekt'),
+    anl: (((text.match(new RegExp('Bemerkung\\s+Einsatzanlass\\s*:[ \\t]*([\\s\\S]{0,500}?)(?=\\s+' + NEXT + ':|\\n\\s*\\n|$)')) || [])[1]) || '').replace(/\s+/g, ' ').trim(), ort: feld('Einsatzstelle - Ort'), ot: feld('Einsatzstelle - Ortsteil'), str: feld('Einsatzstelle - Straße'), obj: feld('Einsatzstelle - Objekt'),
     kr: num((text.match(/Ausgerückte Kräfte insgesamt:\s*(\d+)/) || [])[1]), src:'pdf'
   };
   const TS = /(\d\d\.\d\d\.\d\d \d\d:\d\d:\d\d|\s-\s|Ja|Nein)/g;
@@ -415,9 +421,21 @@ function upsert(e){
     if (alt.rs != null && e.rs == null) e.rs = alt.rs;
     for (const k of ['m','t']) if (alt[k] && alt[k].rs != null && e[k] && e[k].rs == null) e[k].rs = alt[k].rs;
     DB.items[i] = {...alt, ...e, id: alt.id};
+    if (!e.anl && alt.anl) DB.items[i].anl = alt.anl;   // vorhandene Bemerkung nicht mit leerem Import überschreiben
     DB.dirty = true; saveDB(); return {neu:false, e: DB.items[i]};
   }
   DB.items.push(e); DB.dirty = true; saveDB(); return {neu:true, e};
+}
+
+function bmaErgaenzen(){   // alle BMA-Einsätze: Ort und Straße der Seniorenresidenz ergänzen
+  let n = 0;
+  for (const e of DB.items) if (!e.del && e.art === 'BMA' && !/Schulsporthalle/i.test(e.mb || '')) {
+    let c = false;
+    if (!e.ort) { e.ort = 'Hahnstätten'; c = true; }
+    if (!e.str) { e.str = 'An der Alten Mälzerei 10'; c = true; }
+    if (c) { e.upd = now(); n++; }
+  }
+  if (n) { DB.dirty = true; saveDB(); }
 }
 
 /* ---------- Zeiten ---------- */
@@ -449,11 +467,11 @@ const badge = a => { const c = ARTC[a] || '#555555';
 // Fahrzeugzeilen als Raster: Trennpunkte beider Fahrzeuge stehen genau untereinander
 function fzZeile(k, f, alarm, agt){
   const fz = `<span class="fz">${FZ[k]}</span>`, p = '<i>·</i>';
-  if (!f || (!f.s3 && !f.ges)) return fz + `<span style="grid-column:2 / span ${agt ? 8 : 6};text-align:center">nicht ausgerückt</span>`;
+  if (!f || (!f.s3 && !f.ges)) return fz + `<span style="grid-column:2 / span 8;text-align:center">nicht ausgerückt</span>`;
   const a = f.al || alarm;
   return fz + p + `<span>${f.gf}/${f.ma}/<b>${f.ges}</b>${f.ausMeldung ? '<span class="warn">*</span>' : ''}</span>` +
     p + `<span>S3 <b>${mmss(dif(a, f.s3))}</b></span>` + p + `<span>S4 <b>${mmss(dif(a, f.s4))}</b></span>` +
-    (agt ? p + `<span><b>${f.agt}</b> AGT</span>` : '');
+    (agt ? p + `<span><b>${f.agt}</b> AGT</span>` : '<span></span><span></span>');
 }
 function hpInfo(e){
     const h = e.hp || {}, t = [];
@@ -464,9 +482,10 @@ function hpInfo(e){
     return e.art === 'Kreisbereitschaft' ? '' : t.join(' <i style="font-style:normal">·</i> ') || 'keine Fahrzeugdaten';
 }
 function fzBlock(e){
-  const agt = !istTH(e), rs = rsGes(e), n = agt ? 9 : 7;
-  return `<div class="fzb" style="grid-template-columns:3.2em .5em 2.8em .5em 3.7em .5em 3.7em${agt ? ' .5em 3.5em' : ''} auto">${fzZeile('m', e.m, e.alarm, agt)}` +
-    `<span class="rs" style="grid-column:${n + 1};grid-row:1 / span 2">${rs != null ? `<i>·</i><span><b>${rs}</b> RS</span>` : ''}</span>${fzZeile('t', e.t, e.alarm, agt)}</div>`;
+  const agt = !istTH(e), rs = rsGes(e);
+  return `<div class="fzb" style="grid-template-columns:3.2em .5em 2.8em .5em 3.7em .5em 3.7em .5em 3.5em .5em auto">${fzZeile('m', e.m, e.alarm, agt)}` +
+    (rs != null ? `<i style="grid-column:10;grid-row:1 / span 2">·</i><span style="grid-column:11;grid-row:1 / span 2;justify-self:start"><b>${rs}</b> RS</span>` : `<span style="grid-column:10 / span 2;grid-row:1 / span 2"></span>`) +
+    `${fzZeile('t', e.t, e.alarm, agt)}</div>`;
 }
 function renderList(){
   const L = einsaetze(), HJ = HISTJ_();
@@ -595,21 +614,26 @@ function zeitWahl(inp){
 }
 function ansicht(id){   // kurzer Druck: Einsatz als Bericht ansehen (nur lesen)
   const e = DB.items.find(x => x.id === id); if (!e) return;
-  const v = x => x == null || x === '' ? '–' : esc(String(x));
-  const kv = (l, x) => x ? `<div class="kv"><span>${l}</span><div>${esc(x)}</div></div>` : '';
-  const strip = (a, big) => `<div class="zt5${big ? ' big' : ''}">${a.map(([l, x]) => `<div><b>${v(x)}</b><i>${l}</i></div>`).join('')}</div>`;
+  const f1 = (l, x, voll) => x ? `<div${voll ? ' class="f"' : ''}><label>${l}</label><div class="v">${esc(x)}</div></div>` : '';
   const fz = k => { const f = e[k]; if (!f) return '';
-    const rsv = f.rs !== undefined ? f.rs : (k === 'm' ? e.rs : null), al = f.al || e.alarm, ar = dif(al, f.s3), an = dif(f.s3, f.s4);
-    return `<div class="sec">${FZ[k]}&ensp;·&ensp;${FZNAME[k]}</div>` +
-      strip([['Alarm', f.al], ['S3', f.s3], ['S4', f.s4], ['S1', f.s1], ['S2', f.s2]]) +
-      strip([['GF', f.gf], ['Mannsch.', f.ma], ['GES', f.ges], ['AGT', f.agt], ['RS', rsv]], true) +
-      (ar != null || an != null ? `<div class="mut" style="text-align:center">${ar != null ? 'Ausrücken ' + mmss(ar) : ''}${ar != null && an != null ? ' · ' : ''}${an != null ? 'Anfahrt ' + mmss(an) : ''}</div>` : ''); };
+    const kopf = `<div class="fzh">${FZ[k]}&ensp;·&ensp;${FZNAME[k]}</div>`;
+    if (!f.s3 && !f.ges) return kopf + '<div class="mut" style="text-align:center;margin-top:6px">nicht ausgerückt</div>';
+    const rsv = f.rs !== undefined ? f.rs : (k === 'm' ? e.rs : null);
+    let prev = f.al || e.alarm;   // Zeiten zwischen den Status als Differenz, bei Alarm und S2 zusätzlich die Uhrzeit
+    const cell = ([l, t], i) => {
+      if (i === 0) return `<div><b>${prev ? esc(prev.slice(0, 8)) : '–'}</b><i>${l}</i></div>`;
+      const d = t && prev ? dif(prev, t) : null; if (t) prev = t;
+      return `<div><b>${d == null ? '–' : '+' + mmss(d)}</b><i>${l}</i>${l === 'S2' && t ? `<small>${esc(t.slice(0, 8))}</small>` : ''}</div>`;
+    };
+    const teile = [`${f.gf ?? '–'}/${f.ma ?? '–'}/<b>${f.ges ?? '–'}</b>`];
+    if (!istTH(e) && f.agt != null) teile.push(`<b>${f.agt}</b><small>AGT</small>`);
+    if (rsv != null) teile.push(`<b>${rsv}</b><small>RS</small>`);
+    return kopf + `<div class="zt5">${[['Alarm'], ['S3', f.s3], ['S4', f.s4], ['S1', f.s1], ['S2', f.s2]].map(cell).join('')}</div>` +
+      `<div class="crew">${teile.join('<span class="d">·</span>')}</div>`; };
   openSheet(`<button type="button" class="sheet-x" id="ex">✕</button><div class="rep">
-    <div class="cap">${wd(e.d)}, ${fmtDat(e.d)}${e.alarm ? ' · ' + esc(e.alarm.slice(0, 5)) + ' Uhr' : ''}</div>
     <div class="rt"><span style="color:${swCol(e.sw || '')}">${esc(e.sw || '')}</span>${e.mb ? `<span style="font-weight:500"> · ${esc(mbKurz(e.mb))}</span>` : ''}</div>
     <div style="margin:8px 0 2px">${badge(e.art)}</div>
-    <div class="sec">Lage</div>
-    ${kv('Ort', e.ort)}${kv('Straße', e.str)}${kv('Meldebild', e.mb)}${kv('Bemerkung', e.anl)}
+    <div class="rg">${f1('Datum', wd(e.d) + ', ' + fmtDat(e.d))}${f1('Uhrzeit', e.alarm ? e.alarm.slice(0, 5) + ' Uhr' : '')}${f1('Ort', e.ort)}${f1('Straße', e.str)}${f1('Meldebild', e.mb, 1)}${f1('Bemerkung', e.anl, 1)}</div>
     ${fz('m')}${fz('t')}
     ${e.bem ? `<div class="sec">Eigene Bemerkungen</div><div class="note">${esc(e.bem)}</div>` : ''}
     <div class="mut" style="margin-top:18px">${e.nr ? 'Leitstellen-Nr. ' + esc(e.nr) + (e.kr ? ' · Kräfte gesamt ' + e.kr : '') + ' · ' : ''}<a href="${esc(e.hp && e.hp.url || 'https://www.feuerwehr-burgschwalbach.de/einsatzabteilung/einsaetze/')}" target="_blank" rel="noopener" style="color:#60a5fa;text-decoration:none">Einsatz auf der Homepage ↗</a></div>
@@ -1036,7 +1060,7 @@ $('reset').onclick = async () => {
 function renderAll(){
   const ok = !!needCfg();
   document.body.classList.toggle('locked', !ok);
-  if (ok) { renderList(); renderDash(); }
+  if (ok) { bmaErgaenzen(); renderList(); renderDash(); }
   else { $('elist').innerHTML = ''; ['kpis','c-art','c-jahr','c-zeit','c-std','c-mon','c-top','ires'].forEach(i => $(i).innerHTML = ''); }
   zeigeStand();
 }
