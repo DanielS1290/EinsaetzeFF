@@ -68,7 +68,8 @@
   .rep .rg .v{font-size:15px;white-space:pre-wrap;word-break:break-word}
   .rep .zt5{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;margin:12px 0 8px;align-items:start}
   .rep .zt5 b{display:block;font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}
-  .rep .zt5 i{display:block;font-style:normal;font-size:11px;color:var(--mut);margin-top:2px}
+  .rep .zt5 i{display:block;position:relative;font-style:normal;font-size:11px;color:var(--mut);margin-top:2px}
+  .rep .zt5 .dd{position:absolute;left:0;top:0;transform:translateX(-50%);font-style:normal;font-size:11px;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
   .rep .zt5 small{display:block;font-size:12px;font-weight:400;margin-top:3px;font-variant-numeric:tabular-nums}
   .rep .crew{text-align:center;font-size:15px;font-weight:700;color:#fff}
   .rep .crew b{font-weight:800}
@@ -294,7 +295,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.16-7';
+const VERSION = '26.12.16-8';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -643,27 +644,28 @@ function ansicht(id){   // kurzer Druck: Einsatz als Bericht ansehen (nur lesen)
   const e = DB.items.find(x => x.id === id); if (!e) return;
   const f1 = (l, x, voll) => x ? `<div${voll ? ' class="f"' : ''}><label>${l}</label><div class="v">${esc(x)}</div></div>` : '';
   const fz = k => { const f = e[k]; if (!f) return '';
-    const kopf = `<div class="fzh">${FZ[k]}&ensp;·&ensp;${FZNAME[k]}</div>`;
-    if (!f.s3 && !f.ges) return kopf + '<div class="mut" style="text-align:center;margin-top:6px">nicht ausgerückt</div>';
+    if (!f.s3 && !f.ges) return `<div class="fzh">${FZ[k]}</div>` + '<div class="mut" style="text-align:center;margin-top:6px">nicht ausgerückt</div>';
     const rsv = f.rs !== undefined ? f.rs : (k === 'm' ? e.rs : null);
-    const a0 = f.al || e.alarm;   // Zeiten ab Alarm (0), darunter Status, darunter Uhrzeit
+    const a0 = f.al || e.alarm;   // Zeiten ab Alarm (0), darunter Status, darunter Uhrzeit; zwischen S3/S4 und S4/S1 der Abstand
+    const zw = (u, v) => { const d = u && v ? dif(u, v) : null; return d == null ? '' : `<em class="dd">+${mmss(d)}</em>`; };
+    const vor = {S4: f.s3 && f.s4 ? zw(f.s3, f.s4) : '', S1: f.s4 && f.s1 ? zw(f.s4, f.s1) : ''};
     const cell = ([l, t], i) => {
       const x = i === 0 ? a0 : t, d = i === 0 ? 0 : (t && a0 ? dif(a0, t) : null);
-      return `<div><b>${d == null ? '–' : i === 0 ? '0' : mmss(d)}</b><i>${l}</i><small>${x ? esc(x.slice(0, 8)) : '–'}</small></div>`;
+      return `<div><b>${d == null ? '–' : i === 0 ? '0' : mmss(d)}</b><i>${vor[l] || ''}${l}</i><small>${x ? esc(x.slice(0, 8)) : '–'}</small></div>`;
     };
     const teile = [`${f.gf ?? '–'}/${f.ma ?? '–'}/<b>${f.ges ?? '–'}</b>`];
     if (!istTH(e) && f.agt != null) teile.push(`<b>${f.agt}</b><small>AGT</small>`);
     if (rsv != null) teile.push(`<b>${rsv}</b><small>RS</small>`);
-    return kopf + `<div class="zt5">${[['Alarm'], ['S3', f.s3], ['S4', f.s4], ['S1', f.s1], ['S2', f.s2]].map(cell).join('')}</div>` +
-      `<div class="crew">${teile.join('<span class="d">·</span>')}</div>`; };
+    return `<div class="fzh crew">${FZ[k]}<span class="d">·</span>${teile.join('<span class="d">·</span>')}</div>` +
+      `<div class="zt5">${[['Alarm'], ['S3', f.s3], ['S4', f.s4], ['S1', f.s1], ['S2', f.s2]].map(cell).join('')}</div>`; };
   openSheet(`<button type="button" class="sheet-x" id="ex">✕</button><div class="rep">
+    <div style="margin:0 0 8px">${badge(e.art)}</div>
     <div class="rt"><span style="color:${swCol(e.sw || '')}">${esc(e.sw || '')}</span>${e.mb ? `<span style="font-weight:500"> · ${esc(mbKurz(e.mb))}</span>` : ''}</div>
-    <div style="margin:8px 0 2px">${badge(e.art)}</div>
-    <div class="rg">${f1('Datum', wd(e.d) + ', ' + fmtDat(e.d))}${f1('Uhrzeit', e.alarm ? e.alarm.slice(0, 8) + ' Uhr' : '')}${f1('Ort', e.ort)}${f1('Straße', e.str)}${f1('Meldebild', e.mb, 1)}${f1('Bemerkung', e.anl, 1)}</div>
+    <div class="rg">${f1('Datum', wd(e.d) + ', ' + fmtDat(e.d))}${f1('Uhrzeit', e.alarm ? e.alarm.slice(0, 8) : '')}${f1('Ort', e.ort)}${f1('Straße', e.str)}${f1('Meldebild', e.mb, 1)}${f1('Bemerkung', e.anl, 1)}</div>
     ${fz('m')}${fz('t')}
     ${e.bem ? `<div class="sec">Eigene Bemerkungen</div><div class="note">${esc(e.bem)}</div>` : ''}
     <div id="bilbox"></div>
-    <div class="mut" style="margin-top:18px">${e.nr ? 'Leitstellen-Nr. ' + esc(e.nr) + (e.kr ? ' · Kräfte gesamt ' + e.kr : '') + ' · ' : ''}<a href="${esc(e.hp && e.hp.url || 'https://www.feuerwehr-burgschwalbach.de/einsatzabteilung/einsaetze/')}" target="_blank" rel="noopener" style="color:#60a5fa;text-decoration:none">Einsatz auf der Homepage ↗</a></div>
+    <div class="mut" style="margin-top:18px">${e.nr ? 'Leitstellen-Nr. ' + esc(e.nr) + (e.kr ? ' · Kräfte gesamt ' + e.kr : '') + ' · ' : ''}<a href="${esc(e.hp && e.hp.url || 'https://www.feuerwehr-burgschwalbach.de/einsatzabteilung/einsaetze/')}" target="_blank" rel="noopener" style="color:#60a5fa;text-decoration:none">Homepage ↗</a></div>
     <button type="button" id="eclose" style="margin-top:14px">Schließen</button></div>`);
   bilBox(e, false);
   hpBilder(e).then(k => { if (k && bilAkt === e.id && $('bilbox')) bilBox(e, false); });
@@ -678,7 +680,7 @@ function edit(id){
     const zf = (x,l,v) => `<div><label>${l}</label><div class="wheel nd" data-w="${k}.${x}" data-v="${v ?? ''}"></div><input type="hidden" data-f="${k}.${x}" data-n="1" value="${v ?? ''}"></div>`;
     const z = zf('gf','GF',f.gf) + zf('ma','Mannsch.',f.ma) + zf('ges','GES',f.ges) + zf('agt','AGT',f.agt) + zf('rs','RS',rsv);
     const t = [['al','Alarm'],['s3','S3'],['s4','S4'],['s1','S1'],['s2','S2']].map(([x,l]) => `<div><label>${l}</label>${inp(k + '.' + x, f[x] || '')}</div>`).join('');
-    return `<div class="fzh">${FZ[k]}&ensp;·&ensp;${FZNAME[k]}${f.ausMeldung ? ' <span class="warn" style="font-size:13px">Stärke aus Meldung – prüfen</span>' : ''}</div>
+    return `<div class="fzh">${FZ[k]}${f.ausMeldung ? ' <span class="warn" style="font-size:13px">Stärke aus Meldung – prüfen</span>' : ''}</div>
       <div class="gz">${z}</div><div class="g5">${t}</div>`;
   };
   openSheet(`<button type="button" class="sheet-x" id="ex">✕</button><div class="sheet-t">${fmtDat(e.d)}&ensp;·&ensp;${esc(e.sw)}&ensp;·&ensp;<a href="${esc(e.hp && e.hp.url || 'https://www.feuerwehr-burgschwalbach.de/einsatzabteilung/einsaetze/')}" target="_blank" rel="noopener" style="color:#60a5fa;font-size:15px;font-weight:600;white-space:nowrap;text-decoration:none">Einsatz öffnen ↗</a></div>
