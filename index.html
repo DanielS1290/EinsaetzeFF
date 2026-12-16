@@ -69,7 +69,7 @@
   .rep .zt5{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;margin:12px 0 8px;align-items:start}
   .rep .zt5 b{display:block;font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}
   .rep .zt5 i{display:block;font-style:normal;font-size:11px;color:var(--mut);margin-top:2px}
-  .rep .zt5 small{display:block;font-size:12px;font-weight:600;margin-top:3px;font-variant-numeric:tabular-nums}
+  .rep .zt5 small{display:block;font-size:12px;font-weight:400;margin-top:3px;font-variant-numeric:tabular-nums}
   .rep .crew{text-align:center;font-size:15px;font-weight:700;color:#fff}
   .rep .crew b{font-weight:800}
   .rep .crew small{font-size:12px;font-weight:600;color:var(--mut);margin-left:4px}
@@ -294,7 +294,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.16-6';
+const VERSION = '26.12.16-7';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -501,7 +501,7 @@ function hpInfo(e){
 function fzBlock(e){
   const agt = !istTH(e), rs = rsGes(e);
   return `<div class="fzb" style="grid-template-columns:3.2em .5em 2.8em .5em 3.7em .5em 3.7em .5em 3.5em .5em auto">${fzZeile('m', e.m, e.alarm, agt)}` +
-    (rs != null ? `<i style="grid-column:10;grid-row:1 / span 2;transform:translateX(-10px)">·</i><span style="grid-column:11;grid-row:1 / span 2;justify-self:start;transform:translateX(-10px)"><b>${rs}</b> RS</span>` : `<span style="grid-column:10 / span 2;grid-row:1 / span 2"></span>`) +
+    (rs != null ? `<i style="grid-column:10;grid-row:1 / span 2;transform:translateX(-7px)">·</i><span style="grid-column:11;grid-row:1 / span 2;justify-self:start;transform:translateX(-7px)"><b>${rs}</b> RS</span>` : `<span style="grid-column:10 / span 2;grid-row:1 / span 2"></span>`) +
     `${fzZeile('t', e.t, e.alarm, agt)}</div>`;
 }
 function renderList(){
@@ -544,8 +544,18 @@ function renderList(){
 }
 
 /* ---------- Bearbeiten ---------- */
-function openSheet(html){ $('sheetin').innerHTML = html; $('sheet').hidden = false; $('sheetin').scrollTop = 0; document.documentElement.style.overflow = 'hidden'; }
-const closeSheet = () => { $('sheet').hidden = true; document.documentElement.style.overflow = ''; };
+// Zurück-Geste/-Taste schließt zuerst das Foto, dann das Fenster, statt die App zu verlassen
+let ovIgn = 0;
+const ovPush = () => history.pushState({ov: 1}, '');
+const ovPop = () => { ovIgn++; history.back(); };
+window.addEventListener('popstate', () => {
+  if (ovIgn > 0) { ovIgn--; return; }
+  const g = document.querySelector('.gross');
+  if (g) { g.remove(); return; }
+  if (!$('sheet').hidden) { $('sheet').hidden = true; document.documentElement.style.overflow = ''; }
+});
+function openSheet(html){ const neu = $('sheet').hidden; $('sheetin').innerHTML = html; $('sheet').hidden = false; $('sheetin').scrollTop = 0; document.documentElement.style.overflow = 'hidden'; if (neu) ovPush(); }
+const closeSheet = () => { if ($('sheet').hidden) return; $('sheet').hidden = true; document.documentElement.style.overflow = ''; ovPop(); };
 $('sheet').onclick = e => { if (e.target === $('sheet')) closeSheet(); };
 
 // Langes Drücken (ca. 0,5 s) öffnet die Bearbeitung; Bewegen/Wischen bricht ab
@@ -636,11 +646,10 @@ function ansicht(id){   // kurzer Druck: Einsatz als Bericht ansehen (nur lesen)
     const kopf = `<div class="fzh">${FZ[k]}&ensp;·&ensp;${FZNAME[k]}</div>`;
     if (!f.s3 && !f.ges) return kopf + '<div class="mut" style="text-align:center;margin-top:6px">nicht ausgerückt</div>';
     const rsv = f.rs !== undefined ? f.rs : (k === 'm' ? e.rs : null);
-    let prev = f.al || e.alarm;   // Zeiten zwischen den Status als Differenz, bei Alarm und S2 zusätzlich die Uhrzeit
+    const a0 = f.al || e.alarm;   // Zeiten ab Alarm (0), darunter Status, darunter Uhrzeit
     const cell = ([l, t], i) => {
-      if (i === 0) return `<div><b>${prev ? esc(prev.slice(0, 8)) : '–'}</b><i>${l}</i></div>`;
-      const d = t && prev ? dif(prev, t) : null; if (t) prev = t;
-      return `<div><b>${d == null ? '–' : '+' + mmss(d)}</b><i>${l}</i>${l === 'S2' && t ? `<small>${esc(t.slice(0, 8))}</small>` : ''}</div>`;
+      const x = i === 0 ? a0 : t, d = i === 0 ? 0 : (t && a0 ? dif(a0, t) : null);
+      return `<div><b>${d == null ? '–' : i === 0 ? '0' : mmss(d)}</b><i>${l}</i><small>${x ? esc(x.slice(0, 8)) : '–'}</small></div>`;
     };
     const teile = [`${f.gf ?? '–'}/${f.ma ?? '–'}/<b>${f.ges ?? '–'}</b>`];
     if (!istTH(e) && f.agt != null) teile.push(`<b>${f.agt}</b><small>AGT</small>`);
@@ -650,7 +659,7 @@ function ansicht(id){   // kurzer Druck: Einsatz als Bericht ansehen (nur lesen)
   openSheet(`<button type="button" class="sheet-x" id="ex">✕</button><div class="rep">
     <div class="rt"><span style="color:${swCol(e.sw || '')}">${esc(e.sw || '')}</span>${e.mb ? `<span style="font-weight:500"> · ${esc(mbKurz(e.mb))}</span>` : ''}</div>
     <div style="margin:8px 0 2px">${badge(e.art)}</div>
-    <div class="rg">${f1('Datum', wd(e.d) + ', ' + fmtDat(e.d))}${f1('Uhrzeit', e.alarm ? e.alarm.slice(0, 5) + ' Uhr' : '')}${f1('Ort', e.ort)}${f1('Straße', e.str)}${f1('Meldebild', e.mb, 1)}${f1('Bemerkung', e.anl, 1)}</div>
+    <div class="rg">${f1('Datum', wd(e.d) + ', ' + fmtDat(e.d))}${f1('Uhrzeit', e.alarm ? e.alarm.slice(0, 8) + ' Uhr' : '')}${f1('Ort', e.ort)}${f1('Straße', e.str)}${f1('Meldebild', e.mb, 1)}${f1('Bemerkung', e.anl, 1)}</div>
     ${fz('m')}${fz('t')}
     ${e.bem ? `<div class="sec">Eigene Bemerkungen</div><div class="note">${esc(e.bem)}</div>` : ''}
     <div id="bilbox"></div>
@@ -1164,14 +1173,15 @@ async function bilGross(id, n){
   try {
     const url = URL.createObjectURL(await bilBlob(id, n)), o = document.createElement('div');
     o.className = 'gross'; o.innerHTML = '<img alt="">'; o.firstChild.src = url;
-    o.onclick = () => { o.remove(); URL.revokeObjectURL(url); }; document.body.appendChild(o);
+    o.onclick = () => { o.remove(); URL.revokeObjectURL(url); ovPop(); }; document.body.appendChild(o); ovPush();
   } catch(e) { say(e.message, 'err'); }
 }
-function bfd(e){   // Ordnername in OneDrive: Datum Stichwort Ort + ID (einmal festgelegt, bleibt dann fest)
+function bfd(e){   // Ordnername in OneDrive: JJJJ.MM.TT-Einsatznummer (Homepage) Stichwort; einmal festgelegt, bleibt dann fest
   if (e.bfd) return e.bfd;
   if ((e.bil || []).length) return e.id;   // ältere Fotos liegen im ID-Ordner
-  const kopf = [e.d, e.sw, e.ort].filter(Boolean).join(' ').replace(/[\\\/:*?"<>|#%~&{}]/g, '').replace(/\s+/g, ' ').trim().slice(0, 70).trim();
-  return e.bfd = (kopf + ' ' + e.id).trim();
+  const nr = (e.hp && e.hp.nr) || e.id;
+  const t = ((e.d || '').replace(/-/g, '.') + '-' + nr + ' ' + (e.sw || '')).replace(/[\\\/:*?"<>|#%~&{}]/g, '').replace(/\s+/g, ' ').trim().slice(0, 90).replace(/[. ]+$/, '');
+  return e.bfd = t;
 }
 function bilSpeichern(e){ e.upd = now(); DB.dirty = true; saveDB(); autoSync(); }
 const hpBusy = new Set();
@@ -1195,9 +1205,10 @@ let bilAkt = '';
 function bilBox(e, bearb){
   bilAkt = e.id;
   const box = $('bilbox'); if (!box) return;
-  const L = e.bil || [];
-  if (!L.length && !bearb) { box.innerHTML = ''; return; }
-  box.innerHTML = `<span class="bt">Fotos</span>${L.length ? `<div class="bg">${L.map(n => `<div class="b" data-n="${esc(n)}">…${bearb ? '<button class="x" type="button">✕</button>' : ''}</div>`).join('')}</div>` : ''}` +
+  const L = e.bil || [], H = L.filter(n => /^hp_/.test(n)), E = L.filter(n => !/^hp_/.test(n));
+  const grid = l => `<div class="bg">${l.map(n => `<div class="b" data-n="${esc(n)}">…${bearb ? '<button class="x" type="button">✕</button>' : ''}</div>`).join('')}</div>`;
+  box.innerHTML = (H.length ? `<span class="bt">Homepage-Fotos</span>${grid(H)}` : '') +
+    (E.length || bearb ? `<span class="bt">Eigene Fotos</span>${E.length ? grid(E) : ''}` : '') +
     (bearb ? '<button type="button" id="bilplus" style="margin-top:10px">Foto hinzufügen</button><input type="file" id="bilfile" accept="image/*" multiple hidden>' : '');
   box.querySelectorAll('.b').forEach(d => {
     const n = d.dataset.n;
