@@ -75,6 +75,13 @@
   .rep .crew small{font-size:14px;font-weight:600;color:var(--mut);margin-left:4px}
   .rep .crew .d{color:var(--mut);font-weight:400;margin:0 9px}
   .rep .note{border-left:3px solid var(--blue);padding:4px 0 4px 12px;margin-top:10px;white-space:pre-wrap;font-size:15px;border-radius:0}
+  .bt{display:block;margin-top:16px;font-size:13px;font-weight:700;color:var(--mut)}
+  .bg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+  .bg .b{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#1d1f24;color:var(--mut);display:flex;align-items:center;justify-content:center;font-size:12px}
+  .bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .bg .x{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.7);font-size:14px;padding:0;margin:0;z-index:1}
+  .gross{position:fixed;inset:0;z-index:90;background:#000;display:flex;align-items:center;justify-content:center}
+  .gross img{max-width:100%;max-height:100%;object-fit:contain}
   .kpi .vj{display:block;font-size:12px;color:var(--mut);margin-top:6px}
   .tk{position:absolute;top:-3px;width:2px;height:22px;background:#fff}
   .vjn{font-size:12px;font-weight:400;color:var(--mut)}
@@ -285,7 +292,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.16-4';
+const VERSION = '26.12.16-5';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -643,8 +650,10 @@ function ansicht(id){   // kurzer Druck: Einsatz als Bericht ansehen (nur lesen)
     <div class="rg">${f1('Datum', wd(e.d) + ', ' + fmtDat(e.d))}${f1('Uhrzeit', e.alarm ? e.alarm.slice(0, 5) + ' Uhr' : '')}${f1('Ort', e.ort)}${f1('Straße', e.str)}${f1('Meldebild', e.mb, 1)}${f1('Bemerkung', e.anl, 1)}</div>
     ${fz('m')}${fz('t')}
     ${e.bem ? `<div class="sec">Eigene Bemerkungen</div><div class="note">${esc(e.bem)}</div>` : ''}
+    <div id="bilbox"></div>
     <div class="mut" style="margin-top:18px">${e.nr ? 'Leitstellen-Nr. ' + esc(e.nr) + (e.kr ? ' · Kräfte gesamt ' + e.kr : '') + ' · ' : ''}<a href="${esc(e.hp && e.hp.url || 'https://www.feuerwehr-burgschwalbach.de/einsatzabteilung/einsaetze/')}" target="_blank" rel="noopener" style="color:#60a5fa;text-decoration:none">Einsatz auf der Homepage ↗</a></div>
     <button type="button" id="eclose" style="margin-top:14px">Schließen</button></div>`);
+  bilBox(e, false);
   $('ex').onclick = closeSheet; $('eclose').onclick = closeSheet;
 }
 function edit(id){
@@ -667,10 +676,12 @@ function edit(id){
     <div style="grid-column:1/-1"><label>Bemerkung</label>${inp('anl', e.anl)}</div></div>
     ${fzBlock('m')}${fzBlock('t')}
     <div style="margin-top:12px"><label>Eigene Bemerkungen</label><textarea data-f="bem" rows="3" placeholder="Notizen zum Einsatz">${esc(e.bem || '')}</textarea></div>
+    <div id="bilbox"></div>
     <div class="g2" style="margin-top:12px"><button id="ers" type="button" style="margin:0">RS sync</button><button class="primary" id="esave" style="margin:0">Speichern</button></div>
     <div class="g2" style="margin-top:8px"><button id="edel" class="red" style="margin:0">Löschen</button><button id="ecancel" style="margin:0">Abbrechen</button></div>
     ${e.nr ? `<div class="mut" style="margin-top:12px">Leitstellen-Nr. ${esc(e.nr)} · Quelle ${esc(e.src)}${e.kr ? ' · Kräfte gesamt ' + e.kr : ''}</div>` : ''}
     <div class="mut" style="margin-top:10px">Homepage: ${e.hp ? `${e.hp.ges ?? '?'} Kräfte (${e.hp.agt ?? '?'} AGT, <b style="color:#fff">${e.hp.rs ?? '?'} RS</b>) · Nr. ${esc(e.hp.nr || '')} · <a href="${esc(e.hp.url)}" target="_blank" rel="noopener" style="color:#60a5fa">öffnen</a>` : 'noch nicht gefunden'}</div>`);
+  bilBox(e, true);
   let art = e.art;
   const wArt = makeWheel($('artw'), v => { art = v; });
   wArt.setItems(['Brand','überörtlich Brand','BMA','TH','überörtlich TH','Einsatzbereitschaft','Kreisbereitschaft'].map(a => ({v: a, h: ARTBTN[a], c: ARTC[a]})));
@@ -1123,6 +1134,62 @@ async function odTest(){
 $('odlogin').onclick = () => odLogin().catch(e => odMsg(e.message, 'err'));
 $('odtest').onclick = () => odTest().catch(e => odMsg(e.message, 'err'));
 $('odout').onclick = () => { localStorage.removeItem('ff_od'); $('odimg').hidden = true; odStatus(); };
+
+/* ---------- Einsatzfotos (OneDrive, lokal zwischengespeichert) ---------- */
+const idb = () => new Promise((ok, no) => { const r = indexedDB.open('ff_bil', 1); r.onupgradeneeded = () => r.result.createObjectStore('b'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const idbOp = async (m, k, v) => { try { const d = await idb(); return await new Promise(ok => { const t = d.transaction('b', m === 'get' ? 'readonly' : 'readwrite'), o = t.objectStore('b'); const q = m === 'get' ? o.get(k) : m === 'put' ? o.put(v, k) : o.delete(k); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); } catch(e) { return null; } };
+async function bilBlob(id, n){
+  const k = id + '/' + n; let b = await idbOp('get', k); if (b) return b;
+  const meta = await (await odFetch('/' + id + '/' + n)).json(), url = meta['@microsoft.graph.downloadUrl'];
+  if (!url) throw new Error('Keine Download-Adresse.');
+  b = await (await fetch(url)).blob(); await idbOp('put', k, b); return b;
+}
+async function bilKlein(file){   // auf max. 1600 px verkleinern, Ausrichtung beachten
+  const bm = await createImageBitmap(file, {imageOrientation: 'from-image'}), f = Math.min(1, 1600 / Math.max(bm.width, bm.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bm.width * f); c.height = Math.round(bm.height * f);
+  c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+  return new Promise(r => c.toBlob(r, 'image/jpeg', .82));
+}
+async function bilGross(id, n){
+  try {
+    const url = URL.createObjectURL(await bilBlob(id, n)), o = document.createElement('div');
+    o.className = 'gross'; o.innerHTML = '<img alt="">'; o.firstChild.src = url;
+    o.onclick = () => { o.remove(); URL.revokeObjectURL(url); }; document.body.appendChild(o);
+  } catch(e) { say(e.message, 'err'); }
+}
+function bilSpeichern(e){ e.upd = now(); DB.dirty = true; saveDB(); autoSync(); }
+function bilBox(e, bearb){
+  const box = $('bilbox'); if (!box) return;
+  const L = e.bil || [];
+  if (!L.length && !bearb) { box.innerHTML = ''; return; }
+  box.innerHTML = `<span class="bt">Fotos</span>${L.length ? `<div class="bg">${L.map(n => `<div class="b" data-n="${esc(n)}">…${bearb ? '<button class="x" type="button">✕</button>' : ''}</div>`).join('')}</div>` : ''}` +
+    (bearb ? '<button type="button" id="bilplus" style="margin-top:10px">Foto hinzufügen</button><input type="file" id="bilfile" accept="image/*" multiple hidden>' : '');
+  box.querySelectorAll('.b').forEach(d => {
+    const n = d.dataset.n;
+    bilBlob(e.id, n).then(b => { const im = new Image(); im.alt = ''; im.src = URL.createObjectURL(b); im.onclick = () => bilGross(e.id, n); d.firstChild.replaceWith(im); }).catch(() => { d.firstChild.textContent = 'nicht ladbar'; });
+    const x = d.querySelector('.x');
+    if (x) x.onclick = async () => {
+      if (!confirm('Foto löschen?')) return;
+      try { await odFetch('/' + e.id + '/' + n, {method: 'DELETE'}); } catch(er) { if (!/404/.test(er.message)) { say(er.message, 'err'); return; } }
+      await idbOp('del', e.id + '/' + n); e.bil = (e.bil || []).filter(y => y !== n); bilSpeichern(e); bilBox(e, true);
+    };
+  });
+  if (bearb) {
+    $('bilplus').onclick = () => $('bilfile').click();
+    $('bilfile').onchange = async ev => {
+      const fs = [...ev.target.files]; ev.target.value = '';
+      for (let i = 0; i < fs.length; i++) {
+        try {
+          say(`Foto ${i + 1}/${fs.length} wird hochgeladen …`);
+          const b = await bilKlein(fs[i]), n = Date.now() + '_' + i + '.jpg';
+          await odFetch('/' + e.id + '/' + n + ':/content', {method: 'PUT', headers: {'Content-Type': 'image/jpeg'}, body: b});
+          await idbOp('put', e.id + '/' + n, b); e.bil = (e.bil || []).concat(n); bilSpeichern(e); bilBox(e, true);
+        } catch(er) { say(er.message, 'err'); break; }
+      }
+      if (fs.length) say('Fotos gespeichert.', 'ok');
+    };
+  }
+}
 
 /* ---------- Tabs & Wischen ---------- */
 function renderAll(){
