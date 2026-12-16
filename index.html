@@ -70,9 +70,9 @@
   .rep .zt5 b{display:block;font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}
   .rep .zt5 i{display:block;font-style:normal;font-size:11px;color:var(--mut);margin-top:2px}
   .rep .zt5 small{display:block;font-size:12px;font-weight:600;margin-top:3px;font-variant-numeric:tabular-nums}
-  .rep .crew{text-align:center;font-size:20px;font-weight:700;color:#fff}
+  .rep .crew{text-align:center;font-size:15px;font-weight:700;color:#fff}
   .rep .crew b{font-weight:800}
-  .rep .crew small{font-size:14px;font-weight:600;color:var(--mut);margin-left:4px}
+  .rep .crew small{font-size:12px;font-weight:600;color:var(--mut);margin-left:4px}
   .rep .crew .d{color:var(--mut);font-weight:400;margin:0 9px}
   .rep .note{border-left:3px solid var(--blue);padding:4px 0 4px 12px;margin-top:10px;white-space:pre-wrap;font-size:15px;border-radius:0}
   .bt{display:block;margin-top:16px;font-size:13px;font-weight:700;color:var(--mut)}
@@ -121,9 +121,9 @@
   input[type=date]::-webkit-calendar-picker-indicator{display:none}
   .sel{display:flex;justify-content:space-between;align-items:center;text-align:left;margin:0;font-weight:700;font-size:15px}
   .sel:after{content:'';width:8px;height:8px;border-right:2px solid #9a9ca4;border-bottom:2px solid #9a9ca4;transform:rotate(45deg);margin:-4px 4px 0 0}
-  .sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:flex;align-items:center;justify-content:center;padding:14px}
+  .sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:flex;align-items:center;justify-content:center;padding:14px;overscroll-behavior:contain;touch-action:none}
   .sheet[hidden]{display:none}
-  .sheet-in{background:var(--card);border-radius:26px;width:100%;max-width:500px;padding:16px;max-height:88vh;overflow-y:auto}
+  .sheet-in{touch-action:pan-y;overscroll-behavior:contain;background:var(--card);border-radius:26px;width:100%;max-width:500px;padding:16px;max-height:88vh;overflow-y:auto}
   .sheet-t{font-weight:800;font-size:19px;margin:4px 44px 10px 4px}
   .sheet-x{position:sticky;top:0;float:right;width:36px;height:36px;margin:0 0 -36px;padding:0;border-radius:50%;background:#3a3d45;font-size:18px;z-index:2}
   .gz{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
@@ -177,6 +177,7 @@
   .fzb{font-variant-numeric:tabular-nums}
   .fzb b{color:#fff;font-weight:600}
   .fzb .fz{color:#fff;font-weight:700}
+  .fzb b.nv{display:inline-block;min-width:2.3em;text-align:center}
   .fzb i{font-style:normal;justify-self:center}
   .fzb .rs{justify-self:start;align-self:center;display:flex;gap:5px}
   .fzb .rs b{font-size:inherit;font-weight:600}
@@ -273,6 +274,7 @@
   <h2>OneDrive (Bilder)</h2>
   <button id="odlogin" type="button" style="margin-top:0">Mit OneDrive verbinden</button>
   <button id="odtest" type="button">Testbild hochladen</button>
+  <button id="odhp" type="button">Homepage-Fotos übernehmen</button>
   <button id="odout" type="button">Verbindung trennen</button>
   <div class="mut" id="odstat" style="margin-top:10px"></div>
   <img id="odimg" hidden alt="Testbild" style="width:100%;border-radius:14px;margin-top:10px">
@@ -292,7 +294,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.16-5';
+const VERSION = '26.12.16-6';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -479,12 +481,13 @@ const badge = a => { const c = ARTC[a] || '#555555';
 
 /* ---------- Liste ---------- */
 // Fahrzeugzeilen als Raster: Trennpunkte beider Fahrzeuge stehen genau untereinander
+const tv = d => d == null || isNaN(d) ? '<b class="nv">–</b>' : `<b>${mmss(d)}</b>`;   // fehlende Zeit: Strich mittig unter den Zeiten
 function fzZeile(k, f, alarm, agt){
   const fz = `<span class="fz">${FZ[k]}</span>`, p = '<i>·</i>';
   if (!f || (!f.s3 && !f.ges)) return fz + `<span style="grid-column:2 / span 8;text-align:center">nicht ausgerückt</span>`;
   const a = f.al || alarm;
   return fz + p + `<span>${f.gf}/${f.ma}/<b>${f.ges}</b>${f.ausMeldung ? '<span class="warn">*</span>' : ''}</span>` +
-    p + `<span>S3 <b>${mmss(dif(a, f.s3))}</b></span>` + p + `<span>S4 <b>${mmss(dif(a, f.s4))}</b></span>` +
+    p + `<span>S3 ${tv(dif(a, f.s3))}</span>` + p + `<span>S4 ${tv(dif(a, f.s4))}</span>` +
     (agt ? p + `<span><b>${f.agt}</b> AGT</span>` : '<span></span><span></span>');
 }
 function hpInfo(e){
@@ -498,7 +501,7 @@ function hpInfo(e){
 function fzBlock(e){
   const agt = !istTH(e), rs = rsGes(e);
   return `<div class="fzb" style="grid-template-columns:3.2em .5em 2.8em .5em 3.7em .5em 3.7em .5em 3.5em .5em auto">${fzZeile('m', e.m, e.alarm, agt)}` +
-    (rs != null ? `<i style="grid-column:10;grid-row:1 / span 2">·</i><span style="grid-column:11;grid-row:1 / span 2;justify-self:start"><b>${rs}</b> RS</span>` : `<span style="grid-column:10 / span 2;grid-row:1 / span 2"></span>`) +
+    (rs != null ? `<i style="grid-column:10;grid-row:1 / span 2;transform:translateX(-10px)">·</i><span style="grid-column:11;grid-row:1 / span 2;justify-self:start;transform:translateX(-10px)"><b>${rs}</b> RS</span>` : `<span style="grid-column:10 / span 2;grid-row:1 / span 2"></span>`) +
     `${fzZeile('t', e.t, e.alarm, agt)}</div>`;
 }
 function renderList(){
@@ -541,8 +544,8 @@ function renderList(){
 }
 
 /* ---------- Bearbeiten ---------- */
-function openSheet(html){ $('sheetin').innerHTML = html; $('sheet').hidden = false; $('sheetin').scrollTop = 0; }
-const closeSheet = () => $('sheet').hidden = true;
+function openSheet(html){ $('sheetin').innerHTML = html; $('sheet').hidden = false; $('sheetin').scrollTop = 0; document.documentElement.style.overflow = 'hidden'; }
+const closeSheet = () => { $('sheet').hidden = true; document.documentElement.style.overflow = ''; };
 $('sheet').onclick = e => { if (e.target === $('sheet')) closeSheet(); };
 
 // Langes Drücken (ca. 0,5 s) öffnet die Bearbeitung; Bewegen/Wischen bricht ab
@@ -654,6 +657,7 @@ function ansicht(id){   // kurzer Druck: Einsatz als Bericht ansehen (nur lesen)
     <div class="mut" style="margin-top:18px">${e.nr ? 'Leitstellen-Nr. ' + esc(e.nr) + (e.kr ? ' · Kräfte gesamt ' + e.kr : '') + ' · ' : ''}<a href="${esc(e.hp && e.hp.url || 'https://www.feuerwehr-burgschwalbach.de/einsatzabteilung/einsaetze/')}" target="_blank" rel="noopener" style="color:#60a5fa;text-decoration:none">Einsatz auf der Homepage ↗</a></div>
     <button type="button" id="eclose" style="margin-top:14px">Schließen</button></div>`);
   bilBox(e, false);
+  hpBilder(e).then(k => { if (k && bilAkt === e.id && $('bilbox')) bilBox(e, false); });
   $('ex').onclick = closeSheet; $('eclose').onclick = closeSheet;
 }
 function edit(id){
@@ -682,6 +686,7 @@ function edit(id){
     ${e.nr ? `<div class="mut" style="margin-top:12px">Leitstellen-Nr. ${esc(e.nr)} · Quelle ${esc(e.src)}${e.kr ? ' · Kräfte gesamt ' + e.kr : ''}</div>` : ''}
     <div class="mut" style="margin-top:10px">Homepage: ${e.hp ? `${e.hp.ges ?? '?'} Kräfte (${e.hp.agt ?? '?'} AGT, <b style="color:#fff">${e.hp.rs ?? '?'} RS</b>) · Nr. ${esc(e.hp.nr || '')} · <a href="${esc(e.hp.url)}" target="_blank" rel="noopener" style="color:#60a5fa">öffnen</a>` : 'noch nicht gefunden'}</div>`);
   bilBox(e, true);
+  hpBilder(e).then(k => { if (k && bilAkt === e.id && $('bilbox')) bilBox(e, true); });
   let art = e.art;
   const wArt = makeWheel($('artw'), v => { art = v; });
   wArt.setItems(['Brand','überörtlich Brand','BMA','TH','überörtlich TH','Einsatzbereitschaft','Kreisbereitschaft'].map(a => ({v: a, h: ARTBTN[a], c: ARTC[a]})));
@@ -966,7 +971,7 @@ function hpAnwenden(H){
     if (!c.length) continue;
     const min = h => { const [a, b] = [(h.zeit || '00:00'), (e.alarm || '00:00').slice(0,5)].map(x => +x.slice(0,2) * 60 + +x.slice(3,5)); return Math.abs(a - b); };
     const h = c.sort((a, b) => min(a) - min(b))[0];
-    const neu = {id: h.id, nr: h.nr, ges: h.ges, agt: h.agt, rs: h.rs, url: h.url};
+    const neu = {id: h.id, nr: h.nr, ges: h.ges, agt: h.agt, rs: h.rs, url: h.url, img: h.img};
     if (JSON.stringify(e.hp) === JSON.stringify(neu)) continue;
     e.hp = neu; e.upd = now(); DB.dirty = true; n++;
   }
@@ -1133,6 +1138,11 @@ async function odTest(){
 }
 $('odlogin').onclick = () => odLogin().catch(e => odMsg(e.message, 'err'));
 $('odtest').onclick = () => odTest().catch(e => odMsg(e.message, 'err'));
+$('odhp').onclick = async () => {
+  let n = 0;
+  for (const e of DB.items) { if (e.del) continue; try { n += await hpBilder(e); } catch(er) { odMsg(er.message, 'err'); return; } }
+  odMsg(n ? `${n} Foto${n === 1 ? '' : 's'} übernommen.` : 'Keine neuen Homepage-Fotos.', n ? 'ok' : ''); renderAll();
+};
 $('odout').onclick = () => { localStorage.removeItem('ff_od'); $('odimg').hidden = true; odStatus(); };
 
 /* ---------- Einsatzfotos (OneDrive, lokal zwischengespeichert) ---------- */
@@ -1157,8 +1167,33 @@ async function bilGross(id, n){
     o.onclick = () => { o.remove(); URL.revokeObjectURL(url); }; document.body.appendChild(o);
   } catch(e) { say(e.message, 'err'); }
 }
+function bfd(e){   // Ordnername in OneDrive: Datum Stichwort Ort + ID (einmal festgelegt, bleibt dann fest)
+  if (e.bfd) return e.bfd;
+  if ((e.bil || []).length) return e.id;   // ältere Fotos liegen im ID-Ordner
+  const kopf = [e.d, e.sw, e.ort].filter(Boolean).join(' ').replace(/[\\\/:*?"<>|#%~&{}]/g, '').replace(/\s+/g, ' ').trim().slice(0, 70).trim();
+  return e.bfd = (kopf + ' ' + e.id).trim();
+}
 function bilSpeichern(e){ e.upd = now(); DB.dirty = true; saveDB(); autoSync(); }
+const hpBusy = new Set();
+async function hpBilder(e){   // Fotos der Homepage (vom Scraper im Daten-Repo) nach OneDrive übernehmen
+  const todo = ((e.hp && e.hp.img) || []).filter(n => !(e.hpb || []).includes(n));
+  if (!todo.length || !needCfg() || !odLoad().rt || hpBusy.has(e.id)) return 0;
+  hpBusy.add(e.id); let k = 0;
+  try {
+    for (const n of todo) {
+      const r = await fetch(api('data/img/' + n), {headers: {...hdr(), 'Accept': 'application/vnd.github.raw+json'}});
+      if (!r.ok) continue;
+      const b = await bilKlein(await r.blob()), nn = 'hp_' + n.replace(/\.\w+$/, '') + '.jpg', F = bfd(e);
+      await odFetch('/' + F + '/' + nn + ':/content', {method: 'PUT', headers: {'Content-Type': 'image/jpeg'}, body: b});
+      await idbOp('put', F + '/' + nn, b);
+      e.bil = (e.bil || []).concat(nn); e.hpb = (e.hpb || []).concat(n); bilSpeichern(e); k++;
+    }
+  } catch(er) { say(er.message, 'err'); } finally { hpBusy.delete(e.id); }
+  return k;
+}
+let bilAkt = '';
 function bilBox(e, bearb){
+  bilAkt = e.id;
   const box = $('bilbox'); if (!box) return;
   const L = e.bil || [];
   if (!L.length && !bearb) { box.innerHTML = ''; return; }
@@ -1166,12 +1201,12 @@ function bilBox(e, bearb){
     (bearb ? '<button type="button" id="bilplus" style="margin-top:10px">Foto hinzufügen</button><input type="file" id="bilfile" accept="image/*" multiple hidden>' : '');
   box.querySelectorAll('.b').forEach(d => {
     const n = d.dataset.n;
-    bilBlob(e.id, n).then(b => { const im = new Image(); im.alt = ''; im.src = URL.createObjectURL(b); im.onclick = () => bilGross(e.id, n); d.firstChild.replaceWith(im); }).catch(() => { d.firstChild.textContent = 'nicht ladbar'; });
+    bilBlob(bfd(e), n).then(b => { const im = new Image(); im.alt = ''; im.src = URL.createObjectURL(b); im.onclick = () => bilGross(bfd(e), n); d.firstChild.replaceWith(im); }).catch(() => { d.firstChild.textContent = 'nicht ladbar'; });
     const x = d.querySelector('.x');
     if (x) x.onclick = async () => {
       if (!confirm('Foto löschen?')) return;
-      try { await odFetch('/' + e.id + '/' + n, {method: 'DELETE'}); } catch(er) { if (!/404/.test(er.message)) { say(er.message, 'err'); return; } }
-      await idbOp('del', e.id + '/' + n); e.bil = (e.bil || []).filter(y => y !== n); bilSpeichern(e); bilBox(e, true);
+      try { await odFetch('/' + bfd(e) + '/' + n, {method: 'DELETE'}); } catch(er) { if (!/404/.test(er.message)) { say(er.message, 'err'); return; } }
+      await idbOp('del', bfd(e) + '/' + n); e.bil = (e.bil || []).filter(y => y !== n); bilSpeichern(e); bilBox(e, true);
     };
   });
   if (bearb) {
@@ -1182,8 +1217,9 @@ function bilBox(e, bearb){
         try {
           say(`Foto ${i + 1}/${fs.length} wird hochgeladen …`);
           const b = await bilKlein(fs[i]), n = Date.now() + '_' + i + '.jpg';
-          await odFetch('/' + e.id + '/' + n + ':/content', {method: 'PUT', headers: {'Content-Type': 'image/jpeg'}, body: b});
-          await idbOp('put', e.id + '/' + n, b); e.bil = (e.bil || []).concat(n); bilSpeichern(e); bilBox(e, true);
+          const F = bfd(e);
+          await odFetch('/' + F + '/' + n + ':/content', {method: 'PUT', headers: {'Content-Type': 'image/jpeg'}, body: b});
+          await idbOp('put', F + '/' + n, b); e.bil = (e.bil || []).concat(n); bilSpeichern(e); bilBox(e, true);
         } catch(er) { say(er.message, 'err'); break; }
       }
       if (fs.length) say('Fotos gespeichert.', 'ok');
