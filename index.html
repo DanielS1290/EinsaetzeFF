@@ -300,7 +300,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.16-11';
+const VERSION = '26.12.16-12';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -506,7 +506,7 @@ function hpInfo(e){
 }
 function fzBlock(e){
   const agt = !istTH(e), rs = rsGes(e);
-  return `<div class="fzb" style="grid-template-columns:3.2em calc(.5em + 5px) 2.8em calc(.5em + 5px) 3.7em calc(.5em + 5px) 3.7em calc(.5em + 5px) 3.5em calc(.5em + 5px) auto">${fzZeile('m', e.m, e.alarm, agt)}` +
+  return `<div class="fzb" style="grid-template-columns:3.2em calc(.5em + 5px) 2.8em calc(.5em + 5px) minmax(4.6em, max-content) calc(.5em + 5px) minmax(4.6em, max-content) calc(.5em + 5px) 3.5em calc(.5em + 5px) auto">${fzZeile('m', e.m, e.alarm, agt)}` +
     (rs != null ? `<i style="grid-column:10;grid-row:1 / span 2;transform:translateX(-7px)">·</i><span style="grid-column:11;grid-row:1 / span 2;justify-self:start;transform:translateX(-7px)"><b>${rs}</b> RS</span>` : `<span style="grid-column:10 / span 2;grid-row:1 / span 2"></span>`) +
     `${fzZeile('t', e.t, e.alarm, agt)}</div>`;
 }
@@ -670,11 +670,10 @@ function ansicht(id){   // kurzer Druck: Einsatz als Bericht ansehen (nur lesen)
     ${fz('m')}${fz('t')}
     ${e.bem ? `<div class="sec">Eigene Bemerkungen</div><div class="note">${esc(e.bem)}</div>` : ''}
     <div id="bilbox"></div>
-    <div class="mut" style="margin-top:18px">${e.nr ? 'Leitstellen-Nr. ' + esc(e.nr) + (e.kr ? ' · Kräfte gesamt ' + e.kr : '') + ' · ' : ''}<a href="${esc(e.hp && e.hp.url || 'https://www.feuerwehr-burgschwalbach.de/einsatzabteilung/einsaetze/')}" target="_blank" rel="noopener" style="color:#60a5fa;text-decoration:none">Homepage ↗</a></div>
-    <button type="button" id="eclose" style="margin-top:14px">Schließen</button></div>`);
+    <div class="mut" style="margin-top:18px">${e.nr ? 'Leitstellen-Nr. ' + esc(e.nr) + (e.kr ? ' · Kräfte gesamt ' + e.kr : '') + ' · ' : ''}<a href="${esc(e.hp && e.hp.url || 'https://www.feuerwehr-burgschwalbach.de/einsatzabteilung/einsaetze/')}" target="_blank" rel="noopener" style="color:#60a5fa;text-decoration:none">Homepage ↗</a></div></div>`);
   bilBox(e, false);
   hpBilder(e).then(k => { if (k && bilAkt === e.id && $('bilbox')) bilBox(e, false); });
-  $('ex').onclick = closeSheet; $('eclose').onclick = closeSheet;
+  $('ex').onclick = closeSheet;
 }
 function edit(id){
   const e = DB.items.find(x => x.id === id); if (!e) return;
