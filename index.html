@@ -67,9 +67,9 @@
   .rep .rg label{margin:0 0 2px;font-size:12px}
   .rep .rg .v{font-size:15px;white-space:pre-wrap;word-break:break-word}
   .rep .zt5{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;margin:12px 0 8px;align-items:start}
-  .rep .zt5 b,.rep .zt5 i{color:var(--c)}
+  .rep .zt5 i{color:var(--c)}
   .rep .zt5 small{color:#fff}
-  .rep .zt5 b{display:block;font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}
+  .rep .zt5 b{color:#fff;display:block;font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}
   .rep .zt5 i{display:block;position:relative;font-style:normal;font-size:11px;margin-top:2px}
   .rep .zt5 .dd{position:absolute;left:0;top:0;transform:translateX(-50%);font-style:normal;font-size:11px;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
   .rep .zt5 small{display:block;font-size:12px;font-weight:400;margin-top:3px;font-variant-numeric:tabular-nums}
@@ -78,6 +78,9 @@
   .rep .crew small{font-size:12px;font-weight:600;color:var(--mut);margin-left:4px}
   .rep .crew .d{color:var(--mut);font-weight:400;margin:0 9px}
   .rep .note{border-left:3px solid var(--blue);padding:4px 0 4px 12px;margin-top:10px;white-space:pre-wrap;font-size:15px;border-radius:0}
+  #odstat.ok{color:#22c55e}
+  #odstat.act{color:#60a5fa}
+  #odstat.err{color:#ef4444;white-space:pre-wrap}
   .bt{display:block;margin-top:16px;font-size:13px;font-weight:700;color:var(--mut)}
   .bg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
   .bg .b{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#1d1f24;color:var(--mut);display:flex;align-items:center;justify-content:center;font-size:12px}
@@ -279,7 +282,7 @@
   <button id="odtest" type="button">Testbild hochladen</button>
   <button id="odhp" type="button">Homepage-Fotos übernehmen</button>
   <button id="odout" type="button">Verbindung trennen</button>
-  <div class="mut" id="odstat" style="margin-top:10px"></div>
+  <div class="mut" id="odstat" style="margin-top:10px;font-weight:700"></div>
   <img id="odimg" hidden alt="Testbild" style="width:100%;border-radius:14px;margin-top:10px">
 
   <h2>Lokale Daten</h2>
@@ -297,7 +300,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.16-10';
+const VERSION = '26.12.16-11';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -460,7 +463,7 @@ function bmaErgaenzen(){   // alle BMA-Einsätze: Ort und Straße der Seniorenre
 /* ---------- Zeiten ---------- */
 const sek = t => { if (!t) return null; const [h,m,s] = t.split(':').map(Number); return h*3600 + m*60 + (s || 0); };
 const dif = (a, b) => { const x = sek(a), y = sek(b); if (x == null || y == null) return null; let d = y - x; if (d < 0) d += 86400; return d; };
-const mmss = s => s == null || isNaN(s) ? '–' : `${Math.floor(s/60)}:${String(Math.round(s % 60)).padStart(2,'0')}`;
+const mmss = s => { if (s == null || isNaN(s)) return '–'; s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
 const hhmm = s => s == null || isNaN(s) ? '–' : `${Math.floor(s/3600)}:${String(Math.round(s % 3600 / 60)).padStart(2,'0')} h`;
 const wd = d => new Date(d + 'T12:00:00').toLocaleDateString('de-DE', {weekday:'short'}).replace('.','');
 const fmtDat = d => d.slice(8,10) + '.' + d.slice(5,7) + '.' + d.slice(0,4);
@@ -503,7 +506,7 @@ function hpInfo(e){
 }
 function fzBlock(e){
   const agt = !istTH(e), rs = rsGes(e);
-  return `<div class="fzb" style="grid-template-columns:3.2em .5em 2.8em .5em 3.7em .5em 3.7em .5em 3.5em .5em auto">${fzZeile('m', e.m, e.alarm, agt)}` +
+  return `<div class="fzb" style="grid-template-columns:3.2em calc(.5em + 5px) 2.8em calc(.5em + 5px) 3.7em calc(.5em + 5px) 3.7em calc(.5em + 5px) 3.5em calc(.5em + 5px) auto">${fzZeile('m', e.m, e.alarm, agt)}` +
     (rs != null ? `<i style="grid-column:10;grid-row:1 / span 2;transform:translateX(-7px)">·</i><span style="grid-column:11;grid-row:1 / span 2;justify-self:start;transform:translateX(-7px)"><b>${rs}</b> RS</span>` : `<span style="grid-column:10 / span 2;grid-row:1 / span 2"></span>`) +
     `${fzZeile('t', e.t, e.alarm, agt)}</div>`;
 }
@@ -655,7 +658,7 @@ function ansicht(id){   // kurzer Druck: Einsatz als Bericht ansehen (nur lesen)
       const x = i === 0 ? a0 : t, d = i === 0 ? 0 : (t && a0 ? dif(a0, t) : null);
       return `<div style="--c:${{Alarm: '#ef4444', S3: '#f97316', S4: '#22c55e', S1: '#eab308', S2: '#60a5fa'}[l]}"><b>${d == null ? '–' : i === 0 ? '0' : mmss(d)}</b><i>${vor[l] || ''}${l}</i><small>${x ? esc(x.slice(0, 8)) : '–'}</small></div>`;
     };
-    const teile = [`${f.gf ?? '–'}/${f.ma ?? '–'}/<b>${f.ges ?? '–'}</b>`];
+    const teile = [`<span style="color:var(--mut);font-weight:400">${f.gf ?? '–'}/${f.ma ?? '–'}/</span><b>${f.ges ?? '–'}</b>`];
     if (!istTH(e) && f.agt != null) teile.push(`<b>${f.agt}</b><small>AGT</small>`);
     if (rsv != null) teile.push(`<b>${rsv}</b><small>RS</small>`);
     return `<div class="fzh crew">${FZ[k]}<span class="d">·</span>${teile.join('<span class="d">·</span>')}</div>` +
@@ -1104,7 +1107,7 @@ $('reset').onclick = async () => {
 const OD = {cid: '5aeea23c-1883-4d70-a593-06709b994865', redirect: 'https://daniels1290.github.io/EinsaetzeFF/', scope: 'Files.ReadWrite offline_access', auth: 'https://login.microsoftonline.com/consumers/oauth2/v2.0'};
 const OD_G = 'https://graph.microsoft.com/v1.0/me/drive/root:/Feuerwehr/FF/App';   // OneDrive/Feuerwehr/FF/App
 const odLoad = () => { try { return JSON.parse(localStorage.getItem('ff_od') || '{}'); } catch(e) { return {}; } };
-const odMsg = (t, c) => { const o = $('odstat'); o.textContent = t; o.className = 'mut' + (c ? ' ' + c : ''); };
+const odMsg = (t, c) => { const o = $('odstat'); o.textContent = t; o.className = 'mut' + (c ? ' ' + c : ''); };   // ok = grün, act = blau (läuft), err = rot
 const odStatus = () => odMsg(odLoad().rt ? 'Mit OneDrive verbunden.' : 'Nicht verbunden.', odLoad().rt ? 'ok' : '');
 const b64u = a => btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 async function odLogin(){   // Anmeldung mit PKCE, ohne Geheimnis in der App
@@ -1143,14 +1146,14 @@ async function odFetch(path, opt = {}){
   return r;
 }
 async function odTest(){
-  odMsg('Testbild wird erzeugt …');
+  odMsg('Testbild wird erzeugt …', 'act');
   const c = document.createElement('canvas'); c.width = 320; c.height = 180; const g = c.getContext('2d');
   g.fillStyle = '#26282e'; g.fillRect(0, 0, 320, 180); g.textAlign = 'center';
   g.fillStyle = '#fff'; g.font = 'bold 22px sans-serif'; g.fillText('OneDrive-Test', 160, 85);
   g.fillStyle = '#9a9ca4'; g.font = '16px sans-serif'; g.fillText(new Date().toLocaleString('de-DE'), 160, 115);
   const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
   await odFetch('/test/test.jpg:/content', {method: 'PUT', headers: {'Content-Type': 'image/jpeg'}, body: blob});
-  odMsg('Hochgeladen, lade zurück …');
+  odMsg('Hochgeladen, lade zurück …', 'act');
   const meta = await (await odFetch('/test/test.jpg')).json(), url = meta['@microsoft.graph.downloadUrl'];
   if (!url) throw new Error('Keine Download-Adresse erhalten.');
   const back = await (await fetch(url)).blob();
