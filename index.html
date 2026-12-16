@@ -64,6 +64,9 @@
   .rep .rg{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;margin-top:12px}
   .rep .rg>div{padding:8px 0;border-bottom:1px solid var(--line);min-width:0}
   .rep .rg .f{grid-column:1/-1}
+  .rep .rg>div:last-child{border-bottom:0}
+  .rep .fzs{border-bottom:1px solid var(--line);margin-top:6px}
+  .rep .fzw{border-top:1px solid var(--line);padding-bottom:14px}
   .rep .rg label{margin:0 0 2px;font-size:12px}
   .rep .rg .v{font-size:15px;white-space:pre-wrap;word-break:break-word}
   .rep .zt5{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;margin:12px 0 8px;align-items:start}
@@ -163,7 +166,7 @@
   .art button{grid-column:span 3;margin:0;padding:11px 4px;font-size:14px;background:#3a3d45;border:2px solid transparent;border-radius:14px;text-align:center}
   .art button:nth-child(n+5){grid-column:span 4}
   .art button.on{background:#3a3d45;border-color:currentColor}
-  .ein{padding:12px 0;border-bottom:1px solid #4a4d57}
+  .ein{padding:12px 0;border-bottom:1px solid #5a5e69}
   .e1{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:700}
   .dt{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px;font-weight:700}
   .e1 .dt{width:112px;flex:none}
@@ -300,7 +303,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.16-15';
+const VERSION = '26.12.16-16';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -671,7 +674,7 @@ function ansicht(id){   // kurzer Druck: Einsatz als Bericht ansehen (nur lesen)
     <div style="margin:0 0 8px">${badge(e.art)}</div>
     <div class="rt"><span style="color:${swCol(e.sw || '')}">${esc(e.sw || '')}</span>${e.mb ? `<span style="font-weight:500"> · ${esc(mbKurz(e.mb))}</span>` : ''}</div>
     <div class="rg">${f1('Datum', wd(e.d) + ', ' + fmtDat(e.d))}${f1('Uhrzeit', e.alarm ? e.alarm.slice(0, 8) : '')}${f1('Ort', e.ort)}${f1('Straße', e.str)}${f1('Meldebild', e.mb, 1)}${f1('Bemerkung', e.anl, 1)}</div>
-    ${fz('m')}${fz('t')}
+    <div class="fzs">${['m', 't'].map(k => e[k] ? `<div class="fzw">${fz(k)}</div>` : '').join('')}</div>
     ${e.bem ? `<div class="sec">Eigene Bemerkungen</div><div class="note">${esc(e.bem)}</div>` : ''}
     <div id="bilbox"></div>
     <div class="mut" style="margin-top:18px">${e.nr ? 'Leitstellen-Nr. ' + esc(e.nr) + (e.kr ? ' · Kräfte gesamt ' + e.kr : '') + ' · ' : ''}<a href="${esc(e.hp && e.hp.url || 'https://www.feuerwehr-burgschwalbach.de/einsatzabteilung/einsaetze/')}" target="_blank" rel="noopener" style="color:#60a5fa;text-decoration:none">Homepage ↗</a></div></div>`);
