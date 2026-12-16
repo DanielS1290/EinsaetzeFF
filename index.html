@@ -295,7 +295,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.16-8';
+const VERSION = '26.12.16-9';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -647,7 +647,7 @@ function ansicht(id){   // kurzer Druck: Einsatz als Bericht ansehen (nur lesen)
     if (!f.s3 && !f.ges) return `<div class="fzh">${FZ[k]}</div>` + '<div class="mut" style="text-align:center;margin-top:6px">nicht ausgerückt</div>';
     const rsv = f.rs !== undefined ? f.rs : (k === 'm' ? e.rs : null);
     const a0 = f.al || e.alarm;   // Zeiten ab Alarm (0), darunter Status, darunter Uhrzeit; zwischen S3/S4 und S4/S1 der Abstand
-    const zw = (u, v) => { const d = u && v ? dif(u, v) : null; return d == null ? '' : `<em class="dd">+${mmss(d)}</em>`; };
+    const zw = (u, v) => { const d = u && v ? dif(u, v) : null; return d == null ? '' : `<em class="dd">${mmss(d)}</em>`; };
     const vor = {S4: f.s3 && f.s4 ? zw(f.s3, f.s4) : '', S1: f.s4 && f.s1 ? zw(f.s4, f.s1) : ''};
     const cell = ([l, t], i) => {
       const x = i === 0 ? a0 : t, d = i === 0 ? 0 : (t && a0 ? dif(a0, t) : null);
@@ -976,12 +976,20 @@ async function putFile(path, contentB64, msg, sha){
 const swCode = s => ((s || '').match(/[A-Z]\d\.\d{2}/i) || [''])[0].toUpperCase();
 function hpAnwenden(H){
   let n = 0;
-  for (const e of DB.items) {
+  const min = (h, e) => { const [a, b] = [(h.zeit || '00:00'), (e.alarm || '00:00').slice(0,5)].map(x => +x.slice(0,2) * 60 + +x.slice(3,5)); return Math.abs(a - b); };
+  const wahl = new Map(), benutzt = new Set(), offen = [];
+  for (const e of DB.items) {   // 1) gleiches Datum und passendes Stichwort, nächste Uhrzeit
     if (e.del || !e.d) continue;
     const c = H.filter(h => h.d === e.d && (!h.sw || !swCode(e.sw) || h.sw.toUpperCase() === swCode(e.sw)));
+    if (!c.length) { offen.push(e); continue; }
+    const h = c.sort((a, b) => min(a, e) - min(b, e))[0]; wahl.set(e, h); benutzt.add(h.id);
+  }
+  for (const e of offen) {   // 2) hochgestufte Einsätze (Stichwort abweichend): gleiches Datum, noch frei, Alarm höchstens 2 h auseinander
+    const c = H.filter(h => h.d === e.d && !benutzt.has(h.id) && min(h, e) <= 120);
     if (!c.length) continue;
-    const min = h => { const [a, b] = [(h.zeit || '00:00'), (e.alarm || '00:00').slice(0,5)].map(x => +x.slice(0,2) * 60 + +x.slice(3,5)); return Math.abs(a - b); };
-    const h = c.sort((a, b) => min(a) - min(b))[0];
+    const h = c.sort((a, b) => min(a, e) - min(b, e))[0]; wahl.set(e, h); benutzt.add(h.id);
+  }
+  for (const [e, h] of wahl) {
     const neu = {id: h.id, nr: h.nr, ges: h.ges, agt: h.agt, rs: h.rs, url: h.url, img: h.img};
     if (JSON.stringify(e.hp) === JSON.stringify(neu)) continue;
     e.hp = neu; e.upd = now(); DB.dirty = true; n++;
