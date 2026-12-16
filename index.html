@@ -58,8 +58,17 @@
   .kpi b{display:block;font-size:26px;font-weight:800}
   .kpi span{display:block;font-size:13px;color:var(--mut);margin-bottom:2px}
   .kpi .vj b{display:inline;font-size:inherit;font-weight:700;color:#fff}
-  .ro{background:#33353c;border-radius:12px;padding:11px 8px;font-size:15px;text-align:center;min-height:42px;word-break:break-word}
-  .ro.l{text-align:left;white-space:pre-wrap}
+  .rep{padding:2px 6px 4px}
+  .rep .cap{font-size:13px;color:var(--mut);margin-right:44px}
+  .rep .rt{font-size:22px;font-weight:800;line-height:1.25;margin-top:2px;margin-right:44px}
+  .rep .sec{margin-top:20px;padding-bottom:6px;font-size:13px;font-weight:700;color:var(--mut);border-bottom:1px solid var(--line)}
+  .rep .kv{display:grid;grid-template-columns:84px 1fr;gap:12px;padding:9px 0;font-size:15px;border-bottom:1px solid var(--line)}
+  .rep .kv span{color:var(--mut)}
+  .rep .zt5{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;margin:12px 0 6px}
+  .rep .zt5 b{display:block;font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}
+  .rep .zt5.big b{font-size:22px;font-weight:800}
+  .rep .zt5 i{display:block;font-style:normal;font-size:11px;color:var(--mut);margin-top:2px}
+  .rep .note{border-left:3px solid var(--blue);padding:4px 0 4px 12px;margin-top:10px;white-space:pre-wrap;font-size:15px;border-radius:0}
   .kpi .vj{display:block;font-size:12px;color:var(--mut);margin-top:6px}
   .tk{position:absolute;top:-3px;width:2px;height:22px;background:#fff}
   .vjn{font-size:12px;font-weight:400;color:var(--mut)}
@@ -263,7 +272,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.15-14';
+const VERSION = '26.12.15-15';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -584,20 +593,27 @@ function zeitWahl(inp){
     };
   });
 }
-function ansicht(id){   // kurzer Druck: Einsatz nur ansehen
+function ansicht(id){   // kurzer Druck: Einsatz als Bericht ansehen (nur lesen)
   const e = DB.items.find(x => x.id === id); if (!e) return;
-  const ro = (l, v, cls) => v ? `<div${cls ? ' style="grid-column:1/-1"' : ''}><label>${l}</label><div class="ro${cls ? ' l' : ''}">${esc(v)}</div></div>` : '';
+  const v = x => x == null || x === '' ? '–' : esc(String(x));
+  const kv = (l, x) => x ? `<div class="kv"><span>${l}</span><div>${esc(x)}</div></div>` : '';
+  const strip = (a, big) => `<div class="zt5${big ? ' big' : ''}">${a.map(([l, x]) => `<div><b>${v(x)}</b><i>${l}</i></div>`).join('')}</div>`;
   const fz = k => { const f = e[k]; if (!f) return '';
-    const c = (l, v) => `<div><label>${l}</label><div class="ro">${esc(String(v == null || v === '' ? '–' : v))}</div></div>`;
-    const rsv = f.rs !== undefined ? f.rs : (k === 'm' ? e.rs : null);
-    return `<div class="fzh">${FZ[k]}&ensp;·&ensp;${FZNAME[k]}</div><div class="gz">${c('GF', f.gf)}${c('Mannsch.', f.ma)}${c('GES', f.ges)}${c('AGT', f.agt)}${c('RS', rsv)}</div>` +
-      `<div class="g5">${c('Alarm', f.al)}${c('S3', f.s3)}${c('S4', f.s4)}${c('S1', f.s1)}${c('S2', f.s2)}</div>`; };
-  openSheet(`<button type="button" class="sheet-x" id="ex">✕</button><div class="sheet-t">${fmtDat(e.d)}&ensp;·&ensp;${esc(e.sw)}&ensp;·&ensp;<a href="${esc(e.hp && e.hp.url || 'https://www.feuerwehr-burgschwalbach.de/einsatzabteilung/einsaetze/')}" target="_blank" rel="noopener" style="color:#60a5fa;font-size:15px;font-weight:600;white-space:nowrap;text-decoration:none">Einsatz öffnen ↗</a></div>
-    <div class="g2">${ro('Datum', fmtDat(e.d))}${ro('Alarm', (e.alarm || '').slice(0, 8))}${ro('Ort', e.ort)}${ro('Straße', e.str)}${ro('Stichwort', e.sw)}${ro('Einsatzart', e.art)}${ro('Meldebild', e.mb, 1)}${ro('Bemerkung', e.anl, 1)}</div>
+    const rsv = f.rs !== undefined ? f.rs : (k === 'm' ? e.rs : null), al = f.al || e.alarm, ar = dif(al, f.s3), an = dif(f.s3, f.s4);
+    return `<div class="sec">${FZ[k]}&ensp;·&ensp;${FZNAME[k]}</div>` +
+      strip([['Alarm', f.al], ['S3', f.s3], ['S4', f.s4], ['S1', f.s1], ['S2', f.s2]]) +
+      strip([['GF', f.gf], ['Mannsch.', f.ma], ['GES', f.ges], ['AGT', f.agt], ['RS', rsv]], true) +
+      (ar != null || an != null ? `<div class="mut" style="text-align:center">${ar != null ? 'Ausrücken ' + mmss(ar) : ''}${ar != null && an != null ? ' · ' : ''}${an != null ? 'Anfahrt ' + mmss(an) : ''}</div>` : ''); };
+  openSheet(`<button type="button" class="sheet-x" id="ex">✕</button><div class="rep">
+    <div class="cap">${wd(e.d)}, ${fmtDat(e.d)}${e.alarm ? ' · ' + esc(e.alarm.slice(0, 5)) + ' Uhr' : ''}</div>
+    <div class="rt"><span style="color:${swCol(e.sw || '')}">${esc(e.sw || '')}</span>${e.mb ? `<span style="font-weight:500"> · ${esc(mbKurz(e.mb))}</span>` : ''}</div>
+    <div style="margin:8px 0 2px">${badge(e.art)}</div>
+    <div class="sec">Lage</div>
+    ${kv('Ort', e.ort)}${kv('Straße', e.str)}${kv('Meldebild', e.mb)}${kv('Bemerkung', e.anl)}
     ${fz('m')}${fz('t')}
-    ${e.bem ? `<div style="margin-top:12px"><label>Eigene Bemerkungen</label><div class="ro l">${esc(e.bem)}</div></div>` : ''}
-    <button type="button" id="eclose" style="margin-top:12px">Schließen</button>
-    ${e.nr ? `<div class="mut" style="margin-top:12px">Leitstellen-Nr. ${esc(e.nr)}${e.kr ? ' · Kräfte gesamt ' + e.kr : ''}</div>` : ''}`);
+    ${e.bem ? `<div class="sec">Eigene Bemerkungen</div><div class="note">${esc(e.bem)}</div>` : ''}
+    <div class="mut" style="margin-top:18px">${e.nr ? 'Leitstellen-Nr. ' + esc(e.nr) + (e.kr ? ' · Kräfte gesamt ' + e.kr : '') + ' · ' : ''}<a href="${esc(e.hp && e.hp.url || 'https://www.feuerwehr-burgschwalbach.de/einsatzabteilung/einsaetze/')}" target="_blank" rel="noopener" style="color:#60a5fa;text-decoration:none">Einsatz auf der Homepage ↗</a></div>
+    <button type="button" id="eclose" style="margin-top:14px">Schließen</button></div>`);
   $('ex').onclick = closeSheet; $('eclose').onclick = closeSheet;
 }
 function edit(id){
@@ -797,16 +813,16 @@ function kennzahlen(L){   // wie „Ber.Übersicht“ in der Excel
   const B = LD.filter(e => /^B/i.test(e.sw));
   k['AGT bei B-Einsätzen'] = fmt1(avg(B.map(e => (e.m ? e.m.agt : 0) + (e.t ? e.t.agt : 0))));
   const pEs = e => (e.m && e.m.s3 ? e.m.ges : 0) + (e.t && e.t.s3 ? e.t.ges : 0);
-  k['Personal E-Stelle'] = fmt1(avg(LD.map(pEs)));
-  k['Personal E-St 08-17'] = fmt1(avg(LD.filter(e => { const h = parseInt(e.alarm || (e.m && e.m.al) || (e.t && e.t.al)); return h >= 8 && h < 17; }).map(pEs)));
-    k['RS an E-Stelle'] = fmt1(avg(L.map(rsGes).filter(v => v != null)));
-  k['Gesamteinsatzdauer'] = hhmm(L.reduce((s,e) => s + (Math.max(dif(e.alarm || (e.m && e.m.al), e.m && e.m.s2) || 0, dif(e.alarm || (e.t && e.t.al), e.t && e.t.s2) || 0)), 0));
+  k['Personal'] = fmt1(avg(LD.map(pEs)));
+  k['Personal 08-17 Uhr'] = fmt1(avg(LD.filter(e => { const h = parseInt(e.alarm || (e.m && e.m.al) || (e.t && e.t.al)); return h >= 8 && h < 17; }).map(pEs)));
+    k['RS'] = fmt1(avg(L.map(rsGes).filter(v => v != null)));
+  k['Einsatzdauer'] = hhmm(L.reduce((s,e) => s + (Math.max(dif(e.alarm || (e.m && e.m.al), e.m && e.m.s2) || 0, dif(e.alarm || (e.t && e.t.al), e.t && e.t.s2) || 0)), 0));
   return k;
 }
 const ZLAB = {'→ S3': 'bis S3', '→ S4 IN': 'bis S4 innerö.', '→ S4 ÜB': 'bis S4 überö.', 'Anfahrt IN': 'S3 → S4 innerö.', 'Anfahrt ÜB': 'S3 → S4 überö.'};
 const zlab = n => esc(ZLAB[n] || n).replace(/S3/g, '<span class="s3">S3</span>').replace(/S4/g, '<span class="s4">S4</span>').replace(/→/g, '<span class="ar">→</span>');
 const zv = v => { if (typeof v !== 'string') return null; const m = v.match(/^(\d+):(\d+)/); if (m) return +m[1] * 60 + +m[2]; const x = parseFloat(v.replace(/\./g, '').replace(',', '.')); return isNaN(x) ? null : x; };
-const zdir = n => /Gesamteinsatzdauer/.test(n) ? 0 : /→ S|Anfahrt/.test(n) ? -1 : 1;   // -1: weniger ist besser (Zeiten), +1: mehr ist besser (Mannschaft)
+const zdir = n => /^Einsatzdauer/.test(n) ? 0 : /→ S|Anfahrt/.test(n) ? -1 : 1;   // -1: weniger ist besser (Zeiten), +1: mehr ist besser (Mannschaft)
 const ztrend = (n, a, b) => { const x = zv(a), y = zv(b), d = zdir(n); if (x == null || y == null || !d || x === y) return ''; return `<span style="color:${(y - x) * d > 0 ? '#22c55e' : '#ef4444'}">${y > x ? '↗' : '↘'}</span>`; };
 function zfit(){   // Fahrzeug-Zeilen in der Mitte halten, Tabelle beim ersten Anzeigen ganz rechts
   const c = $('c-zeit'), t = c.querySelector('.tscroll'); if (!t || !t.clientWidth) return;
@@ -835,7 +851,7 @@ function renderDash(){
   const vj = (p, c, d) => hasP ? vjZeile(p, c, d || 0, pj) : '';
   const nm = L.filter(e => e.m && e.m.s3).length, nt = L.filter(e => e.t && e.t.s3).length;
   $('kpis').innerHTML = [[ges, 'Einsätze', vj(pges, ges)], [inn, 'innerorts', vj(pinn, inn)], [ges - inn, 'überörtlich', vj(pges - pinn, ges - inn)],
-    [ges && jahrSel !== 'alle' ? fmtN(tage / ges, 1) : '–', 'alle x Tage', ges && pges ? vj(365 / pges, tage / ges, 1) : ''],
+    [ges && jahrSel !== 'alle' ? fmtN(tage / ges, 1) : '–', 'alle _ Tage', ges && pges ? vj(365 / pges, tage / ges, 1) : ''],
     [nm, '08/44 ausgerückt', detP ? vj(LP.filter(e => e.m && e.m.s3).length, nm) : ''], [nt, '08/19 ausgerückt', detP ? vj(LP.filter(e => e.t && e.t.s3).length, nt) : '']]
     .map(k => `<div class="kpi"><span>${k[1]}:</span><b>${k[0]}</b>${k[2] ? `<small class="vj">${k[2]}</small>` : ''}</div>`).join('');
   $('c-art').innerHTML = donut(ARTEN.map(k => [ARTLANG(k).replace('Einsatzber.', 'Einsatzbereitschaft').replace('Kreisber.', 'Kreisbereitschaft'), cnt[k] || 0, ARTC[k], pcnt[k] || 0, INNER.has(k)]), hasP ? pj : null);
