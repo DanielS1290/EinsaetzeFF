@@ -263,6 +263,13 @@
   <div class="mut" style="margin-top:14px;line-height:1.6" id="stand"></div>
   <div class="mut" style="margin-top:8px">Die Einsätze liegen in <code>data/einsaetze.json</code>.</div>
 
+  <h2>OneDrive (Bilder)</h2>
+  <button id="odlogin" type="button" style="margin-top:0">Mit OneDrive verbinden</button>
+  <button id="odtest" type="button">Testbild hochladen</button>
+  <button id="odout" type="button">Verbindung trennen</button>
+  <div class="mut" id="odstat" style="margin-top:10px"></div>
+  <img id="odimg" hidden alt="Testbild" style="width:100%;border-radius:14px;margin-top:10px">
+
   <h2>Lokale Daten</h2>
   <button id="reset" class="red">Lokale Daten löschen und neu aus dem Repo laden</button>
   <div class="mut" style="margin-top:16px" id="ver"></div>
@@ -278,7 +285,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.16-1';
+const VERSION = '26.12.16-2';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -1056,6 +1063,67 @@ $('reset').onclick = async () => {
   } catch (err) { say('Fehler: ' + err.message, 'err'); }
 };
 
+/* ---------- OneDrive (Bilder) ---------- */
+const OD = {cid: '5aeea23c-1883-4d70-a593-06709b994865', redirect: 'https://daniels1290.github.io/EinsaetzeFF/', scope: 'Files.ReadWrite.AppFolder offline_access', auth: 'https://login.microsoftonline.com/consumers/oauth2/v2.0'};
+const OD_G = 'https://graph.microsoft.com/v1.0/me/drive/special/approot';
+const odLoad = () => { try { return JSON.parse(localStorage.getItem('ff_od') || '{}'); } catch(e) { return {}; } };
+const odMsg = (t, c) => { const o = $('odstat'); o.textContent = t; o.className = 'mut' + (c ? ' ' + c : ''); };
+const odStatus = () => odMsg(odLoad().rt ? 'Mit OneDrive verbunden.' : 'Nicht verbunden.', odLoad().rt ? 'ok' : '');
+const b64u = a => btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function odLogin(){   // Anmeldung mit PKCE, ohne Geheimnis in der App
+  const ver = b64u(crypto.getRandomValues(new Uint8Array(48))), st = b64u(crypto.getRandomValues(new Uint8Array(16)));
+  const chal = b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ver)));
+  localStorage.setItem('od_ver', ver); localStorage.setItem('od_state', st);
+  location.href = OD.auth + '/authorize?' + new URLSearchParams({client_id: OD.cid, response_type: 'code', redirect_uri: OD.redirect, response_mode: 'query', scope: OD.scope, state: st, code_challenge: chal, code_challenge_method: 'S256', prompt: 'select_account'});
+}
+async function odTokenReq(p){
+  const r = await fetch(OD.auth + '/token', {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: new URLSearchParams({client_id: OD.cid, scope: OD.scope, ...p})});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error('Microsoft: ' + String(j.error_description || j.error || r.status).split('\r')[0].slice(0, 160));
+  localStorage.setItem('ff_od', JSON.stringify({at: j.access_token, exp: Date.now() + (j.expires_in - 60) * 1000, rt: j.refresh_token || odLoad().rt}));
+}
+async function odRueckkehr(){   // Rückkehr von der Microsoft-Anmeldung (?code=...)
+  const q = new URLSearchParams(location.search);
+  if (!q.has('code') && !q.has('error')) return false;
+  const st = localStorage.getItem('od_state'), ver = localStorage.getItem('od_ver');
+  history.replaceState(null, '', location.pathname);
+  if (q.has('error')) { odMsg('Anmeldung abgebrochen: ' + String(q.get('error_description') || q.get('error')).slice(0, 140), 'err'); return true; }
+  if (q.get('state') !== st || !ver) { odMsg('Anmeldung ungültig, bitte erneut versuchen.', 'err'); return true; }
+  try { await odTokenReq({grant_type: 'authorization_code', code: q.get('code'), redirect_uri: OD.redirect, code_verifier: ver}); odMsg('Mit OneDrive verbunden.', 'ok'); }
+  catch(e) { odMsg(e.message, 'err'); }
+  return true;
+}
+async function odToken(){
+  const t = odLoad(); if (t.at && t.exp > Date.now()) return t.at;
+  if (!t.rt) throw new Error('Nicht verbunden. In den Einstellungen mit OneDrive verbinden.');
+  try { await odTokenReq({grant_type: 'refresh_token', refresh_token: t.rt}); }
+  catch(e) { localStorage.removeItem('ff_od'); throw new Error('Anmeldung abgelaufen. Bitte neu mit OneDrive verbinden.'); }
+  return odLoad().at;
+}
+async function odFetch(path, opt = {}){
+  const r = await fetch(OD_G + path, {...opt, headers: {Authorization: 'Bearer ' + await odToken(), ...(opt.headers || {})}});
+  if (!r.ok) { let m = ''; try { m = (await r.json()).error.message; } catch(e) {} throw new Error('OneDrive ' + r.status + (m ? ': ' + String(m).slice(0, 140) : '')); }
+  return r;
+}
+async function odTest(){
+  odMsg('Testbild wird erzeugt …');
+  const c = document.createElement('canvas'); c.width = 320; c.height = 180; const g = c.getContext('2d');
+  g.fillStyle = '#26282e'; g.fillRect(0, 0, 320, 180); g.textAlign = 'center';
+  g.fillStyle = '#fff'; g.font = 'bold 22px sans-serif'; g.fillText('OneDrive-Test', 160, 85);
+  g.fillStyle = '#9a9ca4'; g.font = '16px sans-serif'; g.fillText(new Date().toLocaleString('de-DE'), 160, 115);
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
+  await odFetch(':/test/test.jpg:/content', {method: 'PUT', headers: {'Content-Type': 'image/jpeg'}, body: blob});
+  odMsg('Hochgeladen, lade zurück …');
+  const meta = await (await odFetch(':/test/test.jpg')).json(), url = meta['@microsoft.graph.downloadUrl'];
+  if (!url) throw new Error('Keine Download-Adresse erhalten.');
+  const back = await (await fetch(url)).blob();
+  $('odimg').src = URL.createObjectURL(back); $('odimg').hidden = false;
+  odMsg(`Test bestanden: ${Math.max(1, Math.round(blob.size / 1024))} KB hochgeladen und wieder geladen.`, 'ok');
+}
+$('odlogin').onclick = () => odLogin().catch(e => odMsg(e.message, 'err'));
+$('odtest').onclick = () => odTest().catch(e => odMsg(e.message, 'err'));
+$('odout').onclick = () => { localStorage.removeItem('ff_od'); $('odimg').hidden = true; odStatus(); };
+
 /* ---------- Tabs & Wischen ---------- */
 function renderAll(){
   const ok = !!needCfg();
@@ -1112,6 +1180,7 @@ $('fsauto').onchange = () => saveCfg({vollbild: $('fsauto').checked});
   $('ver').textContent = 'Version ' + VERSION;
   renderAll();
   tab(localStorage.getItem('ff_tab') || 't-list');
+  odStatus(); odRueckkehr().then(b => { if (b) tab('t-set'); });
   autoSync();
 })();
 </script>
