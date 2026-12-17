@@ -245,7 +245,6 @@
   <div class="card"><h3>Zeiten und Mannschaft</h3><div id="c-zeit"></div></div>
   <div class="card"><h3>Uhrzeit der Alarmierung</h3><div id="c-std"></div></div>
   <div class="card"><h3>Monate</h3><div id="c-mon"></div></div>
-  <div class="card"><h3>Häufigste Meldebilder</h3><div id="c-top"></div></div>
 </section>
 
 <section id="t-list" class="on">
@@ -306,7 +305,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.17-4';
+const VERSION = '26.12.17-5';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -949,7 +948,6 @@ function renderDash(){
   $('c-std').innerHTML = colChart(std.map((v,i) => ({v, l: i % 2 === 0 ? String(i) : null})), '#3b82f6', detP ? pstd : null, [jahrSel, pj], true);
   $('c-mon').innerHTML = colChart(mon.map((v,i) => ({v, l:['J','F','M','A','M','J','J','A','S','O','N','D'][i]})), '#f97316', detP ? pmon : null, [jahrSel, pj]);
   const top = Object.entries(mb).sort((a,b) => b[1] - a[1]).slice(0, 8), tm = Math.max(1, ...top.map(t => t[1]), ...(detP ? top.map(t => pmb[t[0]] || 0) : [0]));
-  $('c-top').innerHTML = top.map(([n,v]) => { const pv = pmb[n] || 0; return `<div class="hb"${detP ? ' style="grid-template-columns:150px 1fr 56px"' : ''}><span>${esc(n)}</span><div style="position:relative"><u style="width:${v/tm*100}%;background:#ef4444"></u>${detP ? `<i class="tk" style="left:calc(${pv/tm*100}% - 1px)"></i>` : ''}</div><b>${v}${detP ? ` <small class="vjn">/ ${pv}</small>` : ''}</b></div>`; }).join('') + (detP && top.length ? `<div class="mut" style="margin-top:6px">Strich und Zahl nach dem Schrägstrich = ${pj}</div>` : '') || '<div class="mut">Keine Daten</div>';
 }
 $('jzur').onclick = () => { const js = [...new Set([...Object.keys(zaehlJahre()), ...einsaetze().map(e => e.d.slice(0,4))])].sort().reverse(); jahrSel = jahrSel === 'alle' ? js[0] : js[Math.min(js.length - 1, js.indexOf(jahrSel) + 1)]; renderDash(); };
 $('jvor').onclick = () => { const js = [...new Set([...Object.keys(zaehlJahre()), ...einsaetze().map(e => e.d.slice(0,4))])].sort().reverse(); if (jahrSel !== 'alle') jahrSel = js[Math.max(0, js.indexOf(jahrSel) - 1)]; renderDash(); };
@@ -1281,7 +1279,7 @@ function renderAll(){
   const ok = !!needCfg();
   document.body.classList.toggle('locked', !ok);
   if (ok) { bmaErgaenzen(); renderList(); renderDash(); }
-  else { $('elist').innerHTML = ''; ['kpis','c-art','c-jahr','c-zeit','c-std','c-mon','c-top','ires'].forEach(i => $(i).innerHTML = ''); }
+  else { $('elist').innerHTML = ''; ['kpis','c-art','c-jahr','c-zeit','c-std','c-mon','ires'].forEach(i => $(i).innerHTML = ''); }
   zeigeStand();
 }
 const TABS = ['t-dash','t-list','t-imp','t-set'];
