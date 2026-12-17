@@ -19,7 +19,8 @@
   h1{font-size:21px;font-weight:800;margin:6px 0 10px}
   h2{margin:26px 0 10px;font-size:21px;font-weight:800}
   h1,h2,.sheet-t{text-align:center}
-  h3{margin:0 0 12px;font-size:17px;font-weight:700}
+  h3{margin:0 0 12px;font-size:17px;font-weight:700;text-align:center}
+  .lgp .lg.mut em,.lgp .lg.mut b{color:#fff}
   label{display:block;margin:10px 0 4px;font-size:13px;color:var(--mut)}
   input,select,button{width:100%;padding:14px;font-size:16px;border-radius:16px;border:0;background:var(--card);color:#fff;font-family:inherit}
   textarea{width:100%;box-sizing:border-box;padding:11px 12px;font-size:15px;line-height:1.4;border-radius:12px;border:0;background:#33353c;color:#fff;font-family:inherit;resize:vertical;min-height:80px;display:block}
@@ -239,7 +240,7 @@
   <h1>Dashboard</h1>
   <div class="jahr"><button type="button" class="pf" id="jzur" aria-label="Älteres Jahr">‹</button><button type="button" id="jbtn"><span id="jlab"></span></button><button type="button" class="pf" id="jvor" aria-label="Neueres Jahr">›</button></div>
   <div class="kpis" id="kpis"></div>
-  <div class="card"><h3>Einsatzarten</h3><div id="c-art"></div></div>
+  <div class="card"><h3 id="t-art">Einsatzarten</h3><div id="c-art"></div></div>
   <div class="card"><h3 id="t-jahr">Einsätze pro Jahr</h3><div id="c-jahr"></div></div>
   <div class="card"><h3>Zeiten und Mannschaft</h3><div id="c-zeit"></div></div>
   <div class="card"><h3>Uhrzeit der Alarmierung</h3><div id="c-std"></div></div>
@@ -305,7 +306,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.17-3';
+const VERSION = '26.12.17-4';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -817,7 +818,7 @@ function donutSvg(items, vi, label, px){   // ein Kreisdiagramm für Spalte vi (
   let a0 = -Math.PI/2, svg = '';
   act.forEach(it => { const a1 = a0 + it[vi] / tot * 2 * Math.PI;
     svg += act.length === 1 ? `<circle cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="${it[2]}" stroke-width="${R-r}"/>` : seg(it, a0, a1); a0 = a1; });
-  return `<svg viewBox="0 0 160 160" style="flex:1;min-width:0;max-width:${px}px;height:auto">${svg}<text x="80" y="68" text-anchor="middle" fill="#9a9ca4" font-size="${label === 'Alle Jahre' ? 9 : 11}" font-weight="700">${label}</text><text x="80" y="91" text-anchor="middle" fill="#fff" font-size="24" font-weight="800">${tot}</text><text x="80" y="103" text-anchor="middle" fill="#9a9ca4" font-size="9">gesamt</text></svg>`;
+  return `<svg viewBox="0 0 160 160" style="flex:1;min-width:0;max-width:${px}px;height:auto">${svg}<text x="80" y="68" text-anchor="middle" fill="#fff" font-size="${label === 'Alle Jahre' ? 9 : 11}" font-weight="700">${label}</text><text x="80" y="91" text-anchor="middle" fill="#fff" font-size="24" font-weight="800">${tot}</text><text x="80" y="103" text-anchor="middle" fill="#9a9ca4" font-size="9">Einsätze</text></svg>`;
 }
 function donut(items, pj){
   const leg = items.filter(i => i[1] > 0 || (pj && i[3] > 0));
@@ -913,8 +914,10 @@ function renderDash(){
   const ges = ARTEN.reduce((s,k) => s + (cnt[k] || 0), 0), inn = [...INNER].reduce((s,k) => s + (cnt[k] || 0), 0);
   let tage = 365;
   if (jahrSel === String(new Date().getFullYear())) tage = Math.ceil((Date.now() - new Date(jahrSel + '-01-01')) / 864e5);
-  $('t-jahr').textContent = jahrSel === 'alle' ? 'Einsätze pro Jahr' : 'Einsätze ' + jahrSel;
-  const pj = jahrSel === 'alle' ? null : String(+jahrSel - 1); 
+  const pj = jahrSel === 'alle' ? null : String(+jahrSel - 1);
+  $('t-jahr').textContent = jahrSel === 'alle' ? 'Einsätze pro Jahr' : 'Einsätze gesamt';
+  $('t-art').textContent = jahrSel === 'alle' ? 'Einsatzarten' : `Einsätze '${pj.slice(2)} und '${jahrSel.slice(2)}`;
+  
   const PA = pj ? all.filter(e => e.d.startsWith(pj)) : [], detP = PA.length > 0, hasP = !!pj && (detP || !!yz[pj]);
   const LP = PA;   // Vorjahr immer als ganzes Jahr
   const pcnt = !hasP ? {} : detP ? ARTEN.reduce((o,k) => (o[k] = LP.filter(e => e.art === k).length, o), {}) : yz[pj];
