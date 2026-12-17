@@ -304,7 +304,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.17-1';
+const VERSION = '26.12.17-2';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -669,7 +669,7 @@ function ansicht(id){   // kurzer Druck: Einsatz als Bericht ansehen (nur lesen)
     const teile = [`<span style="color:var(--mut);font-weight:400">${f.gf ?? '–'}/${f.ma ?? '–'}/</span><b>${f.ges ?? '–'}</b>`];
     if (!istTH(e) && f.agt != null) teile.push(`<b>${f.agt}</b><small>AGT</small>`);
     if (rsv != null) teile.push(`<b>${rsv}</b><small>RS</small>`);
-    return `<div class="fzh crew">${FZ[k]}<span class="d">·</span>${teile.join('<span class="d">·</span>')}</div>` +
+    return `<div class="fzh">${FZ[k]}</div><div class="crew" style="margin-top:4px">${teile.join('<span class="d">·</span>')}</div>` +
       `<div class="zt5">${[['Alarm'], ['S3', f.s3], ['S4', f.s4], ['S1', f.s1], ['S2', f.s2]].map(cell).join('')}</div>`; };
   openSheet(`<button type="button" class="sheet-x" id="ex">✕</button><div class="rep">
     <div style="margin:0 0 8px">${badge(e.art)}</div>
