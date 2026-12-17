@@ -243,7 +243,7 @@
   <div class="card"><h3 id="t-jahr">Einsätze pro Jahr</h3><div id="c-jahr"></div></div>
   <div class="card"><h3>Zeiten und Mannschaft</h3><div id="c-zeit"></div></div>
   <div class="card"><h3>Uhrzeit der Alarmierung</h3><div id="c-std"></div></div>
-  <div class="card"><h3>Monate</h3><div id="c-mon"></div></div>
+  <div class="card"><h3>Einsätze pro Monat</h3><div id="c-mon"></div></div>
 </section>
 
 <section id="t-list" class="on">
@@ -815,7 +815,11 @@ function donutSvg(items, vi, label, px){   // ein Kreisdiagramm für Spalte vi (
   };
   let a0 = -Math.PI/2, svg = '';
   act.forEach(it => { const a1 = a0 + it[vi] / tot * 2 * Math.PI;
-    svg += act.length === 1 ? `<circle cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="${it[2]}" stroke-width="${R-r}"/>` : seg(it, a0, a1); a0 = a1; });
+    svg += act.length === 1 ? `<circle cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="${it[2]}" stroke-width="${R-r}"/>` : seg(it, a0, a1);
+    const p = it[vi] / tot;   // Prozentzahl im Ringstück (nur wenn genug Platz)
+    if (p >= .06) { const m = act.length === 1 ? -Math.PI/2 : (a0 + a1) / 2, rm = (R + r) / 2;
+      svg += `<text x="${(cx + rm * Math.cos(m)).toFixed(1)}" y="${(cy + rm * Math.sin(m) + 3.3).toFixed(1)}" text-anchor="middle" fill="#fff" font-size="10" font-weight="800" style="paint-order:stroke;stroke:#000;stroke-opacity:.45;stroke-width:2px">${Math.round(p * 100)}%</text>`; }
+    a0 = a1; });
   return `<svg viewBox="0 0 160 160" style="flex:1;min-width:0;max-width:${px}px;height:auto">${svg}<text x="80" y="68" text-anchor="middle" fill="#fff" font-size="${label === 'Alle Jahre' ? 9 : 11}" font-weight="700">${label}</text><text x="80" y="91" text-anchor="middle" fill="#fff" font-size="24" font-weight="800">${tot}</text><text x="80" y="103" text-anchor="middle" fill="#9a9ca4" font-size="9">Einsätze</text></svg>`;
 }
 function donut(items, pj){
