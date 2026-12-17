@@ -91,6 +91,7 @@
   .bg .x{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.7);font-size:14px;padding:0;margin:0;z-index:1}
   .gross{position:fixed;inset:0;z-index:90;background:#000;display:flex;align-items:center;justify-content:center}
   .gross img{max-width:100%;max-height:100%;object-fit:contain}
+  .gross .gz{position:absolute;bottom:22px;left:0;right:0;text-align:center;color:#fff;font-size:14px;text-shadow:0 0 4px #000}
   .kpi .vj{display:block;font-size:12px;color:var(--mut);margin-top:6px}
   .tk{position:absolute;top:-3px;width:2px;height:22px;background:#fff}
   .vjn{font-size:12px;font-weight:400;color:var(--mut)}
@@ -303,7 +304,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.16-17';
+const VERSION = '26.12.17-1';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -1190,12 +1191,23 @@ async function bilKlein(file){   // auf max. 1600 px verkleinern, Ausrichtung be
   c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
   return new Promise(r => c.toBlob(r, 'image/jpeg', .82));
 }
-async function bilGross(id, n){
-  try {
-    const url = URL.createObjectURL(await bilBlob(id, n)), o = document.createElement('div');
-    o.className = 'gross'; o.innerHTML = '<img alt="">'; o.firstChild.src = url;
-    o.onclick = () => { o.remove(); URL.revokeObjectURL(url); ovPop(); }; document.body.appendChild(o); ovPush();
-  } catch(e) { say(e.message, 'err'); }
+async function bilGross(e, liste, start){   // Vollbild mit Wischen links/rechts zwischen den Fotos eines Einsatzes
+  const F = bfd(e), o = document.createElement('div'); let idx = start, url = '', x0 = null, gewischt = false;
+  o.className = 'gross'; o.innerHTML = '<img alt=""><span class="gz"></span>';
+  const im = o.firstChild, z = o.lastChild;
+  const zeige = async k => {
+    idx = k; z.textContent = liste.length > 1 ? `${k + 1} / ${liste.length}` : '';
+    try { const b = await bilBlob(F, liste[k]); if (idx !== k) return; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(b); im.src = url; }
+    catch(er) { say(er.message, 'err'); }
+  };
+  o.addEventListener('touchstart', ev => { x0 = ev.touches[0].clientX; gewischt = false; }, {passive: true});
+  o.addEventListener('touchend', ev => {
+    if (x0 == null) return; const dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) < 50) return;
+    gewischt = true; const k = dx < 0 ? idx + 1 : idx - 1; if (k >= 0 && k < liste.length) zeige(k);
+  }, {passive: true});
+  o.onclick = () => { if (gewischt) { gewischt = false; return; } o.remove(); if (url) URL.revokeObjectURL(url); ovPop(); };
+  document.body.appendChild(o); ovPush(); zeige(start);
 }
 function bfd(e){   // Ordnername in OneDrive: JJJJ.MM.TT-Einsatznummer (Homepage) Stichwort; einmal festgelegt, bleibt dann fest
   if (e.bfd) return e.bfd;
@@ -1227,13 +1239,14 @@ function bilBox(e, bearb){
   bilAkt = e.id;
   const box = $('bilbox'); if (!box) return;
   const L = e.bil || [], H = L.filter(n => /^hp_/.test(n)), E = L.filter(n => !/^hp_/.test(n));
+  const alle = H.concat(E);
   const grid = l => `<div class="bg">${l.map(n => `<div class="b" data-n="${esc(n)}">…${bearb ? '<button class="x" type="button">✕</button>' : ''}</div>`).join('')}</div>`;
   box.innerHTML = (H.length ? `<span class="bt">Homepage-Fotos</span>${grid(H)}` : '') +
     (E.length || bearb ? `<span class="bt">Eigene Fotos</span>${E.length ? grid(E) : ''}` : '') +
     (bearb ? '<button type="button" id="bilplus" style="margin-top:10px">Foto hinzufügen</button><input type="file" id="bilfile" accept="image/*" multiple hidden>' : '');
   box.querySelectorAll('.b').forEach(d => {
     const n = d.dataset.n;
-    bilBlob(bfd(e), n).then(b => { const im = new Image(); im.alt = ''; im.src = URL.createObjectURL(b); im.onclick = () => bilGross(bfd(e), n); d.firstChild.replaceWith(im); }).catch(() => { d.firstChild.textContent = 'nicht ladbar'; });
+    bilBlob(bfd(e), n).then(b => { const im = new Image(); im.alt = ''; im.src = URL.createObjectURL(b); im.onclick = () => bilGross(e, alle, alle.indexOf(n)); d.firstChild.replaceWith(im); }).catch(() => { d.firstChild.textContent = 'nicht ladbar'; });
     const x = d.querySelector('.x');
     if (x) x.onclick = async () => {
       if (!confirm('Foto löschen?')) return;
