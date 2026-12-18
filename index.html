@@ -304,7 +304,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.17-7';
+const VERSION = '26.12.18-1';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -848,7 +848,7 @@ function colChart(items, color, pv, labs, yax){
     if (it.v && (!pv || n <= 12)) s += `<text x="${xc+bw/2}" y="${y-4}" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">${it.v}</text>`;
     if (it.l != null) s += `<text x="${x + (pv ? bw + 1 : bw/2)}" y="${H-7}" text-anchor="middle" fill="#9a9ca4" font-size="9.5">${esc(it.l)}</text>`;
   });
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${s}</svg>` + (pv ? `<div style="display:flex;justify-content:center;gap:16px;font-size:12px;color:var(--mut);margin-top:6px"><span style="display:flex;align-items:center;gap:4px"><i style="width:10px;height:10px;border-radius:2px;background:#878787"></i>${labs[1]}</span><span style="display:flex;align-items:center;gap:4px"><i style="width:10px;height:10px;border-radius:2px;background:${color}"></i>${labs[0]}</span></div>` : '');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${s}</svg>` + (pv ? `<div style="display:flex;justify-content:center;gap:16px;font-size:12px;color:var(--mut);margin-top:6px"><span style="display:flex;align-items:center;gap:4px"><i style="width:10px;height:10px;border-radius:2px;background:#878787"></i>${labs[1]}</span><span style="display:flex;align-items:center;gap:4px"><i style="width:10px;height:10px;border-radius:2px;background:${color}"></i><span style="color:#fff">${labs[0]}</span></span></div>` : '');
 }
 function zaehlJahre(){   // Anzahl je Jahr und Art: vor 2025 aus der Übersicht, sonst aus den Einsätzen
   const y = {};
@@ -926,7 +926,7 @@ function renderDash(){
   const pges = ARTEN.reduce((s,k) => s + (pcnt[k] || 0), 0), pinn = [...INNER].reduce((s,k) => s + (pcnt[k] || 0), 0);
   const vj = (p, c, d) => hasP ? vjZeile(p, c, d || 0, pj) : '';
   const nm = L.filter(e => e.m && e.m.s3).length, nt = L.filter(e => e.t && e.t.s3).length;
-  $('kpis').innerHTML = [[ges, 'Einsätze', vj(pges, ges)], [inn, 'innerorts', vj(pinn, inn)], [ges - inn, 'überörtlich', vj(pges - pinn, ges - inn)],
+  $('kpis').innerHTML = [[ges, 'Einsätze', vj(pges, ges)], [inn, 'innerörtlich', vj(pinn, inn)], [ges - inn, 'überörtlich', vj(pges - pinn, ges - inn)],
     [ges && jahrSel !== 'alle' ? fmtN(tage / ges, 1) : '–', 'alle _ Tage', ges && pges ? vj(365 / pges, tage / ges, 1) : ''],
     [nm, '08/44 ausgerückt', detP ? vj(LP.filter(e => e.m && e.m.s3).length, nm) : ''], [nt, '08/19 ausgerückt', detP ? vj(LP.filter(e => e.t && e.t.s3).length, nt) : '']]
     .map(k => `<div class="kpi"><span>${k[1]}:</span><b>${k[0]}</b>${k[2] ? `<small class="vj">${k[2]}</small>` : ''}</div>`).join('');
@@ -938,7 +938,7 @@ function renderDash(){
   const K = cols.map(j => kennzahlen(all.filter(e => e.d.startsWith(j))));
   const grp = {'08/44 (MLF)': n => n.startsWith('MLF'), '08/19 (MTF)': n => n.startsWith('MTF'), 'Gesamt': n => !/^M[LT]F/.test(n)};
   const names = K.length ? Object.keys(K[0]) : [];
-  $('c-zeit').innerHTML = K.length ? `<div class="tscroll"><table class="zt"><tr><th></th>${cols.map((j, i) => (i ? '<th class="ta"></th>' : '') + `<th>${j}</th>`).join('')}</tr>` +
+  $('c-zeit').innerHTML = K.length ? `<div class="tscroll"><table class="zt"><tr><th></th>${cols.map((j, i) => (i ? '<th class="ta"></th>' : '') + `<th${j === jahrSel ? ' style="color:#fff"' : ''}>${j}</th>`).join('')}</tr>` +
     Object.entries(grp).map(([g, f]) => `<tr class="grp"><td colspan="${cols.length * 2}"><div class="gv">${g}</div></td></tr>` +
       names.filter(f).map(n => `<tr><td>${zlab(n.replace(/^M[LT]F /, ''))}</td>${K.map((k, i) => (i ? `<td class="ta">${ztrend(n, K[i - 1][n], k[n])}</td>` : '') + `<td>${k[n].replace(/ h$/, '')}</td>`).join('')}</tr>`).join('')).join('') +
     '</table></div>' : '<div class="mut">Keine Daten</div>';
