@@ -274,7 +274,7 @@
 
   <h2>Repository</h2>
   <button class="primary" id="sync" style="margin-top:0">Jetzt synchronisieren</button>
-  <button id="rssync">RS von Homepage holen</button>
+  <button id="rssync">Homepage-Daten holen</button>
   <label class="chk"><input id="auto" type="checkbox"> Beim Öffnen und nach dem Import automatisch synchronisieren</label>
   <button id="save">Speichern</button>
   <button id="repoopen" type="button">Repo öffnen</button>
@@ -284,10 +284,6 @@
   <h2>OneDrive (Bilder)</h2>
   <div class="mut" id="odstat" style="margin:0 0 10px;font-weight:700;text-align:center"></div>
   <button id="odlogin" type="button" style="margin-top:0">Mit OneDrive verbinden</button>
-  <button id="odtest" type="button">Testbild hochladen</button>
-  <button id="odhp" type="button">Homepage-Fotos übernehmen</button>
-  <button id="odout" type="button">Verbindung trennen</button>
-  <img id="odimg" hidden alt="Testbild" style="width:100%;border-radius:14px;margin-top:10px">
 
   <h2>Lokale Daten</h2>
   <button id="reset" class="red">Lokale Daten löschen und neu aus dem Repo laden</button>
@@ -1096,7 +1092,7 @@ $('lbtn').onclick = async () => {
 };
 $('sync').onclick = () => sync(false);
 $('repoopen').onclick = () => window.open('https://github.com/' + (cfg().repo || DEFAULT_REPO), '_blank', 'noopener');
-$('rssync').onclick = () => rsHolen('');
+$('rssync').onclick = async () => { await rsHolen(''); await hpFotosAlle(); };   // Scraper starten, synchronisieren, dann Fotos nach OneDrive
 $('save').onclick = () => {
   const t = $('token').value.trim();
   saveCfg({repo: $('repo').value.trim() || DEFAULT_REPO, auto: $('auto').checked, ...(t ? {token: t} : {})});
@@ -1120,7 +1116,7 @@ const OD = {cid: '5aeea23c-1883-4d70-a593-06709b994865', redirect: 'https://dani
 const OD_G = 'https://graph.microsoft.com/v1.0/me/drive/root:/Feuerwehr/FF/App';   // OneDrive/Feuerwehr/FF/App
 const odLoad = () => { try { return JSON.parse(localStorage.getItem('ff_od') || '{}'); } catch(e) { return {}; } };
 const odMsg = (t, c) => { const o = $('odstat'); o.textContent = t; o.className = 'mut' + (c ? ' ' + c : ''); };   // ok = grün, act = blau (läuft), err = rot
-const odStatus = () => odMsg(odLoad().rt ? 'Mit OneDrive verbunden.' : 'Nicht verbunden.', odLoad().rt ? 'ok' : '');
+const odStatus = () => { const v = !!odLoad().rt; odMsg(v ? 'Mit OneDrive verbunden.' : 'Nicht verbunden.', v ? 'ok' : ''); $('odlogin').textContent = v ? 'Verbindung trennen' : 'Mit OneDrive verbinden'; };
 const b64u = a => btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 async function odLogin(){   // Anmeldung mit PKCE, ohne Geheimnis in der App
   const ver = b64u(crypto.getRandomValues(new Uint8Array(48))), st = b64u(crypto.getRandomValues(new Uint8Array(16)));
@@ -1149,7 +1145,7 @@ async function odToken(){
   const t = odLoad(); if (t.at && t.exp > Date.now()) return t.at;
   if (!t.rt) throw new Error('Nicht verbunden. In den Einstellungen mit OneDrive verbinden.');
   try { await odTokenReq({grant_type: 'refresh_token', refresh_token: t.rt}); }
-  catch(e) { localStorage.removeItem('ff_od'); throw new Error('Anmeldung abgelaufen. Bitte neu mit OneDrive verbinden.'); }
+  catch(e) { localStorage.removeItem('ff_od'); odStatus(); throw new Error('Anmeldung abgelaufen. Bitte neu mit OneDrive verbinden.'); }
   return odLoad().at;
 }
 async function odFetch(path, opt = {}){
@@ -1157,29 +1153,13 @@ async function odFetch(path, opt = {}){
   if (!r.ok) { let m = ''; try { m = (await r.json()).error.message; } catch(e) {} throw new Error('OneDrive ' + r.status + (m ? ': ' + String(m).slice(0, 140) : '')); }
   return r;
 }
-async function odTest(){
-  odMsg('Testbild wird erzeugt …', 'act');
-  const c = document.createElement('canvas'); c.width = 320; c.height = 180; const g = c.getContext('2d');
-  g.fillStyle = '#26282e'; g.fillRect(0, 0, 320, 180); g.textAlign = 'center';
-  g.fillStyle = '#fff'; g.font = 'bold 22px sans-serif'; g.fillText('OneDrive-Test', 160, 85);
-  g.fillStyle = '#9a9ca4'; g.font = '16px sans-serif'; g.fillText(new Date().toLocaleString('de-DE'), 160, 115);
-  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
-  await odFetch('/test/test.jpg:/content', {method: 'PUT', headers: {'Content-Type': 'image/jpeg'}, body: blob});
-  odMsg('Hochgeladen, lade zurück …', 'act');
-  const meta = await (await odFetch('/test/test.jpg')).json(), url = meta['@microsoft.graph.downloadUrl'];
-  if (!url) throw new Error('Keine Download-Adresse erhalten.');
-  const back = await (await fetch(url)).blob();
-  $('odimg').src = URL.createObjectURL(back); $('odimg').hidden = false;
-  odMsg(`Test bestanden: ${Math.max(1, Math.round(blob.size / 1024))} KB hochgeladen und wieder geladen.`, 'ok');
-}
-$('odlogin').onclick = () => odLogin().catch(e => odMsg(e.message, 'err'));
-$('odtest').onclick = () => odTest().catch(e => odMsg(e.message, 'err'));
-$('odhp').onclick = async () => {
-  let n = 0;
+$('odlogin').onclick = () => { if (odLoad().rt) { localStorage.removeItem('ff_od'); odStatus(); } else odLogin().catch(e => odMsg(e.message, 'err')); };   // ein Knopf: verbinden / trennen
+async function hpFotosAlle(){   // Homepage-Fotos aller Einsätze nach OneDrive übernehmen
+  if (!odLoad().rt) { odMsg('Fotos nicht übernommen: nicht mit OneDrive verbunden.', 'err'); return; }
+  odMsg('Homepage-Fotos werden übernommen …', 'act'); let n = 0;
   for (const e of DB.items) { if (e.del) continue; try { n += await hpBilder(e); } catch(er) { odMsg(er.message, 'err'); return; } }
   odMsg(n ? `${n} Foto${n === 1 ? '' : 's'} übernommen.` : 'Keine neuen Homepage-Fotos.', n ? 'ok' : ''); renderAll();
-};
-$('odout').onclick = () => { localStorage.removeItem('ff_od'); $('odimg').hidden = true; odStatus(); };
+}
 
 /* ---------- Einsatzfotos (OneDrive, lokal zwischengespeichert) ---------- */
 const idb = () => new Promise((ok, no) => { const r = indexedDB.open('ff_bil', 1); r.onupgradeneeded = () => r.result.createObjectStore('b'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
