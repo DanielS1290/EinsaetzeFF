@@ -183,7 +183,7 @@
   .dt .wd{color:var(--mut);display:inline-block;width:26px}
   .e1 .sw,.r1 .sw{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ein.g{display:grid;grid-template-columns:92px 1fr;column-gap:6px;align-items:start}
-  .ein.g{grid-auto-rows:22px}
+  .ein.g{grid-auto-rows:minmax(22px,auto)}
   .ein.g > div{line-height:22px;min-width:0}
   .ein.g > .dt,.ein.g > .r1{height:22px;display:flex;align-items:center}
   .r1{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:700}
@@ -191,7 +191,7 @@
   .ein.g.press{background:#2a2d34}
   .klein{font-size:12.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .anl{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ein.g > .anl.l2{white-space:normal;grid-row:span 2;line-height:18px;align-self:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .ein.g > .anl.l2{white-space:normal;line-height:18px;padding:2px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .anl b{color:#fff;font-weight:600}
   .fzb{grid-row:span 2;display:grid;justify-content:start;column-gap:3px;font-size:12.5px;color:var(--mut);line-height:22px;white-space:nowrap;align-items:center;grid-auto-rows:22px}
   .fzb{font-variant-numeric:tabular-nums}
