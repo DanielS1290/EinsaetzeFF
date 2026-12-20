@@ -56,7 +56,7 @@
   table.zt td.zr,table.zt th.zr{position:sticky;left:0;background:var(--card);width:16px!important;min-width:16px;max-width:16px;padding:0!important;text-align:left;vertical-align:middle;z-index:2}
   table.zt td.zl0{left:16px;transform:translateX(-16px);z-index:3}
   table.zt td.zr0{z-index:1}
-  .rot{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;color:var(--mut);line-height:1}
+  .rot{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;color:#fff;line-height:1}
   .card{background:var(--card);border-radius:24px;padding:18px;margin:14px 0}
   .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
   .kpi{background:var(--card);border-radius:22px;padding:16px 6px;text-align:center}
@@ -306,7 +306,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.20-5';
+const VERSION = '26.12.20-6';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -898,7 +898,7 @@ function kennzahlen(L){   // wie „Ber.Übersicht“ in der Excel
   k['Einsatzdauer'] = hhmm(L.reduce((s,e) => s + (Math.max(dif(e.alarm || (e.m && e.m.al), e.m && e.m.s2) || 0, dif(e.alarm || (e.t && e.t.al), e.t && e.t.s2) || 0)), 0));
   return k;
 }
-const ZLAB = {'→ S3': 'bis S3', '→ S4 IN': 'bis S4', '→ S4 ÜB': 'bis S4', 'Anfahrt IN': 'S3 → S4', 'Anfahrt ÜB': 'S3 → S4'};
+const ZLAB = {'→ S3': 'bis S3', '→ S4 IN': 'bis S4', '→ S4 ÜB': 'bis S4', 'Anfahrt IN': 'S3 → S4', 'Anfahrt ÜB': 'S3 → S4', 'Einsatzdauer': 'Einsatzdauer (h)'};
 const zlab = n => esc(ZLAB[n] || n).replace(/S3/g, '<span class="s3">S3</span>').replace(/S4/g, '<span class="s4">S4</span>').replace(/→/g, '<span class="ar">→</span>');
 const zv = v => { if (typeof v !== 'string') return null; const m = v.match(/^(\d+):(\d+)/); if (m) return +m[1] * 60 + +m[2]; const x = parseFloat(v.replace(/\./g, '').replace(',', '.')); return isNaN(x) ? null : x; };
 const zdir = n => /^Einsatzdauer/.test(n) ? 0 : /→ S|Anfahrt/.test(n) ? -1 : 1;   // -1: weniger ist besser (Zeiten), +1: mehr ist besser (Mannschaft)
