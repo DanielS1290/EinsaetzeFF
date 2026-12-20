@@ -308,7 +308,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.20-10';
+const VERSION = '26.12.20-11';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -904,7 +904,7 @@ const ZLAB = {'→ S3': 'bis S3', '→ S4 IN': 'bis S4', '→ S4 ÜB': 'bis S4',
 const zlab = n => esc(ZLAB[n] || n).replace(/S3/g, '<span class="s3">S3</span>').replace(/S4/g, '<span class="s4">S4</span>').replace(/→/g, '<span class="ar">→</span>');
 const zv = v => { if (typeof v !== 'string') return null; const m = v.match(/^(\d+):(\d+)/); if (m) return +m[1] * 60 + +m[2]; const x = parseFloat(v.replace(/\./g, '').replace(',', '.')); return isNaN(x) ? null : x; };
 const zdir = n => /^Einsatzdauer/.test(n) ? 0 : /→ S|Anfahrt/.test(n) ? -1 : 1;   // -1: weniger ist besser (Zeiten), +1: mehr ist besser (Mannschaft)
-const ztrend = (n, a, b) => { const x = zv(a), y = zv(b), d = zdir(n); if (x == null || y == null || !d) return ''; if (x === y) return '<span style="color:var(--mut)">→</span>'; return `<span style="color:${(y - x) * d > 0 ? '#22c55e' : '#ef4444'}">${y > x ? '↗' : '↘'}</span>`; };
+const ztrend = (n, a, b) => { const x = zv(a), y = zv(b), d = zdir(n); if (x == null || y == null || !d) return ''; if (x === y) return '<span style="color:var(--mut);display:inline-block;transform:translateY(-6px)">→</span>'; return `<span style="color:${(y - x) * d > 0 ? '#22c55e' : '#ef4444'}">${y > x ? '↗' : '↘'}</span>`; };
 function zfit(){   // Fahrzeug-Zeilen in der Mitte halten, Tabelle beim ersten Anzeigen ganz rechts
   const c = $('c-zeit'), t = c.querySelector('.tscroll'); if (!t || !t.clientWidth) return;
   t.style.setProperty('--tw', t.clientWidth + 'px');
