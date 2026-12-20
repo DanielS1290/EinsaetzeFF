@@ -52,8 +52,9 @@
   .gv{position:sticky;left:0;width:var(--tw,100%);text-align:center}
   table.zt td.ta,table.zt th.ta{padding:3px 2px;text-align:center;font-weight:800;font-size:15px}
   .s3{color:#f97316}.s4{color:#22c55e}
-  table.zt td.zl,table.zt th.zl{text-align:left!important;position:sticky;left:22px;background:var(--card);padding-left:0;padding-right:10px;z-index:1}
-  table.zt td.zr,table.zt th.zr{position:sticky;left:0;background:var(--card);width:22px!important;min-width:22px;max-width:22px;padding:0!important;text-align:center;vertical-align:middle;z-index:2}
+  table.zt td.zl,table.zt th.zl{text-align:left!important;position:sticky;left:16px;background:var(--card);padding-left:0;padding-right:10px;z-index:1}
+  table.zt td.zr,table.zt th.zr{position:sticky;left:0;background:var(--card);width:16px!important;min-width:16px;max-width:16px;padding:0!important;text-align:left;vertical-align:middle;z-index:2}
+  table.zt td.zl0{left:0}
   .rot{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;color:var(--mut);line-height:1}
   .card{background:var(--card);border-radius:24px;padding:18px;margin:14px 0}
   .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
@@ -944,7 +945,7 @@ function renderDash(){
   const names = K.length ? Object.keys(K[0]) : [];
   $('c-zeit').innerHTML = K.length ? `<div class="tscroll"><table class="zt"><tr><th class="zr"></th><th class="zl"></th>${cols.map((j, i) => (i ? '<th class="ta"></th>' : '') + `<th${j === jahrSel ? ' style="color:#fff"' : ''}>${j}</th>`).join('')}</tr>` +
     Object.entries(grp).map(([g, f]) => `<tr class="grp"><td colspan="${cols.length * 2 + 1}"><div class="gv">${g}</div></td></tr>` +
-      names.filter(f).map(n => `<tr>${/Anfahrt IN$/.test(n) ? '<td class="zr" rowspan="2"><span class="rot">innerö.</span></td>' : /Anfahrt ÜB$/.test(n) ? '<td class="zr" rowspan="2"><span class="rot">überö.</span></td>' : /→ S4 (IN|ÜB)$/.test(n) ? '' : '<td class="zr"></td>'}<td class="zl">${zlab(n.replace(/^M[LT]F /, ''))}</td>${K.map((k, i) => (i ? `<td class="ta">${ztrend(n, K[i - 1][n], k[n])}</td>` : '') + `<td>${k[n].replace(/ h$/, '')}</td>`).join('')}</tr>`).join('')).join('') +
+      names.filter(f).map(n => `<tr>${/Anfahrt IN$/.test(n) ? '<td class="zr" rowspan="2"><span class="rot">innerö.</span></td>' : /Anfahrt ÜB$/.test(n) ? '<td class="zr" rowspan="2"><span class="rot">überö.</span></td>' : /→ S4 (IN|ÜB)$/.test(n) ? '' : ''}<td class="zl${/(Anfahrt|→ S4) (IN|ÜB)$/.test(n) ? '' : ' zl0'}"${/(Anfahrt|→ S4) (IN|ÜB)$/.test(n) ? '' : ' colspan="2"'}>${zlab(n.replace(/^M[LT]F /, ''))}</td>${K.map((k, i) => (i ? `<td class="ta">${ztrend(n, K[i - 1][n], k[n])}</td>` : '') + `<td>${k[n].replace(/ h$/, '')}</td>`).join('')}</tr>`).join('')).join('') +
     '</table></div>' : '<div class="mut">Keine Daten</div>';
   $('c-zeit').dataset.fresh = '1'; zfit();
 
