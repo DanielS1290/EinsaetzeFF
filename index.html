@@ -183,7 +183,8 @@
   .ein.g{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background .3s}
   .ein.g.press{background:#2a2d34}
   .klein{font-size:12.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .anl{font-size:12.5px;color:var(--mut)}
+  .anl{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ein.g > .anl.l2{white-space:normal;grid-row:span 2;line-height:18px;align-self:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .anl b{color:#fff;font-weight:600}
   .fzb{grid-row:span 2;display:grid;justify-content:start;column-gap:3px;font-size:12.5px;color:var(--mut);line-height:22px;white-space:nowrap;align-items:center;grid-auto-rows:22px}
   .fzb{font-variant-numeric:tabular-nums}
@@ -426,7 +427,7 @@ const now = () => new Date().toISOString();
 
 let DB = JSON.parse(localStorage.getItem('ff_db') || 'null');
 if (!DB || DB.v !== 2) { DB = {v: 2, items: [], jahre: {}, dirty: false}; }   // alte Version mit eingebauten Daten verwerfen
-const HISTJ_ = () => DB.jahre || {};   // Jahre vor 2025 (nur Anzahl je Art) aus data/jahre.json
+const HISTJ_ = () => { const hat = new Set((DB.items || []).filter(e => !e.del && e.d).map(e => e.d.slice(0, 4))); return Object.fromEntries(Object.entries(DB.jahre || {}).filter(([j]) => !hat.has(j))); };   // Jahre ohne Einzel-Einsätze: nur Anzahl je Art aus data/jahre.json
 const saveDB = () => localStorage.setItem('ff_db', JSON.stringify(DB));
 const einsaetze = () => DB.items.filter(e => !e.del).sort((a,b) => (b.d + (b.alarm || '')).localeCompare(a.d + (a.alarm || '')));
 
@@ -550,10 +551,15 @@ function renderList(){
     }
   }
   $('elist').innerHTML = h || '<div class="mut">Noch keine Einsätze.</div>';
+  anlMessen();
   $('elist').querySelectorAll('[data-lp]').forEach(el => langDruck(el, () => edit(el.dataset.lp), () => ansicht(el.dataset.lp)));
 }
 
 /* ---------- Bearbeiten ---------- */
+function anlMessen(){   // zu lange Bemerkung: zwei Zeilen statt in die Zeiten hineinzulaufen
+  const l = $('t-list'); if (!l || !l.classList.contains('on')) return;
+  l.querySelectorAll('.ein.g .anl').forEach(a => { a.classList.remove('l2'); if (a.scrollWidth > a.clientWidth + 1) a.classList.add('l2'); });
+}
 // Zurück-Geste/-Taste schließt zuerst das Foto, dann das Fenster, statt die App zu verlassen
 let ovIgn = 0;
 const ovPush = () => history.pushState({ov: 1}, '');
@@ -1273,6 +1279,7 @@ function tab(id, dir){
   if (dir) { const s = $(id); void s.offsetWidth; s.classList.add(dir > 0 ? 'fr' : 'fl'); }
   localStorage.setItem('ff_tab', id); window.scrollTo(0, 0);
   if (id === 't-dash') zfit();
+  if (id === 't-list') anlMessen();
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { const d = TABS.indexOf(b.dataset.tab) - TABS.indexOf(curTab()); tab(b.dataset.tab, Math.sign(d)); });
 let sx = 0, sy = 0, st = 0, sok = false;
