@@ -314,7 +314,7 @@ const leerFz = () => ({zf:0, gf:0, ma:0, ges:0, agt:0, al:null, s3:null, s4:null
 
 function autoArt(e){
   // innerorts nur, wenn ausschließlich Burgschwalbach genannt ist (sobald etwas anderes dabeisteht: überörtlich)
-  const ortTxt = `${e.ort || ''} ${e.ot || ''}`;
+  const ortTxt = `${e.ort || ''} ${e.ot || ''}`.replace(/\([A-Z]{2}\)/g, '');   // „(RL)“ = Landkreis-Kürzel, kein Ortsname
   const inner = /burgschwalbach/i.test(ortTxt) && !/[a-zäöüß]/i.test(ortTxt.replace(/burgschwalbach/gi, ''));
   const brand = /^B/i.test(e.sw || '');
   if (inner) return brand ? 'Brand' : 'TH';
@@ -480,7 +480,7 @@ const ARTLANG = a => /^überörtlich/.test(a) ? ARTLAB[a] + ' überörtl.' : ART
 const istTH = e => e.art === 'TH' || e.art === 'überörtlich TH';
 const rsGes = e => { const a = e.m && e.m.rs, b = e.t && e.t.rs; return a == null && b == null ? (e.rs ?? (e.hp ? e.hp.rs : null) ?? null) : (a || 0) + (b || 0); };
 const mbKurz = m => /^BMA[\s-]*Seniorenresidenz/i.test(m || '') ? 'BMA' : (m || '');
-const swCol = s => /^[BF]/i.test(s) ? '#ef4444' : /^H/i.test(s) ? '#60a5fa' : /^G/i.test(s) ? '#fb923c' : /^[UW]/i.test(s) ? '#2dd4bf' : '#d1d5db';
+const swCol = s => /^[BF]/i.test(s) ? '#ef4444' : /^H/i.test(s) ? '#60a5fa' : /^G/i.test(s) ? '#fb923c' : /^[UW]/i.test(s) ? '#2dd4bf' : /^S/i.test(s) ? '#facc15' : '#d1d5db';
 const lum = c => { const n = parseInt(c.slice(1), 16); return (0.299*(n>>16&255) + 0.587*(n>>8&255) + 0.114*(n&255)) / 255; };
 const badge = a => { const c = ARTC[a] || '#555555';
   return INNER.has(a) ? `<span class="badge" style="background:${c};border:1.5px solid ${c};color:${lum(c) > .6 ? '#1b1c20' : '#fff'}">${esc(ARTLAB[a] || a || '?')}</span>`
