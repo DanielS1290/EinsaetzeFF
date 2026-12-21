@@ -260,6 +260,7 @@
 </section>
 
 <section id="t-imp">
+  <button id="impback" type="button" style="width:auto;margin:0 0 10px;padding:8px 14px">← Einstellungen</button>
   <h1>Import</h1>
   <div class="mut">Einsatzbericht aus dem BKS-Portal als Excel (.xlsx) oder PDF. Übernommen werden die Daten von 08/44 (MLF) und 08/19 (MTF).</div>
   <div class="drop" id="drop">Dateien hierher ziehen<br>oder</div>
@@ -271,6 +272,7 @@
 
 <section id="t-set">
   <h1>Einstellungen</h1>
+  <button id="goimp" type="button" style="margin:0 0 14px">Import öffnen</button>
   <label>Daten-Repo (Besitzer/Name)</label>
   <input id="repo" placeholder="DanielS1290/EinsaetzeFF_data">
   <label>GitHub-Token</label>
@@ -303,7 +305,6 @@
 <nav>
   <button data-tab="t-dash">Dashboard</button>
   <button data-tab="t-list" class="on">Einsätze</button>
-  <button data-tab="t-imp">Import</button>
   <button data-tab="t-set" class="ico" aria-label="Einstellungen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
 </nav>
 
@@ -1276,17 +1277,19 @@ function renderAll(){
   else { $('elist').innerHTML = ''; ['kpis','c-art','c-jahr','c-zeit','c-std','c-mon','ires'].forEach(i => $(i).innerHTML = ''); }
   zeigeStand();
 }
-const TABS = ['t-dash','t-list','t-imp','t-set'];
-const curTab = () => TABS.find(id => $(id).classList.contains('on'));
+const TABS = ['t-dash','t-list','t-set'];   // Wischreihenfolge; t-imp hat keinen Nav-Button und wird über die Einstellungen geöffnet
+const curTab = () => [...TABS, 't-imp'].find(id => $(id).classList.contains('on'));
 function tab(id, dir){
   document.querySelectorAll('section').forEach(s => { s.classList.toggle('on', s.id === id); s.classList.remove('fr','fl'); });
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === id));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === id || (id === 't-imp' && b.dataset.tab === 't-set')));
   if (dir) { const s = $(id); void s.offsetWidth; s.classList.add(dir > 0 ? 'fr' : 'fl'); }
   localStorage.setItem('ff_tab', id); window.scrollTo(0, 0);
   if (id === 't-dash') zfit();
   if (id === 't-list') anlMessen();
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { const d = TABS.indexOf(b.dataset.tab) - TABS.indexOf(curTab()); tab(b.dataset.tab, Math.sign(d)); });
+$('goimp').onclick = () => tab('t-imp', 1);
+$('impback').onclick = () => tab('t-set', -1);
 let sx = 0, sy = 0, st = 0, sok = false;
 document.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); sok = e.touches.length === 1 && $('sheet').hidden && sx > 24 && sx < innerWidth - 24 && !(e.target.closest && (t2 => t2 && t2.scrollWidth > t2.clientWidth)(e.target.closest('.tscroll'))); }, {passive: true});
 document.addEventListener('touchend', e => {
@@ -1294,6 +1297,7 @@ document.addEventListener('touchend', e => {
   const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
   if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6 || Date.now() - st > 700) return;
   if (curTab() === 't-dash') { (dx < 0 ? $('jvor') : $('jzur')).click(); return; }   // Dashboard: Wischen wechselt das Jahr
+  if (curTab() === 't-imp') { if (dx > 0) tab('t-set', -1); return; }
   const i = TABS.indexOf(curTab()) + (dx < 0 ? 1 : -1);
   if (i >= 0 && i < TABS.length) tab(TABS[i], dx < 0 ? 1 : -1);
 }, {passive: true});
