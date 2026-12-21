@@ -272,11 +272,12 @@
 
 <section id="t-set">
   <h1>Einstellungen</h1>
-  <button id="goimp" type="button" style="margin:0 0 14px">Import öffnen</button>
   <label>Daten-Repo (Besitzer/Name)</label>
   <input id="repo" placeholder="DanielS1290/EinsaetzeFF_data">
   <label>GitHub-Token</label>
   <input id="token" type="password" placeholder="github_pat_...">
+
+  <button id="goimp" type="button" style="margin:14px 0 6px">Import öffnen</button>
 
   <h2>Anzeige</h2>
   <label class="chk"><input id="fsauto" type="checkbox"> Vollbild beim ersten Antippen</label>
@@ -309,7 +310,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.21-1';
+const VERSION = '26.12.21-2';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
