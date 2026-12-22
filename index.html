@@ -194,6 +194,9 @@
   .r1{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:700}
   .ein.g{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background .3s}
   .ein.g.press{background:#2a2d34}
+  .lfil{display:flex;gap:6px;margin:0 0 12px}
+  .lfil select{flex:1;min-width:0;padding:9px 4px;font-size:13.5px;border-radius:12px;background:#33353c;color:#fff;border:0;text-align:center;text-align-last:center}
+  .lfil button{flex:none;width:40px;margin:0;padding:0;border-radius:12px;background:#33353c;color:#fff;font-size:16px}
   .klein{font-size:12.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .anl{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ein.g > .anl.l2{white-space:normal;line-height:18px;padding:2px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -261,6 +264,7 @@
 
 <section id="t-list" class="on">
   <h1>Einsätze</h1>
+  <div id="lfil" class="lfil"></div>
   <div id="elist"></div>
 </section>
 
@@ -315,7 +319,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.22-2';
+const VERSION = '26.12.22-3';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -529,8 +533,25 @@ function fzBlock(e){
     (rs != null ? `<i style="grid-column:10;grid-row:1 / span 2;transform:translateX(-7px)">·</i><span style="grid-column:11;grid-row:1 / span 2;justify-self:start;transform:translateX(-7px)"><b>${rs}</b> RS</span>` : `<span style="grid-column:10 / span 2;grid-row:1 / span 2"></span>`) +
     `${fzZeile('t', e.t, e.alarm, agt)}</div>`;
 }
+let fil = {j: '', sw: '', ort: ''};   // Filter der Einsatzliste: Jahr, Stichwort, innerörtlich (i) / überörtlich (u)
+function filBar(all){
+  const js = [...new Set(all.map(e => e.d.slice(0, 4)))].sort().reverse(), cnt = {};
+  all.forEach(e => { if (e.sw) cnt[e.sw] = (cnt[e.sw] || 0) + 1; });
+  const o = (v, l, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(l)}</option>`;
+  $('lfil').innerHTML = `<select id="f-j">${o('', 'Alle Jahre', !fil.j)}${js.map(j => o(j, j, fil.j === j)).join('')}</select>` +
+    `<select id="f-sw">${o('', 'Alle Stichwörter', !fil.sw)}${Object.keys(cnt).sort().map(k => o(k, `${k} (${cnt[k]})`, fil.sw === k)).join('')}</select>` +
+    `<select id="f-o">${o('', 'Alle Orte', !fil.ort)}${o('i', 'innerörtlich', fil.ort === 'i')}${o('u', 'überörtlich', fil.ort === 'u')}</select>` +
+    (fil.j || fil.sw || fil.ort ? '<button id="f-x" type="button" aria-label="Filter zurücksetzen">✕</button>' : '');
+  $('f-j').onchange = e => { fil.j = e.target.value; renderList(); };
+  $('f-sw').onchange = e => { fil.sw = e.target.value; renderList(); };
+  $('f-o').onchange = e => { fil.ort = e.target.value; renderList(); };
+  if ($('f-x')) $('f-x').onclick = () => { fil = {j: '', sw: '', ort: ''}; renderList(); };
+}
 function renderList(){
-  const L = einsaetze(), HJ = HISTJ_();
+  const ALL = einsaetze(); filBar(ALL);
+  const aktiv = !!(fil.sw || fil.ort);   // bei Stichwort-/Ortsfilter keine Platzhalter
+  const L = ALL.filter(e => (!fil.j || e.d.startsWith(fil.j)) && (!fil.sw || e.sw === fil.sw) && (!fil.ort || (fil.ort === 'i') === INNER.has(e.art)));
+  const HJ = aktiv ? {} : HISTJ_();
   // Jahre vor 2025: nur Anzahl je Art bekannt -> Platzhalter-Zeilen (Datum, Zeiten und Personal kommen später)
   const ph = {};
   for (const j in HJ) {
@@ -539,7 +560,7 @@ function renderList(){
     ph[j] = [];
     ARTEN.forEach(a => { for (let i = (HJ[j][a] || 0) - (have[a] || 0); i > 0; i--) ph[j].push(a); });
   }
-  const jahre = [...new Set([...L.map(e => e.d.slice(0,4)), ...Object.keys(ph).filter(j => ph[j].length)])].sort().reverse();
+  const jahre = [...new Set([...L.map(e => e.d.slice(0,4)), ...Object.keys(ph).filter(j => ph[j].length)])].filter(j => !fil.j || j === fil.j).sort().reverse();
   let h = '';
   for (const j of jahre) {
     const reale = L.filter(e => e.d.startsWith(j)), pl = ph[j] || [];
@@ -564,7 +585,7 @@ function renderList(){
         `<span class="sw">Details folgen</span>${badge(a)}</div></div>`;
     }
   }
-  $('elist').innerHTML = h || '<div class="mut">Noch keine Einsätze.</div>';
+  $('elist').innerHTML = h || `<div class="mut">${fil.j || fil.sw || fil.ort ? 'Keine Einsätze mit diesem Filter.' : 'Noch keine Einsätze.'}</div>`;
   anlMessen();
   $('elist').querySelectorAll('[data-lp]').forEach(el => langDruck(el, () => edit(el.dataset.lp), () => ansicht(el.dataset.lp)));
 }
