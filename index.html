@@ -195,8 +195,14 @@
   .ein.g{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background .3s}
   .ein.g.press{background:#2a2d34}
   .lfil{display:flex;gap:6px;margin:0 0 12px}
-  .lfil select{flex:1;min-width:0;padding:9px 4px;font-size:13.5px;border-radius:12px;background:#33353c;color:#fff;border:0;text-align:center;text-align-last:center}
-  .lfil button{flex:none;width:40px;margin:0;padding:0;border-radius:12px;background:#33353c;color:#fff;font-size:16px}
+  .lfil .fb{flex:1;min-width:0;margin:0;padding:10px 4px;font-size:13.5px;border-radius:12px;background:#33353c;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lfil .fb.on{background:var(--blue)}
+  .lfil .fx{flex:none;width:40px;margin:0;padding:0;border-radius:12px;background:#33353c;color:#fff;font-size:16px}
+  .pk-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center;touch-action:none}
+  .pk-card{width:100%;max-width:520px;background:var(--card);border-radius:18px 18px 0 0;padding:10px 10px calc(14px + env(safe-area-inset-bottom));max-height:70vh;overflow-y:auto;touch-action:pan-y}
+  .pk-card h3{margin:4px 0 8px;text-align:center;font-size:14px;color:var(--mut)}
+  .pk-card button{display:block;width:100%;margin:2px 0;padding:14px;text-align:center;background:transparent;color:#fff;font-size:16px;border-radius:12px}
+  .pk-card button.on{background:var(--blue)}
   .klein{font-size:12.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .anl{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ein.g > .anl.l2{white-space:normal;line-height:18px;padding:2px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -319,7 +325,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.22-3';
+const VERSION = '26.12.22-4';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -534,23 +540,31 @@ function fzBlock(e){
     `${fzZeile('t', e.t, e.alarm, agt)}</div>`;
 }
 let fil = {j: '', sw: '', ort: ''};   // Filter der Einsatzliste: Jahr, Stichwort, innerörtlich (i) / überörtlich (u)
+function pick(titel, opts, cur, cb){   // eigenes Auswahlfenster im App-Design
+  const bg = document.createElement('div'); bg.className = 'pk-bg';
+  bg.innerHTML = `<div class="pk-card"><h3>${esc(titel)}</h3>${opts.map(([v, l]) => `<button type="button" data-v="${esc(v)}"${v === cur ? ' class="on"' : ''}>${esc(l)}</button>`).join('')}</div>`;
+  bg.onclick = e => { const b = e.target.closest('button'); if (b) cb(b.dataset.v); if (b || e.target === bg) bg.remove(); };
+  document.body.appendChild(bg);
+}
+const swGrp = e => /^B/i.test(e.sw || '') ? 'B' : /^H/i.test(e.sw || '') ? 'H' : 'X';
 function filBar(all){
-  const js = [...new Set(all.map(e => e.d.slice(0, 4)))].sort().reverse(), cnt = {};
-  all.forEach(e => { if (e.sw) cnt[e.sw] = (cnt[e.sw] || 0) + 1; });
-  const o = (v, l, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(l)}</option>`;
-  $('lfil').innerHTML = `<select id="f-j">${o('', 'Alle Jahre', !fil.j)}${js.map(j => o(j, j, fil.j === j)).join('')}</select>` +
-    `<select id="f-sw">${o('', 'Alle Stichwörter', !fil.sw)}${Object.keys(cnt).sort().map(k => o(k, `${k} (${cnt[k]})`, fil.sw === k)).join('')}</select>` +
-    `<select id="f-o">${o('', 'Alle Orte', !fil.ort)}${o('i', 'innerörtlich', fil.ort === 'i')}${o('u', 'überörtlich', fil.ort === 'u')}</select>` +
-    (fil.j || fil.sw || fil.ort ? '<button id="f-x" type="button" aria-label="Filter zurücksetzen">✕</button>' : '');
-  $('f-j').onchange = e => { fil.j = e.target.value; renderList(); };
-  $('f-sw').onchange = e => { fil.sw = e.target.value; renderList(); };
-  $('f-o').onchange = e => { fil.ort = e.target.value; renderList(); };
+  const js = [...new Set(all.map(e => e.d.slice(0, 4)))].sort().reverse(), n = {B: 0, H: 0, X: 0};
+  all.forEach(e => n[swGrp(e)]++);
+  const swOpt = [['', 'Alle Stichwörter'], ['B', `B-Stichwörter (${n.B})`], ['H', `H-Stichwörter (${n.H})`], ['X', `Alle weiteren (${n.X})`]];
+  const ortOpt = [['', 'Alle Orte'], ['i', 'innerörtlich'], ['u', 'überörtlich']];
+  $('lfil').innerHTML = `<button class="fb${fil.j ? ' on' : ''}" id="f-j" type="button">${fil.j || 'Jahr'} ▾</button>` +
+    `<button class="fb${fil.sw ? ' on' : ''}" id="f-sw" type="button">${{'': 'Stichwort', B: 'B-Stichwörter', H: 'H-Stichwörter', X: 'Weitere'}[fil.sw]} ▾</button>` +
+    `<button class="fb${fil.ort ? ' on' : ''}" id="f-o" type="button">${{'': 'Ort', i: 'innerörtlich', u: 'überörtlich'}[fil.ort]} ▾</button>` +
+    (fil.j || fil.sw || fil.ort ? '<button class="fx" id="f-x" type="button" aria-label="Filter zurücksetzen">✕</button>' : '');
+  $('f-j').onclick = () => pick('Jahr', [['', 'Alle Jahre'], ...js.map(j => [j, j])], fil.j, v => { fil.j = v; renderList(); });
+  $('f-sw').onclick = () => pick('Stichwort', swOpt, fil.sw, v => { fil.sw = v; renderList(); });
+  $('f-o').onclick = () => pick('Ort', ortOpt, fil.ort, v => { fil.ort = v; renderList(); });
   if ($('f-x')) $('f-x').onclick = () => { fil = {j: '', sw: '', ort: ''}; renderList(); };
 }
 function renderList(){
   const ALL = einsaetze(); filBar(ALL);
   const aktiv = !!(fil.sw || fil.ort);   // bei Stichwort-/Ortsfilter keine Platzhalter
-  const L = ALL.filter(e => (!fil.j || e.d.startsWith(fil.j)) && (!fil.sw || e.sw === fil.sw) && (!fil.ort || (fil.ort === 'i') === INNER.has(e.art)));
+  const L = ALL.filter(e => (!fil.j || e.d.startsWith(fil.j)) && (!fil.sw || swGrp(e) === fil.sw) && (!fil.ort || (fil.ort === 'i') === INNER.has(e.art)));
   const HJ = aktiv ? {} : HISTJ_();
   // Jahre vor 2025: nur Anzahl je Art bekannt -> Platzhalter-Zeilen (Datum, Zeiten und Personal kommen später)
   const ph = {};
