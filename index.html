@@ -195,11 +195,12 @@
   .ein.g{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background .3s}
   .ein.g.press{background:#2a2d34}
   .lfil{display:flex;gap:6px;margin:0 0 12px}
-  .lfil .fb{flex:1;min-width:0;margin:0;padding:10px 4px;font-size:13.5px;border-radius:12px;background:#33353c;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .lfil .fb.on{background:var(--blue)}
+  .lfil .fb{flex:1;min-width:0;margin:0;padding:11px 24px 11px 8px;font-size:13.5px;border-radius:12px;background:#33353c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5l5.5 5.5 5.5-5.5' fill='none' stroke='%239a9ca4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lfil .fb.on{background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5l5.5 5.5 5.5-5.5' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center}
   .lfil .fx{flex:none;width:40px;margin:0;padding:0;border-radius:12px;background:#33353c;color:#fff;font-size:16px}
-  .pk-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center;touch-action:none}
-  .pk-card{width:100%;max-width:520px;background:var(--card);border-radius:18px 18px 0 0;padding:10px 10px calc(14px + env(safe-area-inset-bottom));max-height:70vh;overflow-y:auto;touch-action:pan-y}
+  .pk-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:center;justify-content:center;touch-action:none}
+  .pk-card{width:calc(100% - 40px);max-width:380px;background:var(--card);border-radius:18px;padding:12px 10px;max-height:70vh;overflow-y:auto;touch-action:pan-y}
+  .pk-grid{display:grid;gap:4px}
   .pk-card h3{margin:4px 0 8px;text-align:center;font-size:14px;color:var(--mut)}
   .pk-card button{display:block;width:100%;margin:2px 0;padding:14px;text-align:center;background:transparent;color:#fff;font-size:16px;border-radius:12px}
   .pk-card button.on{background:var(--blue)}
@@ -325,7 +326,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.22-4';
+const VERSION = '26.12.22-5';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -540,9 +541,9 @@ function fzBlock(e){
     `${fzZeile('t', e.t, e.alarm, agt)}</div>`;
 }
 let fil = {j: '', sw: '', ort: ''};   // Filter der Einsatzliste: Jahr, Stichwort, innerörtlich (i) / überörtlich (u)
-function pick(titel, opts, cur, cb){   // eigenes Auswahlfenster im App-Design
+function pick(titel, opts, cur, cb, cols){   // eigenes Auswahlfenster im App-Design
   const bg = document.createElement('div'); bg.className = 'pk-bg';
-  bg.innerHTML = `<div class="pk-card"><h3>${esc(titel)}</h3>${opts.map(([v, l]) => `<button type="button" data-v="${esc(v)}"${v === cur ? ' class="on"' : ''}>${esc(l)}</button>`).join('')}</div>`;
+  bg.innerHTML = `<div class="pk-card"><h3>${esc(titel)}</h3><div class="pk-grid" style="grid-template-columns:repeat(${cols || 1},1fr)">${opts.map(([v, l]) => `<button type="button" data-v="${esc(v)}"${v === cur ? ' class="on"' : ''}>${esc(l)}</button>`).join('')}</div></div>`;
   bg.onclick = e => { const b = e.target.closest('button'); if (b) cb(b.dataset.v); if (b || e.target === bg) bg.remove(); };
   document.body.appendChild(bg);
 }
@@ -552,11 +553,11 @@ function filBar(all){
   all.forEach(e => n[swGrp(e)]++);
   const swOpt = [['', 'Alle Stichwörter'], ['B', `B-Stichwörter (${n.B})`], ['H', `H-Stichwörter (${n.H})`], ['X', `Alle weiteren (${n.X})`]];
   const ortOpt = [['', 'Alle Orte'], ['i', 'innerörtlich'], ['u', 'überörtlich']];
-  $('lfil').innerHTML = `<button class="fb${fil.j ? ' on' : ''}" id="f-j" type="button">${fil.j || 'Jahr'} ▾</button>` +
-    `<button class="fb${fil.sw ? ' on' : ''}" id="f-sw" type="button">${{'': 'Stichwort', B: 'B-Stichwörter', H: 'H-Stichwörter', X: 'Weitere'}[fil.sw]} ▾</button>` +
-    `<button class="fb${fil.ort ? ' on' : ''}" id="f-o" type="button">${{'': 'Ort', i: 'innerörtlich', u: 'überörtlich'}[fil.ort]} ▾</button>` +
+  $('lfil').innerHTML = `<button class="fb${fil.j ? ' on' : ''}" id="f-j" type="button">${fil.j || 'Jahr'}</button>` +
+    `<button class="fb${fil.sw ? ' on' : ''}" id="f-sw" type="button">${{'': 'Stichwort', B: 'B-Stichwörter', H: 'H-Stichwörter', X: 'Weitere'}[fil.sw]}</button>` +
+    `<button class="fb${fil.ort ? ' on' : ''}" id="f-o" type="button">${{'': 'Ort', i: 'innerörtlich', u: 'überörtlich'}[fil.ort]}</button>` +
     (fil.j || fil.sw || fil.ort ? '<button class="fx" id="f-x" type="button" aria-label="Filter zurücksetzen">✕</button>' : '');
-  $('f-j').onclick = () => pick('Jahr', [['', 'Alle Jahre'], ...js.map(j => [j, j])], fil.j, v => { fil.j = v; renderList(); });
+  $('f-j').onclick = () => pick('Jahr', [['', 'Alle Jahre'], ...js.map(j => [j, j])], fil.j, v => { fil.j = v; renderList(); }, 3);
   $('f-sw').onclick = () => pick('Stichwort', swOpt, fil.sw, v => { fil.sw = v; renderList(); });
   $('f-o').onclick = () => pick('Ort', ortOpt, fil.ort, v => { fil.ort = v; renderList(); });
   if ($('f-x')) $('f-x').onclick = () => { fil = {j: '', sw: '', ort: ''}; renderList(); };
