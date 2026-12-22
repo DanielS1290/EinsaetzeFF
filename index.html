@@ -326,7 +326,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.22-7';
+const VERSION = '26.12.22-8';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -547,19 +547,18 @@ function pick(titel, opts, cur, cb, cols){   // eigenes Auswahlfenster im App-De
   bg.onclick = e => { const b = e.target.closest('button'); if (b) cb(b.dataset.v); if (b || e.target === bg) bg.remove(); };
   document.body.appendChild(bg);
 }
-const swGrp = e => { const c = (e.sw || '').trim().charAt(0).toUpperCase(); return e.art === 'BMA' ? 'M' : c === 'F' ? 'B' : c || 'N'; };   // B (inkl. alte F-Stichwörter, ohne BMA) · M = BMA · H, U, W, G, S je einzeln · N = ohne Stichwort
+const swGrp = e => (e.art || '').replace(/^überörtlich /, '');   // Einsatzart wie im Kasten hinten in der Zeile, egal ob inner- oder überörtlich
 function filBar(all){
   const js = [...new Set(all.map(e => e.d.slice(0, 4)))].sort().reverse(), n = {};
   all.forEach(e => { const g = swGrp(e); n[g] = (n[g] || 0) + 1; });
-  const NAMEN = {B: 'B-Stichwörter ohne BMA', M: 'BMA-Einsätze', H: 'H-Stichwörter', U: 'U-Stichwörter', W: 'W-Stichwörter', G: 'G-Stichwörter', S: 'S-Stichwörter', N: 'Ohne Stichwort'};
-  const swOpt = [['', 'Alle Stichwörter'], ...['B', 'M', 'H', 'U', 'W', 'G', 'S', 'N', ...Object.keys(n).filter(k => !NAMEN[k]).sort()].filter(k => n[k]).map(k => [k, `${NAMEN[k] || k + '-Stichwörter'} (${n[k]})`])];
+  const swOpt = [['', 'Alle Einsatzarten'], ...['Brand', 'BMA', 'TH', 'Kreisbereitschaft', 'Einsatzbereitschaft'].filter(k => n[k]).map(k => [k, `${k} (${n[k]})`])];
   const ortOpt = [['', 'Alle Orte'], ['i', 'innerörtlich'], ['u', 'überörtlich']];
   $('lfil').innerHTML = `<button class="fb${fil.j ? ' on' : ''}" id="f-j" type="button">${fil.j || 'Jahr'}</button>` +
-    `<button class="fb${fil.sw ? ' on' : ''}" id="f-sw" type="button">${fil.sw ? (swOpt.find(o => o[0] === fil.sw) || ['', 'Stichwort'])[1].replace(/ \(\d+\)$/, '').replace(' ohne BMA', '') : 'Stichwort'}</button>` +
+    `<button class="fb${fil.sw ? ' on' : ''}" id="f-sw" type="button">${fil.sw || 'Einsatzart'}</button>` +
     `<button class="fb${fil.ort ? ' on' : ''}" id="f-o" type="button">${{'': 'Ort', i: 'innerörtlich', u: 'überörtlich'}[fil.ort]}</button>` +
     (fil.j || fil.sw || fil.ort ? '<button class="fx" id="f-x" type="button" aria-label="Filter zurücksetzen">✕</button>' : '');
   $('f-j').onclick = () => pick('Jahr', [['', 'Alle Jahre'], ...js.map(j => [j, j])], fil.j, v => { fil.j = v; renderList(); }, 3);
-  $('f-sw').onclick = () => pick('Stichwort', swOpt, fil.sw, v => { fil.sw = v; renderList(); });
+  $('f-sw').onclick = () => pick('Einsatzart', swOpt, fil.sw, v => { fil.sw = v; renderList(); });
   $('f-o').onclick = () => pick('Ort', ortOpt, fil.ort, v => { fil.ort = v; renderList(); });
   if ($('f-x')) $('f-x').onclick = () => { fil = {j: '', sw: '', ort: ''}; renderList(); };
 }
