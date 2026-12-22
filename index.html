@@ -46,7 +46,7 @@
   table.zt{width:max-content;min-width:100%}
   table.zt th,table.zt td{white-space:nowrap;padding:3px 4px 3px 10px}
   table.zt td:not(.ta):not([colspan]),table.zt th:not(.ta){width:1%}
-  table.zt td:not(.zr):not(.zl):not(.ta):not([colspan]),table.zt th:not(.zr):not(.zl):not(.ta){text-align:center;padding-left:6px;padding-right:6px}
+  table.zt td:not(.zr):not(.zl):not(.ta):not([colspan]),table.zt th:not(.zr):not(.zl):not(.ta){text-align:center;padding-left:var(--zp,6px);padding-right:var(--zp,6px)}
   .ar{display:inline-block;transform:translateY(-2px);margin:0 1px}
   table.zt tr.grp td:first-child{position:static;text-align:center;color:#fff;font-size:14px}
   .gv{position:sticky;left:0;width:var(--tw,100%);text-align:center}
@@ -56,6 +56,7 @@
   table.zt td.zr,table.zt th.zr{position:sticky;left:0;background:var(--card);width:16px!important;min-width:16px;max-width:16px;padding:0!important;text-align:left;vertical-align:middle;z-index:2}
   table.zt td.zl0{left:16px;transform:translateX(-16px);z-index:3}
   table.zt td.zr0{z-index:1}
+  table.zt tr.lw td,table.zt td.lw{border-bottom-color:#5a5e69}
   .rot{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;color:#fff;line-height:1}
   .card{background:var(--card);border-radius:24px;padding:18px;margin:14px 0}
   .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
@@ -310,7 +311,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.21-2';
+const VERSION = '26.12.22-1';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -910,6 +911,13 @@ const ztrend = (n, a, b) => { const x = zv(a), y = zv(b), d = zdir(n); if (x == 
 function zfit(){   // Fahrzeug-Zeilen in der Mitte halten, Tabelle beim ersten Anzeigen ganz rechts
   const c = $('c-zeit'), t = c.querySelector('.tscroll'); if (!t || !t.clientWidth) return;
   t.style.setProperty('--tw', t.clientWidth + 'px');
+  t.style.setProperty('--zp', '6px');   // Spaltenpolster so anpassen, dass beim ganz nach rechts gescrollten Stand keine Jahreszahl links angeschnitten ist
+  const ths = [...t.querySelectorAll('table.zt tr:first-child th:not(.zr):not(.zl):not(.ta)')], zl = t.querySelector('th.zl');
+  if (ths.length > 1 && zl) {
+    const W0 = t.scrollWidth - t.clientWidth + zl.offsetLeft + zl.offsetWidth;
+    const k = ths.findIndex(h => h.offsetLeft < W0 && h.offsetLeft + h.offsetWidth > W0);
+    if (k >= 0) t.style.setProperty('--zp', Math.max(2, 6 - (W0 - ths[k].offsetLeft) / (2 * (ths.length - k)) - 0.5) + 'px');
+  }
   if (c.dataset.fresh) { t.scrollLeft = t.scrollWidth; delete c.dataset.fresh; }
 }
 function renderDash(){
@@ -949,7 +957,7 @@ function renderDash(){
   const names = K.length ? Object.keys(K[0]) : [];
   $('c-zeit').innerHTML = K.length ? `<div class="tscroll"><table class="zt"><tr><th class="zr"></th><th class="zl"></th>${cols.map((j, i) => (i ? '<th class="ta"></th>' : '') + `<th${j === jahrSel ? ' style="color:#fff"' : ''}>${j}</th>`).join('')}</tr>` +
     Object.entries(grp).map(([g, f]) => `<tr class="grp"><td colspan="${cols.length * 2 + 1}"><div class="gv">${g}</div></td></tr>` +
-      names.filter(f).map(n => `<tr>${/Anfahrt IN$/.test(n) ? '<td class="zr" rowspan="2"><span class="rot">innerö.</span></td>' : /Anfahrt ÜB$/.test(n) ? '<td class="zr" rowspan="2"><span class="rot">überö.</span></td>' : /→ S4 (IN|ÜB)$/.test(n) ? '' : /→ S4 (IN|ÜB)$/.test(n) ? '' : '<td class="zr zr0"></td>'}<td class="zl${/(Anfahrt|→ S4) (IN|ÜB)$/.test(n) ? '' : ' zl0'}">${zlab(n.replace(/^M[LT]F /, ''))}</td>${K.map((k, i) => (i ? `<td class="ta">${ztrend(n, K[i - 1][n], k[n])}</td>` : '') + `<td>${k[n].replace(/ h$/, '')}</td>`).join('')}</tr>`).join('')).join('') +
+      names.filter(f).map(n => `<tr${/→ S3$|→ S4 (IN|ÜB)$/.test(n) ? ' class="lw"' : ''}>${/Anfahrt IN$/.test(n) ? '<td class="zr lw" rowspan="2"><span class="rot">innerö.</span></td>' : /Anfahrt ÜB$/.test(n) ? '<td class="zr lw" rowspan="2"><span class="rot">überö.</span></td>' : /→ S4 (IN|ÜB)$/.test(n) ? '' : /→ S4 (IN|ÜB)$/.test(n) ? '' : '<td class="zr zr0"></td>'}<td class="zl${/(Anfahrt|→ S4) (IN|ÜB)$/.test(n) ? '' : ' zl0'}">${zlab(n.replace(/^M[LT]F /, ''))}</td>${K.map((k, i) => (i ? `<td class="ta">${ztrend(n, K[i - 1][n], k[n])}</td>` : '') + `<td>${k[n].replace(/ h$/, '')}</td>`).join('')}</tr>`).join('')).join('') +
     '</table></div>' : '<div class="mut">Keine Daten</div>';
   $('c-zeit').dataset.fresh = '1'; zfit();
 
