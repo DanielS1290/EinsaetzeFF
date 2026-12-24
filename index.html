@@ -111,6 +111,7 @@
   .legend{width:100%}
   .lg{display:flex;align-items:center;gap:8px;font-size:14px;padding:3px 0}
   .lg i{width:12px;height:12px;border-radius:4px;flex:none}
+  .arw{display:inline-block;vertical-align:middle}
   .lgp .ct{flex:none;width:26px;text-align:center;text-decoration:none;border:0}
   .lgp .c1,.lgp .c2{flex:none;min-width:0;width:76px;display:flex;justify-content:center;align-items:baseline;white-space:nowrap}
   .lgp .c1{color:#fff;font-style:normal}
@@ -327,7 +328,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.24-1';
+const VERSION = '26.12.24-2';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -498,6 +499,8 @@ const fmtDat = d => d.slice(8,10) + '.' + d.slice(5,7) + '.' + d.slice(0,4);
 /* ---------- Arten ---------- */
 const ARTEN = ['Brand','TH','Einsatzbereitschaft','überörtlich Brand','BMA','überörtlich TH','Kreisbereitschaft'];
 const INNER = new Set(ARTEN.slice(0,3));
+const ARW = {up: 'M3 11L11 3M5 3h6v6', down: 'M3 3l8 8M11 5v6H5', eq: 'M2 7h10M8 3l4 4-4 4'};   // Trendpfeile als SVG: überall gleich groß und gleich dick
+const arw = (t, c) => `<svg class="arw" width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ARW[t]}"/></svg>`;
 const ARTLAB = {'Brand':'Brand','TH':'TH','Einsatzbereitschaft':'Einsatzber.','überörtlich Brand':'Brand','BMA':'BMA','überörtlich TH':'TH','Kreisbereitschaft':'Kreisber.'};
 const ARTC = {'Brand':'#ef4444','TH':'#3b82f6','Einsatzbereitschaft':'#ec4899','überörtlich Brand':'#ef4444','BMA':'#f97316','überörtlich TH':'#3b82f6','Kreisbereitschaft':'#22c55e'};
 const ARTREI = ['Brand','überörtlich Brand','TH','überörtlich TH','BMA','Einsatzbereitschaft','Kreisbereitschaft'];
@@ -880,7 +883,7 @@ function donut(items, pj){
   const sw = it => it[4] ? `background:${it[2]}` : `border:2px solid ${it[2]};box-sizing:border-box`;   // überörtlich: nur Rahmen
   const cur = donutSvg(items, 1, jahrSel === 'alle' ? 'Alle Jahre' : jahrSel, pj ? 190 : 240);
   const lg = pj
-    ? `<div class="legend lgp"><div class="lg mut"><i></i><span></span><em class="c1">${pj}</em><abbr class="ct"></abbr><b class="c2">${jahrSel}</b></div>${leg.map(it => `<div class="lg"><i style="${sw(it)}"></i><span>${esc(it[0])}</span><em class="c1"><span class="n">${it[3]}</span>${ptot ? `<small class="pc">${Math.round(it[3] / ptot * 100)}%</small>` : ''}</em><abbr class="ct">${it[3] === it[1] ? '<span style="color:var(--mut);display:inline-block;transform:translateY(-3px)">→</span>' : `<span style="color:${it[1] > it[3] ? '#ef4444' : '#22c55e'}">${it[1] > it[3] ? '↗' : '↘'}</span>`}</abbr><b class="c2"><span class="n">${it[1]}</span><small class="pc">${Math.round(it[1] / tot * 100)}%</small></b></div>`).join('')}</div>`
+    ? `<div class="legend lgp"><div class="lg mut"><i></i><span></span><em class="c1">${pj}</em><abbr class="ct"></abbr><b class="c2">${jahrSel}</b></div>${leg.map(it => `<div class="lg"><i style="${sw(it)}"></i><span>${esc(it[0])}</span><em class="c1"><span class="n">${it[3]}</span>${ptot ? `<small class="pc">${Math.round(it[3] / ptot * 100)}%</small>` : ''}</em><abbr class="ct">${it[3] === it[1] ? arw('eq', '#9a9ca4') : arw(it[1] > it[3] ? 'up' : 'down', it[1] > it[3] ? '#ef4444' : '#22c55e')}</abbr><b class="c2"><span class="n">${it[1]}</span><small class="pc">${Math.round(it[1] / tot * 100)}%</small></b></div>`).join('')}</div>`
     : `<div class="legend l2">${items.filter(i => i[1] > 0).map(it => `<div class="lg"><i style="${sw(it)}"></i><span>${esc(it[0])}</span><b>${it[1]}</b><em>${Math.round(it[1]/tot*100)}%</em></div>`).join('')}</div>`;
   return `<div class="dn"><div style="display:flex;gap:8px;width:100%;justify-content:center">${ptot ? donutSvg(items, 3, pj, 190) : ''}${cur}</div>${lg}</div>`;
 }
@@ -948,7 +951,7 @@ const ZLAB = {'→ S3': 'bis S3', '→ S4 IN': 'bis S4', '→ S4 ÜB': 'bis S4',
 const zlab = n => esc(ZLAB[n] || n).replace(/S3/g, '<span class="s3">S3</span>').replace(/S4/g, '<span class="s4">S4</span>').replace(/→/g, '<span class="ar">→</span>');
 const zv = v => { if (typeof v !== 'string') return null; const m = v.match(/^(\d+):(\d+)/); if (m) return +m[1] * 60 + +m[2]; const x = parseFloat(v.replace(/\./g, '').replace(',', '.')); return isNaN(x) ? null : x; };
 const zdir = n => /^Einsatzdauer/.test(n) ? 0 : /→ S|Anfahrt/.test(n) ? -1 : 1;   // -1: weniger ist besser (Zeiten), +1: mehr ist besser (Mannschaft)
-const ztrend = (n, a, b) => { const x = zv(a), y = zv(b), d = zdir(n); if (x == null || y == null || !d) return ''; if (x === y) return '<span style="color:var(--mut);display:inline-block;transform:translateY(-6px)">→</span>'; return `<span style="color:${(y - x) * d > 0 ? '#22c55e' : '#ef4444'}">${y > x ? '↗' : '↘'}</span>`; };
+const ztrend = (n, a, b) => { const x = zv(a), y = zv(b), d = zdir(n); if (x == null || y == null || !d) return ''; if (x === y) return arw('eq', '#9a9ca4'); return arw(y > x ? 'up' : 'down', (y - x) * d > 0 ? '#22c55e' : '#ef4444'); };
 function zfit(){   // Fahrzeug-Zeilen in der Mitte halten, Tabelle beim ersten Anzeigen ganz rechts
   const c = $('c-zeit'), t = c.querySelector('.tscroll'); if (!t || !t.clientWidth) return;
   t.style.setProperty('--tw', t.clientWidth + 'px');
