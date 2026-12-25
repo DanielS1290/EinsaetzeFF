@@ -41,7 +41,6 @@
   nav{padding-bottom:env(safe-area-inset-bottom,0);position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--bg);border-top:1px solid var(--line);max-width:520px;margin:0 auto;z-index:30}
   nav button{flex:1;margin:0;border-top:3px solid transparent;border-radius:0;background:transparent;color:var(--mut);padding:15px 0;font-size:12.5px;font-weight:600}
   nav button.on{color:#fff;border-top-color:var(--blue)}
-  nav button.ico{flex:0 0 64px}
   .tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
   table.zt{width:max-content;min-width:100%}
   table.zt th,table.zt td{white-space:nowrap;padding:3px 4px 3px 10px}
@@ -407,7 +406,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.25-1';
+const VERSION = '26.12.25-2';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -997,7 +996,6 @@ function yearChart(y){
   let s = '';
   js.forEach((j, i) => {
     const x = 2 + i*step + (step - bw)/2; let yy = H - pb;
-    if (j === jahrSel) s += `<rect x="${2 + i*step}" y="0" width="${step}" height="${H}" rx="8" fill="#fff" fill-opacity=".06"/>`;
     ARTEN.forEach(k => { const v = y[j][k] || 0; if (!v) return; const h = v / mx * (H - pb - pt); yy -= h; s += INNER.has(k) ? `<rect x="${x}" y="${yy}" width="${bw}" height="${h}" rx="3" fill="${ARTC[k]}"/>` : `<rect x="${x+1}" y="${yy+1}" width="${bw-2}" height="${Math.max(h-2,.5)}" rx="2" fill="none" stroke="${ARTC[k]}" stroke-width="2"/>`; });
     s += `<text x="${x+bw/2}" y="${yy-4}" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">${tot(j)}</text>`;
     s += `<text x="${x+bw/2}" y="${H-7}" text-anchor="middle" fill="${j === jahrSel ? '#fff' : '#9a9ca4'}" font-size="9" font-weight="${j === jahrSel ? 800 : 400}">${j.slice(2)}</text>`;
@@ -1035,12 +1033,17 @@ const ztrend = (n, a, b) => { const x = zv(a), y = zv(b), d = zdir(n); if (x == 
 function zfit(){   // Fahrzeug-Zeilen in der Mitte halten, Tabelle beim ersten Anzeigen ganz rechts
   const c = $('c-zeit'), t = c.querySelector('.tscroll'); if (!t || !t.clientWidth) return;
   t.style.setProperty('--tw', t.clientWidth + 'px');
-  t.style.setProperty('--zp', '6px');   // Spaltenpolster so anpassen, dass beim ganz nach rechts gescrollten Stand keine Jahreszahl links angeschnitten ist
+  t.style.setProperty('--zp', '6px');   // Spaltenpolster so wählen, dass ganz rechts genau m Jahre samt den Pfeilen dazwischen neben den Bezeichnungen stehen - der Pfeil vor dem ersten Jahr liegt erst nach dem Scrollen frei
   const ths = [...t.querySelectorAll('table.zt tr:first-child th:not(.zr):not(.zl):not(.ta)')], zl = t.querySelector('th.zl');
   if (ths.length > 1 && zl) {
-    const W0 = t.scrollWidth - t.clientWidth + zl.offsetLeft + zl.offsetWidth;
-    const k = ths.findIndex(h => h.offsetLeft < W0 && h.offsetLeft + h.offsetWidth > W0);
-    if (k >= 0) t.style.setProperty('--zp', Math.max(1, 6 - (W0 - ths[k].offsetLeft) / (2 * (ths.length - k)) - 0.5) + 'px');
+    const br = e => e.getBoundingClientRect().width, frei = t.clientWidth - zl.previousElementSibling.offsetWidth - br(zl);
+    let summe = 0, m = 0, zp = 0;
+    for (let i = ths.length - 1; i >= 0; i--) {
+      const neu = summe + br(ths[i]) - 12 + (m ? br(ths[i+1].previousElementSibling) : 0), p = (frei - neu) / (2 * (m + 1));
+      if (p < 2) break;
+      summe = neu; m++; zp = p;
+    }
+    if (m) t.style.setProperty('--zp', zp + 'px');
   }
   if (c.dataset.fresh) { t.scrollLeft = t.scrollWidth; delete c.dataset.fresh; }
 }
