@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#1b1c20">
+<meta name="theme-color" content="#121317">
 <title>Einsätze FF</title>
 <link rel="icon" href="icon-192.png?v=3">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -246,6 +246,71 @@
   .ein.hist .e1{font-weight:600}
   .ein.hist .sw{color:var(--mut);font-weight:500}
 </style>
+<style id="look">   /* Design-Schicht: nur Optik, liegt über den Grundregeln */
+  :root{--bg:#121317;--card:#1e2026;--line:#2c2f37;--mut:#9ca0ab;--edge:rgba(255,255,255,.065);--soft:#2a2d35}
+  h1,h2{letter-spacing:-.015em}
+  h1{font-size:23px}
+  h3{letter-spacing:-.01em}
+  button{transition:transform .12s,background-color .2s,filter .12s;-webkit-tap-highlight-color:transparent}
+  button:active:not(:disabled){transform:scale(.97);filter:brightness(1.12)}
+  button.primary{background:linear-gradient(180deg,#3b77f2,#2560e6);box-shadow:0 6px 18px rgba(37,99,235,.32)}
+
+  /* Karten und Kennzahlen */
+  .card,.kpi{box-shadow:inset 0 0 0 1px var(--edge),0 10px 26px rgba(0,0,0,.28)}
+  .kpi{padding:14px 6px 12px}
+  .kpi b{font-size:31px;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .kpi .vj{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.055);letter-spacing:0}
+  .kpi .vj b{font-size:inherit;letter-spacing:0}
+
+  /* Jahreswahl als eine Leiste */
+  .jahr{width:fit-content;margin:0 auto;grid-template-columns:52px 170px 52px;gap:4px;padding:5px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--edge)}
+  .jahr button{height:44px;border-radius:999px;background:transparent}
+  .jahr #jbtn{background:var(--soft);font-size:19px}
+
+  /* Zwischenüberschriften in der Zeitentabelle */
+  .gv{padding:6px 0;border-radius:10px;background:rgba(255,255,255,.05)}
+
+  /* Einsatzliste */
+  .lfil .fb,.lfil .fx{background-color:var(--card);box-shadow:inset 0 0 0 1px var(--edge);border-radius:999px}
+  .lfil .fb.on{background-color:var(--blue)}
+  .yh{position:sticky;top:0;z-index:5;margin:8px -20px 0;padding:10px 20px 8px;background:rgba(18,19,23,.96);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+  .badge{display:inline-block;min-width:60px;text-align:center;border-radius:999px;padding:3px 8px}
+
+  /* Untere Leiste mit Symbolen */
+  nav{background:rgba(18,19,23,.96);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top-color:var(--edge)}
+  nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 0 8px;border-top:0;font-size:11.5px}
+  nav button:active:not(:disabled){transform:none}
+  nav .ni{display:flex;align-items:center;justify-content:center;width:56px;height:30px;border-radius:999px;transition:background-color .2s,color .2s}
+  nav .ni svg{width:21px;height:21px;display:block}
+  nav button.on .ni{background:rgba(59,130,246,.22);color:#8ab4ff}
+
+  /* Einstellungen als Gruppen, Schalter statt Häkchen */
+  #t-set .card{padding:16px}
+  #t-set .card h2{margin:0 0 12px;font-size:17px}
+  #t-set .card label:first-of-type{margin-top:0}
+  #t-set .card input:not([type=checkbox]),#t-set .card button:not(.primary):not(.red){background:var(--soft)}
+  #t-set .card button:last-child{margin-bottom:0}
+  #t-set .card label.chk{margin:14px 0 4px}
+  #t-set .card h2+label.chk{margin-top:0}
+  input[type=checkbox]{-webkit-appearance:none;appearance:none;position:relative;width:44px;height:26px;padding:0;border-radius:999px;background:#3a3e49;cursor:pointer;transition:background-color .2s}
+  input[type=checkbox]::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+  input[type=checkbox]:checked{background:var(--blue)}
+  input[type=checkbox]:checked::after{transform:translateX(18px)}
+
+  /* Zeitfelder im Bearbeiten-Fenster: Sekunden nicht mehr abgeschnitten */
+  .g5 input{padding-left:1px;padding-right:1px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+
+  /* Legende "Alle Jahre": keine Umbrüche mehr */
+  @media (min-width:440px){.legend.l2{grid-template-columns:auto auto;justify-content:space-between;column-gap:10px}
+    .legend.l2 .lg{gap:5px;font-size:13px}.legend.l2 .lg span{white-space:nowrap}.legend.l2 .lg b{min-width:22px}.legend.l2 .lg em{min-width:30px}}
+
+  /* Fenster: weich einblenden, Hintergrund unscharf */
+  @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+  @keyframes dim{from{opacity:0}to{opacity:1}}
+  .sheet,.pk-bg,#tp{-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);animation:dim .18s ease-out}
+  .sheet-in,.pk-card,#tp .box{box-shadow:inset 0 0 0 1px var(--edge),0 24px 60px rgba(0,0,0,.55);animation:pop .22s cubic-bezier(.2,.8,.3,1)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
 
@@ -290,6 +355,7 @@
 
 <section id="t-set">
   <h1>Einstellungen</h1>
+  <div class="card">
   <label>Daten-Repo (Besitzer/Name)</label>
   <input id="repo" placeholder="DanielS1290/EinsaetzeFF_data">
   <label>GitHub-Token</label>
@@ -297,10 +363,16 @@
 
   <button id="goimp" type="button" style="margin:14px 0 6px">Import öffnen</button>
 
+  </div>
+
+  <div class="card">
   <h2>Anzeige</h2>
   <label class="chk"><input id="fsauto" type="checkbox"> Vollbild beim ersten Antippen</label>
   <button type="button" id="fsbtn">Vollbild ein/aus</button>
 
+  </div>
+
+  <div class="card">
   <h2>Repository</h2>
   <button class="primary" id="sync" style="margin-top:0">Jetzt synchronisieren</button>
   <button id="rssync">Homepage-Daten holen</button>
@@ -310,25 +382,32 @@
   <div class="mut" style="margin-top:14px;line-height:1.6" id="stand"></div>
   <div class="mut" style="margin-top:8px">Die Einsätze liegen in <code>data/einsaetze.json</code>.</div>
 
+  </div>
+
+  <div class="card">
   <h2>OneDrive (Bilder)</h2>
   <div class="mut" id="odstat" style="margin:0 0 10px;font-weight:700;text-align:center"></div>
   <button id="odlogin" type="button" style="margin-top:0">Mit OneDrive verbinden</button>
 
+  </div>
+
+  <div class="card">
   <h2>Lokale Daten</h2>
   <button id="reset" class="red">Lokale Daten löschen und neu aus dem Repo laden</button>
-  <div class="mut" style="margin-top:16px" id="ver"></div>
+  </div>
+  <div class="mut" style="margin-top:16px;text-align:center" id="ver"></div>
 </section>
 
 <div id="sheet" class="sheet" hidden><div class="sheet-in" id="sheetin"></div></div>
 
 <nav>
-  <button data-tab="t-dash">Dashboard</button>
-  <button data-tab="t-list" class="on">Einsätze</button>
-  <button data-tab="t-set" class="ico" aria-label="Einstellungen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+  <button data-tab="t-dash"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/></svg></span>Dashboard</button>
+  <button data-tab="t-list" class="on"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></span>Einsätze</button>
+  <button data-tab="t-set" class="ico" aria-label="Einstellungen"><span class="ni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span></button>
 </nav>
 
 <script>
-const VERSION = '26.12.24-2';
+const VERSION = '26.12.25-1';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -893,16 +972,16 @@ function colChart(items, color, pv, labs, yax){
   if (yax) { ts = [1, 2, 5, 10, 20, 50, 100].find(t => mx / t <= 4) || 100; mx = Math.ceil(mx / ts) * ts; }
   const step = (W - 4 - pl) / n, bw = pv ? Math.min(14, step * .38) : Math.min(30, step * .7), hh = H - pb - pt;
   let s = '';
-  if (yax) for (let t = 0; t <= mx; t += ts) { const yy = H - pb - t / mx * hh; s += `<line x1="${pl}" y1="${yy}" x2="${W}" y2="${yy}" stroke="#3a3c44" stroke-width="1"/><text x="${pl - 5}" y="${yy + 3.5}" text-anchor="end" fill="#9a9ca4" font-size="9.5">${t}</text>`; }
+  if (yax) for (let t = 0; t <= mx; t += ts) { const yy = H - pb - t / mx * hh; s += `<line x1="${pl}" y1="${yy}" x2="${W}" y2="${yy}" stroke="#2f323b" stroke-width="1"/><text x="${pl - 5}" y="${yy + 3.5}" text-anchor="end" fill="#9a9ca4" font-size="9.5">${t}</text>`; }
   items.forEach((it, i) => {
     const x = 2 + pl + i*step + (step - (pv ? 2*bw + 2 : bw))/2, xc = pv ? x + bw + 2 : x, h = it.v / mx * hh, y = H - pb - h;
-    if (pv && pv[i]) { const ph = pv[i] / mx * hh; s += `<rect x="${x}" y="${H - pb - ph}" width="${bw}" height="${ph}" rx="3" fill="#878787"/>`;
+    if (pv && pv[i]) { const ph = pv[i] / mx * hh; s += `<rect x="${x}" y="${H - pb - ph}" width="${bw}" height="${ph}" rx="3" fill="#6f768a"/>`;
       if (n <= 12) s += `<text x="${x+bw/2}" y="${H - pb - ph - 4}" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">${pv[i]}</text>`; }
     s += `<rect x="${xc}" y="${y}" width="${bw}" height="${h}" rx="3" fill="${color}"/>`;
     if (it.v && (!pv || n <= 12)) s += `<text x="${xc+bw/2}" y="${y-4}" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">${it.v}</text>`;
     if (it.l != null) s += `<text x="${x + (pv ? bw + 1 : bw/2)}" y="${H-7}" text-anchor="middle" fill="#9a9ca4" font-size="9.5">${esc(it.l)}</text>`;
   });
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${s}</svg>` + (pv ? `<div style="display:flex;justify-content:center;gap:16px;font-size:12px;color:var(--mut);margin-top:6px"><span style="display:flex;align-items:center;gap:4px"><i style="width:10px;height:10px;border-radius:2px;background:#878787"></i>${labs[1]}</span><span style="display:flex;align-items:center;gap:4px"><i style="width:10px;height:10px;border-radius:2px;background:${color}"></i><span style="color:#fff">${labs[0]}</span></span></div>` : '');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${s}</svg>` + (pv ? `<div style="display:flex;justify-content:center;gap:16px;font-size:12px;color:var(--mut);margin-top:6px"><span style="display:flex;align-items:center;gap:4px"><i style="width:10px;height:10px;border-radius:2px;background:#6f768a"></i>${labs[1]}</span><span style="display:flex;align-items:center;gap:4px"><i style="width:10px;height:10px;border-radius:2px;background:${color}"></i><span style="color:#fff">${labs[0]}</span></span></div>` : '');
 }
 function zaehlJahre(){   // Anzahl je Jahr und Art: vor 2025 aus der Übersicht, sonst aus den Einsätzen
   const y = {};
@@ -918,6 +997,7 @@ function yearChart(y){
   let s = '';
   js.forEach((j, i) => {
     const x = 2 + i*step + (step - bw)/2; let yy = H - pb;
+    if (j === jahrSel) s += `<rect x="${2 + i*step}" y="0" width="${step}" height="${H}" rx="8" fill="#fff" fill-opacity=".06"/>`;
     ARTEN.forEach(k => { const v = y[j][k] || 0; if (!v) return; const h = v / mx * (H - pb - pt); yy -= h; s += INNER.has(k) ? `<rect x="${x}" y="${yy}" width="${bw}" height="${h}" rx="3" fill="${ARTC[k]}"/>` : `<rect x="${x+1}" y="${yy+1}" width="${bw-2}" height="${Math.max(h-2,.5)}" rx="2" fill="none" stroke="${ARTC[k]}" stroke-width="2"/>`; });
     s += `<text x="${x+bw/2}" y="${yy-4}" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">${tot(j)}</text>`;
     s += `<text x="${x+bw/2}" y="${H-7}" text-anchor="middle" fill="${j === jahrSel ? '#fff' : '#9a9ca4'}" font-size="9" font-weight="${j === jahrSel ? 800 : 400}">${j.slice(2)}</text>`;
@@ -1012,7 +1092,7 @@ function renderDash(){
   LP.forEach(e => { const h = parseInt(e.alarm); if (!isNaN(h)) pstd[h]++; const k = (e.mb || e.sw || '?').trim(); pmb[k] = (pmb[k] || 0) + 1; });
   PA.forEach(e => { pmon[+e.d.slice(5,7) - 1]++; });
   $('c-std').innerHTML = colChart(std.map((v,i) => ({v, l: i % 2 === 0 ? String(i) : null})), '#3b82f6', detP ? pstd : null, [jahrSel, pj], true);
-  $('c-mon').innerHTML = colChart(mon.map((v,i) => ({v, l:['J','F','M','A','M','J','J','A','S','O','N','D'][i]})), '#f97316', detP ? pmon : null, [jahrSel, pj]);
+  $('c-mon').innerHTML = colChart(mon.map((v,i) => ({v, l:['J','F','M','A','M','J','J','A','S','O','N','D'][i]})), '#3b82f6', detP ? pmon : null, [jahrSel, pj]);
   const top = Object.entries(mb).sort((a,b) => b[1] - a[1]).slice(0, 8), tm = Math.max(1, ...top.map(t => t[1]), ...(detP ? top.map(t => pmb[t[0]] || 0) : [0]));
 }
 $('jzur').onclick = () => { const js = [...new Set([...Object.keys(zaehlJahre()), ...einsaetze().map(e => e.d.slice(0,4))])].sort().reverse(); jahrSel = jahrSel === 'alle' ? js[0] : js[Math.min(js.length - 1, js.indexOf(jahrSel) + 1)]; renderDash(); };
