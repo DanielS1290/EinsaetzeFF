@@ -41,7 +41,7 @@
   nav{padding-bottom:env(safe-area-inset-bottom,0);position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--bg);border-top:1px solid var(--line);max-width:520px;margin:0 auto;z-index:30}
   nav button{flex:1;margin:0;border-top:3px solid transparent;border-radius:0;background:transparent;color:var(--mut);padding:15px 0;font-size:12.5px;font-weight:600}
   nav button.on{color:#fff;border-top-color:var(--blue)}
-  .tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  .tscroll{position:relative;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
   table.zt{width:max-content;min-width:100%}
   table.zt th,table.zt td{white-space:nowrap;padding:3px 4px 3px 10px}
   table.zt td:not(.ta):not([colspan]),table.zt th:not(.ta){width:1%}
@@ -303,6 +303,42 @@
   @media (min-width:440px){.legend.l2{grid-template-columns:auto auto;justify-content:space-between;column-gap:10px}
     .legend.l2 .lg{gap:5px;font-size:13px}.legend.l2 .lg span{white-space:nowrap}.legend.l2 .lg b{min-width:22px}.legend.l2 .lg em{min-width:30px}}
 
+  /* Zeiten ohne Wertung, Vorschaubilder, neue Dashboard-Karten */
+  .npx,.npx b,.rep .zt5 .npx b{text-decoration:line-through;color:#ffc857!important}
+  .npb{margin:4px 0 0;padding:6px 0;font-size:13px;border-radius:10px;color:#6ee787}
+  .npb.aus{color:#ffc857;box-shadow:inset 0 0 0 1.5px #ffc857}
+  .ths{grid-column:2;display:flex;gap:6px;padding-top:6px}
+  .ths span{width:64px;height:46px;border-radius:10px;overflow:hidden;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;color:var(--mut);flex:none}
+  .ths img{width:100%;height:100%;object-fit:cover;display:block}
+  .kpi b em{font-style:normal;font-size:14px;font-weight:600;letter-spacing:0;margin-left:4px;color:var(--mut)}
+  .tv2{display:grid;grid-template-columns:1fr 1fr;gap:16px;text-align:center}
+  .tv2 b{display:block;font-size:28px;font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums}
+  .bal{height:8px;border-radius:4px;background:#223250;overflow:hidden;margin:9px 0 6px}
+  .bal i{display:block;height:100%;background:#3b82f6}
+  .mz{text-align:center;margin-top:8px}
+  .hm{display:grid;grid-template-columns:24px repeat(12,minmax(0,1fr));gap:2px;font-size:11px;text-align:center;font-variant-numeric:tabular-nums}
+  .hm div{height:24px;line-height:24px;border-radius:5px}
+  .hm .t{color:var(--mut)}
+  .hm .j{box-shadow:inset 0 0 0 2px #fff}
+  table.zt td sup{position:absolute;margin-left:1px;font-size:8.5px;color:var(--mut);line-height:1;transform:translateY(-1px);vertical-align:top}
+  .lnk{background:transparent!important;color:#60a5fa;font-size:13px;font-weight:600;padding:8px;margin:6px 0 0}
+  .ez{display:block;margin:6px 0 0;padding:11px 12px;text-align:left;font-size:14px;font-weight:600}
+  .ez small{display:block;font-size:12.5px;font-weight:400;color:var(--mut);margin-top:2px}
+  .rep .zb text{font-size:10px;fill:var(--mut)}
+  .zbl{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;font-size:12px;color:var(--mut);margin-top:6px}
+  .zbl i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+  #kwrap{position:relative;height:320px;border-radius:16px;overflow:hidden;background:#17191e}
+  #kwrap.kvoll{position:fixed;inset:0;height:auto;border-radius:0;z-index:40}
+  #karte{position:absolute;inset:0;background:#17191e;z-index:0}
+  #karte .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.88) saturate(.5)}
+  #karte .leaflet-control-attribution{background:rgba(18,19,23,.8);color:#9ca0ab;font-size:10px}
+  #karte .leaflet-control-attribution a{color:#9ca0ab}
+  #kgr{position:absolute;top:10px;right:10px;width:44px;height:44px;margin:0;padding:0;border-radius:14px;background:rgba(42,45,53,.95);font-size:19px;z-index:2}
+  .kp{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;background:rgba(37,99,235,.88);border:2px solid #fff;color:#fff;font-weight:800;font-size:13px;position:relative}
+  .kp span{position:absolute;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:700;text-shadow:0 0 3px #000,0 0 3px #000,0 0 3px #000}
+  .kp span.l{top:50%;left:auto;right:calc(100% + 5px);transform:translateY(-50%)}
+  .kp span.r{top:50%;left:calc(100% + 5px);transform:translateY(-50%)}
+
   /* Fenster: weich einblenden, Hintergrund unscharf */
   @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
   @keyframes dim{from{opacity:0}to{opacity:1}}
@@ -330,9 +366,12 @@
   <div class="kpis" id="kpis"></div>
   <div class="card"><h3 id="t-art">Einsatzarten</h3><div id="c-art"></div></div>
   <div class="card"><h3 id="t-jahr">Einsätze pro Jahr</h3><div id="c-jahr"></div></div>
+  <div class="card"><h3>Hilfsfrist 10 Minuten</h3><div id="c-hf"></div></div>
+  <div class="card"><h3>Tagesverfügbarkeit</h3><div id="c-tv"></div></div>
   <div class="card"><h3>Zeiten und Mannschaft</h3><div id="c-zeit"></div></div>
-  <div class="card"><h3>Uhrzeit der Alarmierung</h3><div id="c-std"></div></div>
+  <div class="card"><h3>Alarme nach Wochentag und Uhrzeit</h3><div id="c-std"></div></div>
   <div class="card"><h3>Einsätze pro Monat</h3><div id="c-mon"></div></div>
+  <div class="card"><h3>Einsatzorte</h3><div id="kwrap"><div id="karte"></div><button type="button" id="kgr" aria-label="Karte groß oder klein">⤢</button></div><div class="mut mz" id="kinfo"></div></div>
 </section>
 
 <section id="t-list" class="on">
@@ -369,6 +408,12 @@
   <label class="chk"><input id="fsauto" type="checkbox"> Vollbild beim ersten Antippen</label>
   <button type="button" id="fsbtn">Vollbild ein/aus</button>
 
+  </div>
+
+  <div class="card">
+  <h2>Jahresbericht</h2>
+  <button type="button" id="pdfjahr" style="margin-top:0"></button>
+  <button type="button" class="primary" id="pdfbtn">Als PDF speichern</button>
   </div>
 
   <div class="card">
@@ -547,7 +592,7 @@ function upsert(e){
     const alt = DB.items[i];
     if (alt.art && alt.src === 'excel') e.art = alt.art;          // Einordnung aus der Excel behalten
     if (alt.rs != null && e.rs == null) e.rs = alt.rs;
-    for (const k of ['m','t']) if (alt[k] && alt[k].rs != null && e[k] && e[k].rs == null) e[k].rs = alt[k].rs;
+    for (const k of ['m','t']) { if (alt[k] && alt[k].rs != null && e[k] && e[k].rs == null) e[k].rs = alt[k].rs; if (alt[k] && alt[k].np && e[k] && !e[k].np) e[k].np = alt[k].np; }
     DB.items[i] = {...alt, ...e, id: alt.id};
     if (!e.anl && alt.anl) DB.items[i].anl = alt.anl;   // vorhandene Bemerkung nicht mit leerem Import überschreiben
     DB.dirty = true; saveDB(); return {neu:false, e: DB.items[i]};
@@ -593,6 +638,29 @@ const badge = a => { const c = ARTC[a] || '#555555';
   return INNER.has(a) ? `<span class="badge" style="background:${c};border:1.5px solid ${c};color:${lum(c) > .6 ? '#1b1c20' : '#fff'}">${esc(ARTLAB[a] || a || '?')}</span>`
     : `<span class="badge" style="background:transparent;border:1.5px solid ${c};color:${c}">${esc(ARTLAB[a] || a || '?')}</span>`; };
 
+/* ---------- Unplausible Zeiten ---------- */
+// f.np = {s4: true} von Hand „nicht werten“, {s4: false} von Hand „werten“; ohne Eintrag entscheidet die automatische Prüfung
+function npAuto(e, k, z){
+  const f = e[k]; if (!f || !f[z]) return false;
+  const d3 = dif(f.al || e.alarm, f.s3), d34 = dif(f.s3, f.s4), spaet = d3 != null && d3 > 900;   // Ausrücken über 15 min (z. B. Nachalarmierung)
+  if (z === 's3') return spaet;
+  if (z === 's4') return spaet || (d34 != null && (d34 < 10 || d34 > 43200 || (INNER.has(e.art) && d34 > 900)));   // S3 und S4 fast gleichzeitig oder innerorts über 15 min Anfahrt
+  return false;
+}
+const np = (e, k, z) => { const f = e[k], v = f && f.np ? f.np[z] : undefined; return v === undefined ? npAuto(e, k, z) : v; };
+const zdif = (e, k, von, bis) => { const f = e[k]; if (!f || np(e, k, von) || np(e, k, bis)) return null; return dif(von === 'al' ? f.al || e.alarm : f[von], f[bis]); };   // Dauer nur aus gewerteten Zeiten
+const npListe = L => L.filter(e => ['m','t'].some(k => ['al','s3','s4','s1','s2'].some(z => np(e, k, z))));
+const hatS4 = e => ['m','t'].some(k => e[k] && e[k].s4);
+const ersteS4 = e => { const v = ['m','t'].map(k => zdif(e, k, 'al', 's4')).filter(x => x != null); return v.length ? Math.min(...v) : null; };   // Alarm bis S4 des ersten Fahrzeugs
+const alarmZ = e => e.alarm || (e.m && e.m.al) || (e.t && e.t.al) || '';
+const werktags = e => { const t = new Date(e.d + 'T12:00:00').getDay(), h = parseInt(alarmZ(e)); return t >= 1 && t <= 5 && h >= 8 && h < 17; };   // Mo–Fr 08:00–17:00
+const personal = e => ['m','t'].reduce((s, k) => s + (e[k] && e[k].s3 ? e[k].ges || 0 : 0), 0);   // 0 = Stärke nicht bekannt
+function einsatzListe(titel, L){   // Fenster mit antippbaren Einsätzen
+  openSheet(`<button type="button" class="sheet-x" id="ex">✕</button><div class="sheet-t">${esc(titel)}</div>` + L.map(e => `<button type="button" class="ez" data-id="${esc(e.id)}">${fmtDat(e.d)} · <span style="color:${swCol(e.sw || '')}">${esc(e.sw || '')}</span> ${esc(mbKurz(e.mb))}<small>${esc([e.ort, e.str].filter(Boolean).join(', ') || ARTLANG(e.art))}</small></button>`).join(''));
+  $('ex').onclick = closeSheet;
+  $('sheetin').querySelectorAll('.ez').forEach(b => b.onclick = () => ansicht(b.dataset.id));
+}
+
 /* ---------- Liste ---------- */
 // Fahrzeugzeilen als Raster: Trennpunkte beider Fahrzeuge stehen genau untereinander
 const tv = d => {   // Liste: ab 10 min auf 10 s gerundet, nur die Zehnerstelle der Sekunden (11:23 → 11:2)
@@ -600,12 +668,12 @@ const tv = d => {   // Liste: ab 10 min auf 10 s gerundet, nur die Zehnerstelle 
   if (d < 600) return `<b>${mmss(d)}</b>`;
   const r = Math.round(d / 10) * 10; return `<b>${Math.floor(r / 60)}:${(r % 60) / 10}</b>`;
 };   // fehlende Zeit: Strich mittig unter den Zeiten
-function fzZeile(k, f, alarm, agt){
+function fzZeile(k, f, alarm, agt, e){
   const fz = `<span class="fz">${FZ[k]}</span>`, p = '<i>·</i>';
   if (!f || (!f.s3 && !f.ges)) return fz + `<span style="grid-column:2 / span 8;text-align:center">nicht ausgerückt</span>`;
   const a = f.al || alarm;
   return fz + p + `<span>${f.gf}/${f.ma}/<b>${f.ges}</b>${f.ausMeldung ? '<span class="warn">*</span>' : ''}</span>` +
-    p + `<span>S3 ${tv(dif(a, f.s3))}</span>` + p + `<span>S4 ${tv(dif(a, f.s4))}</span>` +
+    p + `<span${np(e, k, 's3') ? ' class="npx"' : ''}>S3 ${tv(dif(a, f.s3))}</span>` + p + `<span${np(e, k, 's4') ? ' class="npx"' : ''}>S4 ${tv(dif(a, f.s4))}</span>` +
     (agt ? p + `<span><b>${f.agt}</b> AGT</span>` : '<span></span><span></span>');
 }
 function hpInfo(e){
@@ -618,9 +686,9 @@ function hpInfo(e){
 }
 function fzBlock(e){
   const agt = !istTH(e), rs = rsGes(e);
-  return `<div class="fzb" style="grid-template-columns:3.2em calc(.5em + 5px) 2.8em calc(.5em + 5px) 3.7em calc(.5em + 5px) 3.7em calc(.5em + 5px) 3.5em calc(.5em + 5px) auto">${fzZeile('m', e.m, e.alarm, agt)}` +
+  return `<div class="fzb" style="grid-template-columns:3.2em calc(.5em + 5px) 2.8em calc(.5em + 5px) 3.7em calc(.5em + 5px) 3.7em calc(.5em + 5px) 3.5em calc(.5em + 5px) auto">${fzZeile('m', e.m, e.alarm, agt, e)}` +
     (rs != null ? `<i style="grid-column:10;grid-row:1 / span 2;transform:translateX(-7px)">·</i><span style="grid-column:11;grid-row:1 / span 2;justify-self:start;transform:translateX(-7px)"><b>${rs}</b> RS</span>` : `<span style="grid-column:10 / span 2;grid-row:1 / span 2"></span>`) +
-    `${fzZeile('t', e.t, e.alarm, agt)}</div>`;
+    `${fzZeile('t', e.t, e.alarm, agt, e)}</div>`;
 }
 let fil = {j: '', sw: '', ort: ''};   // Filter der Einsatzliste: Jahr, Stichwort, innerörtlich (i) / überörtlich (u)
 function pick(titel, opts, cur, cb, cols){   // eigenes Auswahlfenster im App-Design
@@ -671,11 +739,11 @@ function renderList(){
         (e.m || e.t
           ? `<div class="anl">${esc(e.anl || '')}</div>` +
             `<div class="klein">${esc((e.ort || '').replace(/Burgschwalbach/g, 'Burgschwalb.'))}</div>` + fzBlock(e) +
-            `<div class="klein">${esc(e.str || '')}</div></div>`
+            `<div class="klein">${esc(e.str || '')}</div>${thBox(e)}</div>`
           // ohne Fahrzeugdaten (ältere Jahre): kompakt in 3 Zeilen
           : `<div class="anl">${hpInfo(e)}</div>` +
             `<div class="klein">${esc((e.ort || '').replace(/Burgschwalbach/g, 'Burgschwalb.'))}</div>` +
-            `<div class="anl">${esc([e.str, e.anl].filter(Boolean).join(' · '))}</div></div>`);
+            `<div class="anl">${esc([e.str, e.anl].filter(Boolean).join(' · '))}</div>${thBox(e)}</div>`);
     }
     for (const [ai, a] of pl.entries()) {
       h += `<div class="ein hist${ende === 'pl' && ai === pl.length - 1 ? ' yend' : ''}"><div class="e1"><span class="dt"><span class="wd"></span>??.??.${j}</span>` +
@@ -685,6 +753,7 @@ function renderList(){
   $('elist').innerHTML = h || `<div class="mut">${fil.j || fil.sw || fil.ort ? 'Keine Einsätze mit diesem Filter.' : 'Noch keine Einsätze.'}</div>`;
   anlMessen();
   $('elist').querySelectorAll('[data-lp]').forEach(el => langDruck(el, () => edit(el.dataset.lp), () => ansicht(el.dataset.lp)));
+  thStart();
 }
 
 /* ---------- Bearbeiten ---------- */
@@ -700,10 +769,12 @@ window.addEventListener('popstate', () => {
   if (ovIgn > 0) { ovIgn--; return; }
   const g = document.querySelector('.gross');
   if (g) { g.remove(); return; }
-  if (!$('sheet').hidden) { $('sheet').hidden = true; document.documentElement.style.overflow = ''; }
+  if (!$('sheet').hidden) { $('sheet').hidden = true; ueberlauf(); return; }
+  if ($('kwrap').classList.contains('kvoll')) karteGross(false);
 });
+const ueberlauf = () => { document.documentElement.style.overflow = $('kwrap').classList.contains('kvoll') ? 'hidden' : ''; };
 function openSheet(html){ const neu = $('sheet').hidden; $('sheetin').innerHTML = html; $('sheet').hidden = false; $('sheetin').scrollTop = 0; document.documentElement.style.overflow = 'hidden'; if (neu) ovPush(); }
-const closeSheet = () => { if ($('sheet').hidden) return; $('sheet').hidden = true; document.documentElement.style.overflow = ''; ovPop(); };
+const closeSheet = () => { if ($('sheet').hidden) return; $('sheet').hidden = true; ueberlauf(); ovPop(); };
 $('sheet').onclick = e => { if (e.target === $('sheet')) closeSheet(); };
 
 // Langes Drücken (ca. 0,5 s) öffnet die Bearbeitung; Bewegen/Wischen bricht ab
@@ -798,7 +869,8 @@ function ansicht(id){   // kurzer Druck: Einsatz als Bericht ansehen (nur lesen)
     const vor = {S4: f.s3 && f.s4 ? zw(f.s3, f.s4) : '', S1: f.s4 && f.s1 ? zw(f.s4, f.s1) : ''};
     const cell = ([l, t], i) => {
       const x = i === 0 ? a0 : t, d = i === 0 ? 0 : (t && a0 ? dif(a0, t) : null);
-      return `<div style="--c:${{Alarm: '#ef4444', S3: '#f97316', S4: '#22c55e', S1: '#eab308', S2: '#60a5fa'}[l]}"><b>${d == null ? '–' : i === 0 ? '0' : mmss(d)}</b><i>${vor[l] || ''}${l}</i><small>${x ? esc(x.slice(0, 8)) : '–'}</small></div>`;
+      const z = {Alarm: 'al', S3: 's3', S4: 's4', S1: 's1', S2: 's2'}[l];
+      return `<div${np(e, k, z) ? ' class="npx"' : ''} style="--c:${{Alarm: '#ef4444', S3: '#f97316', S4: '#22c55e', S1: '#eab308', S2: '#60a5fa'}[l]}"><b>${d == null ? '–' : i === 0 ? '0' : mmss(d)}</b><i>${vor[l] || ''}${l}</i><small>${x ? esc(x.slice(0, 8)) : '–'}</small></div>`;
     };
     const teile = [`<span style="color:var(--mut);font-weight:400">${f.gf ?? '–'}/${f.ma ?? '–'}/</span><b>${f.ges ?? '–'}</b>`];
     if (!istTH(e) && f.agt != null) teile.push(`<b>${f.agt}</b><small>AGT</small>`);
@@ -810,12 +882,34 @@ function ansicht(id){   // kurzer Druck: Einsatz als Bericht ansehen (nur lesen)
     <div class="rt"><span style="color:${swCol(e.sw || '')}">${esc(e.sw || '')}</span>${e.mb ? `<span style="font-weight:500"> · ${esc(mbKurz(e.mb))}</span>` : ''}</div>
     <div class="rg">${f1('Datum', wd(e.d) + ', ' + fmtDat(e.d))}${f1('Uhrzeit', e.alarm ? e.alarm.slice(0, 8) : '')}${f1('Ort', e.ort)}${f1('Straße', e.str)}${f1('Meldebild', e.mb, 1)}${f1('Bemerkung', e.anl, 1)}</div>
     <div class="fzs">${['m', 't'].map(k => e[k] ? `<div class="fzw">${fz(k)}</div>` : '').join('')}</div>
+    ${npListe([e]).length ? '<div class="mut mz"><span class="npx">Durchgestrichen</span>: unplausibel, zählt nicht in der Statistik</div>' : ''}
+    ${zeitBalken(e)}
     ${e.bem ? `<div class="sec">Eigene Bemerkungen</div><div class="note">${esc(e.bem)}</div>` : ''}
     <div id="bilbox"></div>
     <div class="mut" style="margin-top:18px">${e.nr ? 'Leitstellen-Nr. ' + esc(e.nr) + (e.kr ? ' · Kräfte gesamt ' + e.kr : '') + ' · ' : ''}<a href="${esc(e.hp && e.hp.url || 'https://www.feuerwehr-burgschwalbach.de/einsatzabteilung/einsaetze/')}" target="_blank" rel="noopener" style="color:#60a5fa;text-decoration:none">Homepage ↗</a></div></div>`);
   bilBox(e, false);
   hpBilder(e).then(k => { if (k && bilAkt === e.id && $('bilbox')) bilBox(e, false); });
   $('ex').onclick = closeSheet;
+}
+const PH = [['al','Ausrücken','#ef4444'],['s3','Anfahrt','#f97316'],['s4','Einsatzstelle','#22c55e'],['s1','Rückfahrt','#eab308']];
+function zeitBalken(e){   // beide Fahrzeuge untereinander auf gemeinsamer Zeitachse ab Alarm; Farben wie die Statuszeiten
+  const t0 = alarmZ(e), R = ['m','t'].filter(k => e[k] && e[k].s3).map(k => {
+    const f = e[k], P = [['al', 0]];
+    for (const z of ['s3','s4','s1','s2']) {
+      if (np(e, k, z)) { P[P.length - 1][2] = true; continue; }   // Abschnitt mit unplausibler Zeit: grau
+      const d = dif(t0, f[z]); if (d != null && d >= P[P.length - 1][1]) P.push([z, d]);
+    }
+    return {k, P};
+  }).filter(r => r.P.length > 1);
+  if (!R.length) return '';
+  const mx = Math.max(...R.map(r => r.P[r.P.length - 1][1])), st = [60, 120, 300, 600, 900, 1800, 3600, 7200, 14400].find(x => mx / x <= 5) || 28800;
+  const X = d => 42 + d / mx * 290, H = R.length * 26 + 18; let s = '';
+  for (let t = 0; t <= mx; t += st) s += `<line x1="${X(t)}" x2="${X(t)}" y1="0" y2="${H - 15}" stroke="#34373f"/><text x="${X(t)}" y="${H - 3}" text-anchor="middle">${t / 60}</text>`;
+  R.forEach((r, i) => {
+    const y = i * 26 + 4; s += `<text x="0" y="${y + 13}" style="font-size:12px;font-weight:700;fill:#fff">${FZ[r.k]}</text>`;
+    r.P.slice(0, -1).forEach(([z, d, unklar], j) => { const w = X(r.P[j + 1][1]) - X(d); if (w > 0) s += `<rect x="${X(d)}" y="${y}" width="${Math.max(w - 1, 1)}" height="18" rx="${Math.min(3, w / 3)}" fill="${unklar ? '#5a5e69' : PH.find(p => p[0] === z)[2]}"/>`; });
+  });
+  return `<div class="sec">Zeitverlauf in Minuten ab Alarm</div><svg class="zb" viewBox="0 0 344 ${H}" width="100%" style="margin-top:12px;display:block">${s}</svg><div class="zbl">${PH.map(p => `<span><i style="background:${p[2]}"></i>${p[1]}</span>`).join('')}${R.some(r => r.P.slice(0, -1).some(p => p[2])) ? '<span><i style="background:#5a5e69"></i>unklar</span>' : ''}</div>`;
 }
 function edit(id){
   const e = DB.items.find(x => x.id === id); if (!e) return;
@@ -825,9 +919,9 @@ function edit(id){
     const rsv = f.rs !== undefined ? f.rs : (k === 'm' ? e.rs : null);
     const zf = (x,l,v) => `<div><label>${l}</label><div class="wheel nd" data-w="${k}.${x}" data-v="${v ?? ''}"></div><input type="hidden" data-f="${k}.${x}" data-n="1" value="${v ?? ''}"></div>`;
     const z = zf('gf','GF',f.gf) + zf('ma','Mannsch.',f.ma) + zf('ges','GES',f.ges) + zf('agt','AGT',f.agt) + zf('rs','RS',rsv);
-    const t = [['al','Alarm'],['s3','S3'],['s4','S4'],['s1','S1'],['s2','S2']].map(([x,l]) => `<div><label>${l}</label>${inp(k + '.' + x, f[x] || '')}</div>`).join('');
+    const t = [['al','Alarm'],['s3','S3'],['s4','S4'],['s1','S1'],['s2','S2']].map(([x,l]) => `<div><label>${l}</label>${inp(k + '.' + x, f[x] || '')}<button type="button" class="npb" data-np="${k}.${x}"></button></div>`).join('');
     return `<div class="fzh">${FZ[k]}${f.ausMeldung ? ' <span class="warn" style="font-size:13px">Stärke aus Meldung – prüfen</span>' : ''}</div>
-      <div class="gz">${z}</div><div class="g5">${t}</div>`;
+      <div class="gz">${z}</div><div class="g5">${t}</div><div class="mut mz" style="margin-top:6px">✓ zählt in der Statistik · <span class="warn">✕ unplausibel, zählt nicht</span></div>`;
   };
   openSheet(`<button type="button" class="sheet-x" id="ex">✕</button><div class="sheet-t">${fmtDat(e.d)}&ensp;·&ensp;${esc(e.sw)}&ensp;·&ensp;<a href="${esc(e.hp && e.hp.url || 'https://www.feuerwehr-burgschwalbach.de/einsatzabteilung/einsaetze/')}" target="_blank" rel="noopener" style="color:#60a5fa;font-size:15px;font-weight:600;white-space:nowrap;text-decoration:none">Einsatz öffnen ↗</a></div>
     <div class="g2"><div><label>Datum</label>${inp('d', e.d, 'date')}</div><div><label>Alarm</label>${inp('alarm', e.alarm)}</div>
@@ -859,6 +953,9 @@ function edit(id){
   });
   $('ecancel').onclick = closeSheet; $('ex').onclick = closeSheet;
   $('sheetin').querySelectorAll('input[data-f]').forEach(i => { if (/^(alarm|[mt]\.(al|s\d))$/.test(i.dataset.f)) zeitWahl(i); });
+  const npN = {};   // nur von Hand geänderte Markierungen
+  const npZeig = b => { const [k, z] = b.dataset.np.split('.'), v = npN[b.dataset.np] ?? np(e, k, z); b.textContent = v ? '✕' : '✓'; b.classList.toggle('aus', v); b.setAttribute('aria-pressed', v); b.setAttribute('aria-label', z.toUpperCase() + ' unplausibel'); };
+  $('sheetin').querySelectorAll('.npb').forEach(b => { npZeig(b); b.onclick = () => { npN[b.dataset.np] = !b.classList.contains('aus'); npZeig(b); }; });
   $('ers').onclick = () => { closeSheet(); rsHolen(e.d); };
   $('edel').onclick = () => {
     if (!confirm('Einsatz löschen?')) return;
@@ -876,6 +973,7 @@ function edit(id){
     for (const k of ['m','t']) if (e[k]) delete e[k].ausMeldung;
     for (const k of ['m','t']) { const f = e[k]; if (f && !had[k] && !f.ges && !f.agt && !f.s3 && !f.s4 && !f.al && f.rs == null) delete e[k]; }
     e.rs = e.m ? e.m.rs : null;
+    for (const key in npN) { const [k, z] = key.split('.'); if (e[k]) e[k].np = {...(e[k].np || {}), [z]: npN[key]}; }
     e.art = art; e.upd = now();
     DB.dirty = true; saveDB(); closeSheet(); renderAll(); say('Gespeichert.', 'ok'); autoSync();
   };
@@ -1002,29 +1100,28 @@ function yearChart(y){
   });
   return `<svg viewBox="0 0 ${W} ${H}" width="100%">${s}</svg><div class="legend l2" style="margin-top:8px">${ARTEN.map(k => `<div class="lg"><i style="${INNER.has(k) ? 'background:' + ARTC[k] : 'border:2px solid ' + ARTC[k] + ';box-sizing:border-box'}"></i><span>${ARTLANG(k).replace('Einsatzber.', 'Einsatzbereitschaft').replace('Kreisber.', 'Kreisbereitschaft')}</span></div>`).join('')}</div>`;
 }
-function kennzahlen(L){   // wie „Ber.Übersicht“ in der Excel
-  const k = {};
+function kennzahlen(L){   // wie „Ber.Übersicht“ in der Excel; k.n = Anzahl der gewerteten Einsätze je Zeile
+  const k = {}, n = {}; Object.defineProperty(k, 'n', {value: n});
+  const setz = (name, werte, fmt) => { const v = werte.filter(x => x != null && !isNaN(x)); k[name] = fmt(avg(v)); n[name] = v.length; };
   for (const [key, nm] of [['m','MLF'],['t','MTF']]) {
-    const a = e => e[key].al || e.alarm;
-    const aus = L.filter(e => e[key] && e[key].s3 && dif(a(e), e[key].s3) <= 900);   // Ausrücken über 15 min (z. B. Nachalarmierung) nicht werten
-    k[nm + ' → S3'] = mmss(avg(aus.map(e => dif(a(e), e[key].s3))));
+    const G = L.filter(e => e[key] && e[key].s3);
+    setz(nm + ' → S3', G.map(e => zdif(e, key, 'al', 's3')), mmss);
     for (const [lab, f] of [['IN', e => INNER.has(e.art)], ['ÜB', e => !INNER.has(e.art)]]) {
-      const s = aus.filter(f);
-      k[`${nm} Anfahrt ${lab}`] = mmss(avg(s.map(e => dif(e[key].s3, e[key].s4))));
-      k[`${nm} → S4 ${lab}`] = mmss(avg(s.map(e => dif(a(e), e[key].s4))));
+      const s = G.filter(f);
+      setz(`${nm} Anfahrt ${lab}`, s.map(e => zdif(e, key, 's3', 's4')), mmss);
+      setz(`${nm} → S4 ${lab}`, s.map(e => zdif(e, key, 'al', 's4')), mmss);
     }
-    k[nm + ' Besatzung'] = fmt1(avg(aus.map(e => e[key].ges)));
+    setz(nm + ' Besatzung', G.filter(e => dif(e[key].al || e.alarm, e[key].s3) <= 900).map(e => e[key].ges), fmt1);
   }
-  const LD = L.filter(e => e.m || e.t);
-  const B = LD.filter(e => /^B/i.test(e.sw));
-  k['AGT bei B-Einsätzen'] = fmt1(avg(B.map(e => (e.m ? e.m.agt : 0) + (e.t ? e.t.agt : 0))));
-  const pEs = e => (e.m && e.m.s3 ? e.m.ges : 0) + (e.t && e.t.s3 ? e.t.ges : 0);
-  k['Personal'] = fmt1(avg(LD.map(pEs)));
-  k['Personal 08-17 Uhr'] = fmt1(avg(LD.filter(e => { const h = parseInt(e.alarm || (e.m && e.m.al) || (e.t && e.t.al)); return h >= 8 && h < 17; }).map(pEs)));
-    k['RS'] = fmt1(avg(L.map(rsGes).filter(v => v != null)));
-  k['Einsatzdauer'] = hhmm(L.reduce((s,e) => s + (Math.max(dif(e.alarm || (e.m && e.m.al), e.m && e.m.s2) || 0, dif(e.alarm || (e.t && e.t.al), e.t && e.t.s2) || 0)), 0));
+  const LD = L.filter(e => e.m || e.t), LP = LD.filter(e => personal(e) > 0);   // Personal nur, wenn die Stärke bekannt ist
+  setz('AGT bei B-Einsätzen', LD.filter(e => /^B/i.test(e.sw)).map(e => (e.m ? e.m.agt : 0) + (e.t ? e.t.agt : 0)), fmt1);
+  setz('Personal', LP.map(personal), fmt1);
+  setz(PWERK, LP.filter(werktags).map(personal), fmt1);
+  setz('RS', L.map(rsGes), fmt1);
+  k['Einsatzdauer'] = hhmm(L.reduce((s, e) => s + Math.max(...['m','t'].map(x => e[x] && !np(e, x, 'al') && !np(e, x, 's2') ? dif(alarmZ(e), e[x].s2) || 0 : 0)), 0));
   return k;
 }
+const PWERK = 'P. Werkt. 08:00 - 17:00';
 const ZLAB = {'→ S3': 'bis S3', '→ S4 IN': 'bis S4', '→ S4 ÜB': 'bis S4', 'Anfahrt IN': 'S3 → S4', 'Anfahrt ÜB': 'S3 → S4', 'Einsatzdauer': 'Einsatzdauer (h)'};
 const zlab = n => esc(ZLAB[n] || n).replace(/S3/g, '<span class="s3">S3</span>').replace(/S4/g, '<span class="s4">S4</span>').replace(/→/g, '<span class="ar">→</span>');
 const zv = v => { if (typeof v !== 'string') return null; const m = v.match(/^(\d+):(\d+)/); if (m) return +m[1] * 60 + +m[2]; const x = parseFloat(v.replace(/\./g, '').replace(',', '.')); return isNaN(x) ? null : x; };
@@ -1049,6 +1146,90 @@ function zfit(){   // Fahrzeug-Zeilen in der Mitte halten, Tabelle beim ersten A
 }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const t = document.querySelector('#c-zeit .tscroll'); if (!t) return; const ende = t.scrollLeft + t.clientWidth >= t.scrollWidth - 2; zfit(); if (ende) t.scrollLeft = t.scrollWidth; });
 window.addEventListener('resize', () => { const t = document.querySelector('#c-zeit .tscroll'); if (!t) return; const ende = t.scrollLeft + t.clientWidth >= t.scrollWidth - 2; zfit(); if (ende) t.scrollLeft = t.scrollWidth; });
+const HF = 600;   // Hilfsfrist: 10 Minuten ab Alarm bis S4 des ersten Fahrzeugs, nur innerörtlich
+function hilfsfrist(L){
+  const S = L.filter(e => INNER.has(e.art) && hatS4(e)), W = S.map(e => [ersteS4(e), e]).filter(x => x[0] != null).sort((a, b) => a[0] - b[0]);
+  const ohne = S.length - W.length, z = $('c-hf');
+  if (!W.length) { z.innerHTML = '<div class="mut mz">Keine innerörtlichen Einsätze mit gewerteter S4-Zeit</div>'; return; }
+  const ok = W.filter(x => x[0] <= HF).length, M = Math.max(720, Math.ceil(W[W.length - 1][0] / 120) * 120), X = s => 12 + s / M * 316, st = M > 1200 ? 300 : 120, voll = {};
+  const pkt = W.map(([s, e]) => { const b = Math.round(X(s) / 11), h = voll[b] = (voll[b] || 0) + 1; return [X(s), h, s, e]; }), hoch = Math.max(...pkt.map(p => p[1])), B = hoch * 13 + 16;
+  let g = `<line x1="12" x2="328" y1="${B}" y2="${B}" stroke="#4a4e59"/>`;
+  for (let s = 0; s <= M; s += st) g += `<text x="${X(s)}" y="${B + 14}" text-anchor="middle" fill="#9ca0ab" font-size="10">${s / 60}</text>`;
+  g += `<line x1="${X(HF)}" x2="${X(HF)}" y1="12" y2="${B}" stroke="#fff" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${X(HF)}" y="9" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">10 min</text>`;
+  pkt.forEach(p => g += `<circle cx="${p[0]}" cy="${B - p[1] * 13 + 5}" r="5" fill="${p[2] <= HF ? '#22c55e' : '#ef4444'}"/>`);
+  const zu = W.filter(x => x[0] > HF).map(x => x[1]);
+  z.innerHTML = `<div style="text-align:center"><b style="font-size:28px;font-weight:800">${ok} von ${W.length}</b> <span class="mut">eingehalten</span></div><svg viewBox="0 0 340 ${B + 18}" width="100%" style="display:block;margin-top:6px">${g}</svg>` +
+    `<div class="mut mz">Innerörtlich, Minuten vom Alarm bis S4 des ersten Fahrzeugs${ohne ? `<br>${ohne} ohne Wertung (Zeit unplausibel)` : ''}</div>` +
+    (zu.length ? `<button type="button" class="lnk" id="hfbtn">Nicht eingehalten: ${zu.length} ›</button>` : '');
+  if (zu.length) $('hfbtn').onclick = () => einsatzListe('Hilfsfrist nicht eingehalten', zu);
+}
+function tagesverf(L, V, pj){   // Mo–Fr 08–17 Uhr gegen die übrige Zeit
+  const teil = (titel, f) => {
+    const A = L.filter(e => personal(e) > 0 && f(e)), P = V.filter(e => personal(e) > 0 && f(e)), M = A.filter(e => e.m && e.m.s3 && e.m.ges > 0), s6 = M.filter(e => e.m.ges >= 6).length;
+    return `<div><div class="mut">${titel}</div><b>${fmt1(avg(A.map(personal)))}</b><div class="mut">Kräfte · ${A.length} ${A.length === 1 ? 'Einsatz' : 'Einsätze'}${P.length ? `<br>${pj}: ${fmt1(avg(P.map(personal)))}` : ''}</div>` +
+      (M.length ? `<div class="bal"><i style="width:${s6 / M.length * 100}%"></i></div><div class="mut">08/44 mit mind. 6:<br>${s6} von ${M.length}</div>` : '') + '</div>';
+  };
+  $('c-tv').innerHTML = L.some(e => personal(e) > 0) ? `<div class="tv2">${teil('Mo–Fr 08–17 Uhr', werktags)}${teil('übrige Zeit', e => !werktags(e))}</div>` : '<div class="mut mz">Keine Personaldaten</div>';
+}
+function heat(all){   // Wochentag × 2-Stunden-Block über alle Jahre; das gewählte Jahr ist weiß umrandet
+  const H = Array.from({length: 7}, () => Array(12).fill(0)), J = new Set(); let n = 0;
+  all.forEach(e => { const h = parseInt(alarmZ(e)); if (isNaN(h)) return; const t = (new Date(e.d + 'T12:00:00').getDay() + 6) % 7, b = h >> 1; H[t][b]++; n++; if (e.d.startsWith(jahrSel)) J.add(t + '-' + b); });
+  const mx = Math.max(1, ...H.flat()), F = ['#1e3354','#24498a','#2f66c4','#7fb0ff'], c = v => v ? F[Math.min(3, Math.ceil(v / mx * 4) - 1)] : '#25282f';
+  $('c-std').innerHTML = `<div class="hm">${H.map((r, t) => `<div class="t">${['Mo','Di','Mi','Do','Fr','Sa','So'][t]}</div>` + r.map((v, b) => `<div${J.has(t + '-' + b) ? ' class="j"' : ''} style="background:${c(v)};color:${c(v) === F[3] ? '#0b1a33' : '#fff'}">${v || ''}</div>`).join('')).join('')}<div></div>${Array.from({length: 12}, (_, i) => `<div class="t">${i * 2}</div>`).join('')}</div>` +
+    `<div class="mut mz">Alle Jahre, ${n} Einsätze${jahrSel === 'alle' ? '' : ` · weiß umrandet: ${jahrSel}`}</div>`;
+}
+
+/* ---------- Karte der Einsatzorte ---------- */
+// Ortsmittelpunkte, keine Adressen: es wird nichts an einen Suchdienst geschickt
+const ORTE = [['Burgschwalbach', /burgschwalb/i, 50.2832, 8.0803, 'r'], ['Hahnstätten', /hahnst/i, 50.3044, 8.0697], ['Zollhaus', /zollhaus/i, 50.2876, 8.0616, 'l'], ['Schiesheim', /schiesheim/i, 50.2772, 8.0558],
+  ['Mudershausen', /mudersh/i, 50.2794, 8.0403, 'l'], ['Kaltenholzhausen', /kaltenholz/i, 50.3017, 8.1072], ['Oberneisen', /oberneisen/i, 50.3256, 8.0772], ['Niederneisen', /niederneisen/i, 50.3389, 8.0558],
+  ['Katzenelnbogen', /ka(t)?zenelnb/i, 50.2675, 7.9732], ['Aarbergen', /aarbergen|michelbach|panrod(?!er|erstr)|rückershausen|kettenbach|daisbach/i, 50.25, 8.0667], ['Hünfelden', /hünfelden|kirberg|heringen/i, 50.3333, 8.15],
+  ['Diez', /\bdiez\b/i, 50.3742, 8.0074], ['Lahnstein', /lahnstein/i, 50.3, 7.6167], ['Neuwied', /neuwied/i, 50.4336, 7.4706], ['Ahrweiler', /ahrweiler/i, 50.5432, 7.1113]];
+function ortVon(e){   // zuerst genannter Ort zählt
+  const t = e.ort || (INNER.has(e.art) ? 'Burgschwalbach' : (DB.hpOrt || {})[e.hp && e.hp.id]) || '';
+  if (/ortsteil zollhaus/i.test(t)) return ORTE[2];
+  return ORTE.map(o => [t.search(o[1]), o]).filter(x => x[0] >= 0).sort((a, b) => a[0] - b[0]).map(x => x[1])[0] || null;
+}
+const ladeSkript = {};
+const lade = src => ladeSkript[src] = ladeSkript[src] || new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete ladeSkript[src]; s.remove(); no(new Error('Keine Verbindung.')); }; document.head.appendChild(s); });
+let KM = null, KL = [], kObs = null;
+function karte(L){
+  KL = L; if (KM) { karteZeichnen(); return; }
+  if (kObs) return;
+  kObs = new IntersectionObserver(async es => {   // Karte erst laden, wenn sie ins Bild kommt
+    if (KM || !es.some(x => x.isIntersecting)) return;
+    try {
+      const B = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/';
+      if (!$('lcss')) { const l = document.createElement('link'); l.id = 'lcss'; l.rel = 'stylesheet'; l.href = B + 'leaflet.css'; document.head.prepend(l); }
+      await lade(B + 'leaflet.js'); if (KM) return;
+      KM = L_().map('karte', {zoomControl: false, dragging: false, touchZoom: false, doubleClickZoom: false, scrollWheelZoom: false, zoomSnap: .25}).setView([50.29, 8.07], 12);
+      L_().tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(KM);
+      KM.attributionControl.setPrefix('Leaflet');
+      KM.pkt = L_().layerGroup().addTo(KM); kObs.disconnect(); karteZeichnen();
+    } catch(er) { $('kinfo').textContent = 'Karte braucht eine Internetverbindung.'; }
+  }, {rootMargin: '200px'});
+  kObs.observe($('kwrap'));
+}
+const L_ = () => window.L;
+function karteZeichnen(){
+  const G = new Map(); let ohne = 0;
+  KL.forEach(e => { const o = ortVon(e); if (!o) { ohne++; return; } if (!G.has(o)) G.set(o, []); G.get(o).push(e); });
+  KM.pkt.clearLayers();
+  for (const [o, E] of G) {
+    const g = Math.min(46, 23 + Math.sqrt(E.length) * 2.4);
+    L_().marker([o[2], o[3]], {icon: L_().divIcon({className: '', iconSize: [g, g], html: `<div class="kp">${E.length}<span class="${o[4] || ''}">${o[0]}</span></div>`}), title: o[0], zIndexOffset: -E.length}).on('click', () => einsatzListe(`${o[0]} · ${E.length}`, E)).addTo(KM.pkt);
+  }
+  const fern = [...G.keys()].filter(o => Math.abs(o[3] - 8.08) > .2);
+  $('kinfo').innerHTML = 'Ort antippen zeigt die Einsätze, ⤢ öffnet die große Karte' + (fern.length ? `<br>außerhalb: ${fern.map(o => `${o[0]} (${G.get(o).length})`).join(', ')}` : '') + (ohne ? `<br>${ohne} ohne Ortsangabe` : '');
+  karteMitte();
+}
+function karteMitte(){ if (!KM) return; const P = KM.pkt.getLayers().map(m => m.getLatLng()).filter((p, i, A) => A.length < 2 || (p.lng > 8.03 && p.lng < 8.12 && p.lat > 50.26 && p.lat < 50.33)); KM.invalidateSize(); if (P.length) KM.fitBounds(P, {paddingTopLeft: [106, 34], paddingBottomRight: [58, 44], maxZoom: 13.5, animate: false}); }
+function karteGross(an){
+  if (!KM) return; $('kwrap').classList.toggle('kvoll', an); document.documentElement.style.overflow = an ? 'hidden' : ''; $('kgr').textContent = an ? '✕' : '⤢';
+  ['dragging','touchZoom','doubleClickZoom','scrollWheelZoom'].forEach(x => KM[x][an ? 'enable' : 'disable']()); karteMitte();
+}
+$('kgr').onclick = () => { if (!KM) return; if ($('kwrap').classList.contains('kvoll')) { karteGross(false); ovPop(); } else { karteGross(true); ovPush(); } };
+
 function renderDash(){
   const all = einsaetze(), yz = zaehlJahre();
   const jahre = [...new Set([...Object.keys(yz), ...all.map(e => e.d.slice(0,4))])].sort().reverse();
@@ -1073,7 +1254,7 @@ function renderDash(){
   const vj = (p, c, d) => hasP ? vjZeile(p, c, d || 0, pj) : '';
   const nm = L.filter(e => e.m && e.m.s3).length, nt = L.filter(e => e.t && e.t.s3).length;
   $('kpis').innerHTML = [[ges, 'Einsätze', vj(pges, ges)], [inn, 'innerörtlich', vj(pinn, inn)], [ges - inn, 'überörtlich', vj(pges - pinn, ges - inn)],
-    [ges && jahrSel !== 'alle' ? fmtN(tage / ges, 1) : '–', 'alle _ Tage', ges && pges ? vj(365 / pges, tage / ges, 1) : ''],
+    [ges && jahrSel !== 'alle' ? fmtN(tage / ges, 1) + '<em>Tage</em>' : '–', 'Ø Abstand', ges && pges ? vj(365 / pges, tage / ges, 1) : ''],
     [nm, '08/44 ausgerückt', detP ? vj(LP.filter(e => e.m && e.m.s3).length, nm) : ''], [nt, '08/19 ausgerückt', detP ? vj(LP.filter(e => e.t && e.t.s3).length, nt) : '']]
     .map(k => `<div class="kpi"><span>${k[1]}:</span><b>${k[0]}</b>${k[2] ? `<small class="vj">${k[2]}</small>` : ''}</div>`).join('');
   $('c-art').innerHTML = donut(ARTEN.map(k => [ARTLANG(k).replace('Einsatzber.', 'Einsatzbereitschaft').replace('Kreisber.', 'Kreisbereitschaft'), cnt[k] || 0, ARTC[k], pcnt[k] || 0, INNER.has(k)]), hasP ? pj : null);
@@ -1086,15 +1267,17 @@ function renderDash(){
   const names = K.length ? Object.keys(K[0]) : [];
   $('c-zeit').innerHTML = K.length ? `<div class="tscroll"><table class="zt"><tr><th class="zr"></th><th class="zl"></th>${cols.map((j, i) => (i ? '<th class="ta"></th>' : '') + `<th${j === jahrSel ? ' style="color:#fff"' : ''}>${j}</th>`).join('')}</tr>` +
     Object.entries(grp).map(([g, f]) => `<tr class="grp"><td colspan="${cols.length * 2 + 1}"><div class="gv">${g}</div></td></tr>` +
-      names.filter(f).map(n => `<tr${/→ S3$|→ S4 (IN|ÜB)$/.test(n) ? ' class="lw"' : /Besatzung$/.test(n) ? ' class="nb"' : ''}>${/Anfahrt IN$/.test(n) ? '<td class="zr lw" rowspan="2"><span class="rot">innerö.</span></td>' : /Anfahrt ÜB$/.test(n) ? '<td class="zr lw" rowspan="2"><span class="rot">überö.</span></td>' : /→ S4 (IN|ÜB)$/.test(n) ? '' : /→ S4 (IN|ÜB)$/.test(n) ? '' : '<td class="zr zr0"></td>'}<td class="zl${/(Anfahrt|→ S4) (IN|ÜB)$/.test(n) ? '' : ' zl0'}">${/(Anfahrt|→ S4) (IN|ÜB)$/.test(n) ? zlab(n.replace(/^M[LT]F /, '')) : '<span class="zs">' + zlab(n.replace(/^M[LT]F /, '')) + '</span>'}</td>${K.map((k, i) => (i ? `<td class="ta">${ztrend(n, K[i - 1][n], k[n])}</td>` : '') + `<td>${k[n].replace(/ h$/, '')}</td>`).join('')}</tr>`).join('')).join('') +
-    '</table></div>' : '<div class="mut">Keine Daten</div>';
+      names.filter(f).map(n => `<tr${/→ S3$|→ S4 (IN|ÜB)$/.test(n) ? ' class="lw"' : /Besatzung$/.test(n) ? ' class="nb"' : ''}>${/Anfahrt IN$/.test(n) ? '<td class="zr lw" rowspan="2"><span class="rot">innerö.</span></td>' : /Anfahrt ÜB$/.test(n) ? '<td class="zr lw" rowspan="2"><span class="rot">überö.</span></td>' : /→ S4 (IN|ÜB)$/.test(n) ? '' : /→ S4 (IN|ÜB)$/.test(n) ? '' : '<td class="zr zr0"></td>'}<td class="zl${/(Anfahrt|→ S4) (IN|ÜB)$/.test(n) ? '' : ' zl0'}">${/(Anfahrt|→ S4) (IN|ÜB)$/.test(n) ? zlab(n.replace(/^M[LT]F /, '')) : '<span class="zs">' + zlab(n.replace(/^M[LT]F /, '')) + '</span>'}</td>${K.map((k, i) => (i ? `<td class="ta">${ztrend(n, K[i - 1][n], k[n])}</td>` : '') + `<td>${k[n].replace(/ h$/, '')}${k.n[n] ? `<sup>${k.n[n]}</sup>` : ''}</td>`).join('')}</tr>`).join('')).join('') +
+    '</table></div><div class="mut mz">Kleine Zahl: gewertete Einsätze</div>' : '<div class="mut">Keine Daten</div>';
+  const NP = npListe(L);
+  if (NP.length) { $('c-zeit').insertAdjacentHTML('beforeend', `<button type="button" class="lnk" id="npbtn">${NP.length} ${NP.length === 1 ? 'Einsatz' : 'Einsätze'} mit nicht gewerteten Zeiten (${jahrSel === 'alle' ? 'alle Jahre' : jahrSel}) ›</button>`); $('npbtn').onclick = () => einsatzListe('Nicht gewertete Zeiten', NP); }
   $('c-zeit').dataset.fresh = '1'; zfit();
+  hilfsfrist(L); tagesverf(L, detP ? LP : [], pj); heat(all); karte(L);
 
-  const std = Array(24).fill(0), mon = Array(12).fill(0), mb = {}, pstd = Array(24).fill(0), pmon = Array(12).fill(0), pmb = {};
-  L.forEach(e => { const h = parseInt(e.alarm); if (!isNaN(h)) std[h]++; mon[+e.d.slice(5,7) - 1]++; const k = (e.mb || e.sw || '?').trim(); mb[k] = (mb[k] || 0) + 1; });
-  LP.forEach(e => { const h = parseInt(e.alarm); if (!isNaN(h)) pstd[h]++; const k = (e.mb || e.sw || '?').trim(); pmb[k] = (pmb[k] || 0) + 1; });
+  const mon = Array(12).fill(0), mb = {}, pmon = Array(12).fill(0), pmb = {};
+  L.forEach(e => { mon[+e.d.slice(5,7) - 1]++; const k = (e.mb || e.sw || '?').trim(); mb[k] = (mb[k] || 0) + 1; });
+  LP.forEach(e => { const k = (e.mb || e.sw || '?').trim(); pmb[k] = (pmb[k] || 0) + 1; });
   PA.forEach(e => { pmon[+e.d.slice(5,7) - 1]++; });
-  $('c-std').innerHTML = colChart(std.map((v,i) => ({v, l: i % 2 === 0 ? String(i) : null})), '#3b82f6', detP ? pstd : null, [jahrSel, pj], true);
   $('c-mon').innerHTML = colChart(mon.map((v,i) => ({v, l:['J','F','M','A','M','J','J','A','S','O','N','D'][i]})), '#3b82f6', detP ? pmon : null, [jahrSel, pj]);
   const top = Object.entries(mb).sort((a,b) => b[1] - a[1]).slice(0, 8), tm = Math.max(1, ...top.map(t => t[1]), ...(detP ? top.map(t => pmb[t[0]] || 0) : [0]));
 }
@@ -1201,7 +1384,8 @@ async function sync(auto){
     if (hj) { DB.jahre = JSON.parse(hj.text).jahre || {}; saveDB(); }
     // 1b) RS/AGT von der Homepage (data/homepage.json, erzeugt von der GitHub Action)
     const hp = await getFile('data/homepage.json');
-    if (hp) { DB.hpStand = JSON.parse(hp.text).stand; hpAnwenden(JSON.parse(hp.text).items || []); }
+    if (hp) { const H = JSON.parse(hp.text); DB.hpStand = H.stand; hpAnwenden(H.items || []);
+      DB.hpOrt = Object.fromEntries((H.items || []).filter(h => h.ort && h.ort.length <= 60).map(h => [h.id, h.ort])); saveDB(); }   // Ort von der Homepage für die Karte (nur lokal)
     // 2) Einsätze zusammenführen (neuere Änderung gewinnt, gelöschte bleiben als Markierung)
     for (let tries = 0; tries < 3; tries++) {
       const rem = await getFile('data/einsaetze.json');
@@ -1369,6 +1553,34 @@ async function hpBilder(e){   // Fotos der Homepage (vom Scraper im Daten-Repo) 
   } catch(er) { say(er.message, 'err'); } finally { hpBusy.delete(e.id); }
   return k;
 }
+// Vorschaubilder in der Einsatzliste: klein gerechnet, zwischengespeichert, erst beim Hinscrollen geladen
+const TH = new Map(); let thObs = null, thQ = Promise.resolve();
+const thBox = e => { const L = e.bil || []; return L.length ? `<div class="ths" data-th="${esc(e.id)}">${L.slice(0, 3).map(n => `<span data-n="${esc(n)}"></span>`).join('')}${L.length > 3 ? `<span>+${L.length - 3}</span>` : ''}</div>` : ''; };
+async function thUrl(F, n){
+  const k = F + '/' + n; if (TH.has(k)) return TH.get(k);
+  let b = await idbOp('get', 'th/' + k);
+  if (!b) {
+    const bm = await createImageBitmap(await bilBlob(F, n)), f = Math.max(192 / bm.width, 138 / bm.height), c = document.createElement('canvas');
+    c.width = Math.round(bm.width * f); c.height = Math.round(bm.height * f); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+    b = await new Promise(r => c.toBlob(r, 'image/jpeg', .75)); await idbOp('put', 'th/' + k, b);
+  }
+  const u = URL.createObjectURL(b); TH.set(k, u); return u;
+}
+function thStart(){
+  if (thObs) thObs.disconnect();
+  thObs = new IntersectionObserver(es => es.forEach(x => {
+    if (!x.isIntersecting) return; const box = x.target; thObs.unobserve(box);
+    const e = DB.items.find(i => i.id === box.dataset.th); if (!e) return;
+    thQ = thQ.then(async () => {   // nacheinander, damit die Liste flüssig bleibt
+      if (!box.isConnected) return;
+      for (const s of box.querySelectorAll('[data-n]')) {
+        try { const im = new Image(); im.alt = ''; im.src = await thUrl(bfd(e), s.dataset.n); s.replaceChildren(im); } catch(er) { s.remove(); }
+      }
+      if (!box.querySelector('img')) box.remove();
+    });
+  }), {rootMargin: '150px'});
+  document.querySelectorAll('#elist .ths').forEach(b => thObs.observe(b));
+}
 let bilAkt = '';
 function bilBox(e, bearb){
   bilAkt = e.id;
@@ -1407,12 +1619,58 @@ function bilBox(e, bearb){
   }
 }
 
+/* ---------- Jahresbericht (PDF) ---------- */
+let pdfJ = String(new Date().getFullYear());
+const pdfKnopf = () => { $('pdfjahr').textContent = 'Jahr: ' + pdfJ; };
+$('pdfjahr').onclick = () => pick('Jahr', [...new Set(einsaetze().map(e => e.d.slice(0, 4)))].sort().reverse().map(j => [j, j]), pdfJ, v => { pdfJ = v; pdfKnopf(); }, 3);
+$('pdfbtn').onclick = async () => {
+  say('Jahresbericht wird erstellt …');
+  try { await lade('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'); jahresPdf(pdfJ).save(`Jahresbericht_FF_Burgschwalbach_${pdfJ}.pdf`); say('Jahresbericht gespeichert.', 'ok'); }
+  catch(er) { say('PDF: ' + er.message, 'err'); }
+};
+function jahresPdf(j){   // A4 hell zum Drucken; Einsatzliste ohne Straßen
+  const D = new window.jspdf.jsPDF({unit: 'mm', format: 'a4'}), vj = String(+j - 1), all = einsaetze(), L = all.filter(e => e.d.startsWith(j)).reverse(), V = all.filter(e => e.d.startsWith(vj)), hv = V.length > 0;
+  const lfd = j === String(new Date().getFullYear()), inn = X => X.filter(e => INNER.has(e.art)).length, aus = (X, k) => X.filter(e => e[k] && e[k].s3).length;
+  const f = (h, a) => { const n = parseInt(h.slice(1), 16); D['set' + a + 'Color'](n >> 16, n >> 8 & 255, n & 255); };
+  const T = (t, x, y, o = {}) => { D.setFont('helvetica', o.b ? 'bold' : 'normal'); D.setFontSize(o.s || 10); f(o.c || '#1b1c20', 'Text'); D.text(String(t), x, y, {align: o.a || 'left'}); };
+  const kurz = (t, w, s) => { D.setFontSize(s); t = String(t || ''); if (D.getTextWidth(t) <= w) return t; while (t && D.getTextWidth(t + '...') > w) t = t.slice(0, -1); return t + '...'; };
+  const box = (x, y, w, h, c) => { f(c, 'Fill'); D.rect(x, y, w, h, 'F'); }, lin = y => { f('#d5d7dd', 'Draw'); D.setLineWidth(.2); D.line(15, y, 195, y); };
+  const kopf = (t, y) => { T(t, 15, y, {b: 1, s: 13}); lin(y + 2.5); return y + 9; };
+  box(0, 0, 210, 30, '#b91c1c'); T('Jahresbericht ' + j, 15, 14, {b: 1, s: 22, c: '#ffffff'}); T('Freiwillige Feuerwehr Burgschwalbach', 15, 22.5, {s: 12, c: '#ffffff'});
+  if (lfd) T('Stand ' + new Date().toLocaleDateString('de-DE', {day: '2-digit', month: '2-digit', year: 'numeric'}), 195, 22.5, {s: 10, c: '#ffffff', a: 'right'});
+  const K = kennzahlen(L), KV = kennzahlen(V);
+  [['Einsätze', L.length, V.length], ['innerörtlich', inn(L), inn(V)], ['überörtlich', L.length - inn(L), V.length - inn(V)], ['08/44 ausgerückt', aus(L, 'm'), aus(V, 'm')], ['08/19 ausgerückt', aus(L, 't'), aus(V, 't')], ['Einsatzstunden', K['Einsatzdauer'].replace(' h', ''), KV['Einsatzdauer'].replace(' h', '')]].forEach(([l, a, b], i) => {
+    const x = 15 + i * 30.4; box(x, 37, 28, 25, '#f1f2f5'); T(l, x + 14, 43, {s: 8, c: '#5b606b', a: 'center'}); T(a, x + 14, 52, {b: 1, s: 17, a: 'center'}); if (hv) T(vj + ': ' + b, x + 14, 58.5, {s: 8, c: '#5b606b', a: 'center'}); });
+  let y = kopf('Einsatzarten', 75);
+  const zahl = (X, a) => X.filter(e => e.art === a).length, akt = ARTEN.filter(a => zahl(L, a) || zahl(V, a)), mx = Math.max(1, ...akt.map(a => Math.max(zahl(L, a), zahl(V, a))));
+  T(j, 172, y - 1, {b: 1, s: 9, a: 'right'}); if (hv) T(vj, 193, y - 1, {s: 9, c: '#5b606b', a: 'right'}); y += 5;
+  akt.forEach(a => { T(ARTLANG(a).replace('Einsatzber.', 'Einsatzbereitschaft').replace('Kreisber.', 'Kreisbereitschaft'), 15, y); if (zahl(L, a)) box(60, y - 3.6, zahl(L, a) / mx * 95, 4.6, ARTC[a]); T(zahl(L, a), 172, y, {b: 1, a: 'right'}); if (hv) T(zahl(V, a), 193, y, {c: '#5b606b', a: 'right'}); y += 7; });
+  y = kopf('Einsätze pro Monat', y + 6);
+  { const m = X => Array.from({length: 12}, (_, i) => X.filter(e => +e.d.slice(5, 7) === i + 1).length), A = m(L), B = m(V), M = Math.max(1, ...A, ...B), g = y + 34;
+    A.forEach((v, i) => { const x = 15 + i * 15; if (B[i]) { box(x + 1.5, g - B[i] / M * 28, 5.5, B[i] / M * 28, '#b4b8c2'); T(B[i], x + 4.2, g - B[i] / M * 28 - 1, {s: 7.5, c: '#5b606b', a: 'center'}); } if (v) { box(x + 7.5, g - v / M * 28, 5.5, v / M * 28, '#2563eb'); T(v, x + 10.2, g - v / M * 28 - 1, {b: 1, s: 7.5, a: 'center'}); } T(['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'][i], x + 7.2, g + 4.5, {s: 8, c: '#5b606b', a: 'center'}); });
+    lin(g); box(15, g + 8, 3, 3, '#2563eb'); T(j, 19.5, g + 10.7, {s: 8}); if (hv) { box(32, g + 8, 3, 3, '#b4b8c2'); T(vj, 36.5, g + 10.7, {s: 8}); } y = g + 11; }
+  D.addPage(); y = kopf('Zeiten und Mannschaft', 20);
+  T('Durchschnitt, in Klammern die Anzahl der gewerteten Einsätze', 15, y - 1, {s: 8, c: '#5b606b'}); T(j, 150, y - 1, {b: 1, s: 9, a: 'right'}); if (hv) T(vj, 193, y - 1, {s: 9, c: '#5b606b', a: 'right'}); y += 6;
+  const zl = [['MLF → S3','08/44 Alarm bis S3 (ausgerückt)'],['MLF → S4 IN','08/44 Alarm bis S4 (vor Ort) innerörtlich'],['MLF → S4 ÜB','08/44 Alarm bis S4 (vor Ort) überörtlich'],['MTF → S3','08/19 Alarm bis S3 (ausgerückt)'],['MTF → S4 IN','08/19 Alarm bis S4 (vor Ort) innerörtlich'],['MTF → S4 ÜB','08/19 Alarm bis S4 (vor Ort) überörtlich'],['Personal','Personal je Einsatz'],[PWERK,'Personal Mo-Fr 08:00 - 17:00 Uhr'],['AGT bei B-Einsätzen','Atemschutzgeräteträger bei Brandeinsätzen']];
+  const w = (k, n) => k.n[n] ? `${k[n]}${/→/.test(n) ? ' min' : ''}  (${k.n[n]})` : '–';
+  zl.forEach(([n, l]) => { T(l, 15, y); T(w(K, n), 150, y, {b: 1, a: 'right'}); if (hv) T(w(KV, n), 193, y, {c: '#5b606b', a: 'right'}); y += 6.2; });
+  const hf = X => { const W = X.filter(e => INNER.has(e.art)).map(ersteS4).filter(x => x != null); return W.length ? `${W.filter(x => x <= HF).length} von ${W.length}` : '–'; };
+  T('Hilfsfrist 10 min innerörtlich eingehalten', 15, y); T(hf(L), 150, y, {b: 1, a: 'right'}); if (hv) T(hf(V), 193, y, {c: '#5b606b', a: 'right'});
+  y = kopf('Einsatzliste', y + 14);
+  const kz = () => { [['Nr.',15],['Datum',24],['Alarm',46],['Stichwort',60],['Meldebild',79],['Ort',137],['Personal',195,'right']].forEach(c => T(c[0], c[1], y, {b: 1, s: 8.5, c: '#5b606b', a: c[2]})); y += 5.5; };
+  kz();
+  L.forEach((e, i) => { if (y > 280) { D.addPage(); y = 20; kz(); } if (i % 2) box(14, y - 3.9, 182, 5.6, '#f5f6f8'); const p = personal(e) || (e.hp && e.hp.ges) || '–';
+    T(i + 1, 15, y, {s: 9}); T(fmtDat(e.d), 24, y, {s: 9}); T(alarmZ(e).slice(0, 5) || '–', 46, y, {s: 9}); T(kurz(e.sw, 17, 9), 60, y, {s: 9}); T(kurz(mbKurz(e.mb), 56, 9), 79, y, {s: 9}); T(kurz(e.ort || (ortVon(e) || ['–'])[0], 40, 9), 137, y, {s: 9}); T(p, 195, y, {s: 9, a: 'right'}); y += 5.6; });
+  const n = D.getNumberOfPages(); for (let i = 1; i <= n; i++) { D.setPage(i); T(`Seite ${i} von ${n}`, 195, 291, {s: 8, c: '#5b606b', a: 'right'}); }
+  return D;
+}
+
 /* ---------- Tabs & Wischen ---------- */
 function renderAll(){
   const ok = !!needCfg();
   document.body.classList.toggle('locked', !ok);
   if (ok) { bmaErgaenzen(); renderList(); renderDash(); }
-  else { $('elist').innerHTML = ''; ['kpis','c-art','c-jahr','c-zeit','c-std','c-mon','ires'].forEach(i => $(i).innerHTML = ''); }
+  else { $('elist').innerHTML = ''; ['kpis','c-art','c-jahr','c-zeit','c-hf','c-tv','c-std','c-mon','kinfo','ires'].forEach(i => $(i).innerHTML = ''); if (KM) KM.pkt.clearLayers(); }
   zeigeStand();
 }
 const TABS = ['t-dash','t-list','t-set'];   // Wischreihenfolge; t-imp hat keinen Nav-Button und wird über die Einstellungen geöffnet
@@ -1429,7 +1687,7 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => { const d
 $('goimp').onclick = () => tab('t-imp', 1);
 $('impback').onclick = () => tab('t-set', -1);
 let sx = 0, sy = 0, st = 0, sok = false;
-document.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); sok = e.touches.length === 1 && $('sheet').hidden && sx > 24 && sx < innerWidth - 24 && !(e.target.closest && (t2 => t2 && t2.scrollWidth > t2.clientWidth)(e.target.closest('.tscroll'))); }, {passive: true});
+document.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); sok = e.touches.length === 1 && !(e.target.closest && e.target.closest('#kwrap')) && $('sheet').hidden && sx > 24 && sx < innerWidth - 24 && !(e.target.closest && (t2 => t2 && t2.scrollWidth > t2.clientWidth)(e.target.closest('.tscroll'))); }, {passive: true});
 document.addEventListener('touchend', e => {
   if (!sok) return; sok = false;
   const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
@@ -1466,6 +1724,7 @@ $('fsauto').onchange = () => saveCfg({vollbild: $('fsauto').checked});
   if (c.token) $('token').placeholder = '(gespeichert)';
   saveDB();
   $('ver').textContent = 'Version ' + VERSION;
+  pdfKnopf();
   renderAll();
   tab(localStorage.getItem('ff_tab') || 't-list');
   odStatus(); odRueckkehr().then(b => { if (b) tab('t-set'); });
