@@ -338,6 +338,17 @@
   .kp span{position:absolute;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:700;text-shadow:0 0 3px #000,0 0 3px #000,0 0 3px #000}
   .kp span.l{top:50%;left:auto;right:calc(100% + 5px);transform:translateY(-50%)}
   .kp span.r{top:50%;left:calc(100% + 5px);transform:translateY(-50%)}
+  .such{margin:0 0 10px}
+  .such input{width:100%;box-sizing:border-box;margin:0;text-align:left;font-size:16px;padding:12px 16px;border-radius:999px}
+  .chip{width:auto;margin:0 0 12px;padding:8px 14px;border-radius:999px;background:var(--blue);font-size:13.5px}
+  .tip{cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .tip:active{opacity:.6}
+  #khy,#kle{display:none;position:absolute;z-index:2}
+  .kvoll #khy{display:block;top:10px;left:10px;width:auto;height:44px;margin:0;padding:0 14px;border-radius:14px;background:rgba(42,45,53,.95);font-size:14px}
+  .kvoll #khy.on{background:var(--blue)}
+  .kvoll #kle{display:block;left:10px;bottom:24px;max-width:75%;padding:8px 11px;border-radius:12px;background:rgba(18,19,23,.9);font-size:12px;line-height:1.6}
+  #kle i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 5px 0 0;border:1px solid #fff}
+  #kle a{color:#60a5fa}
 
   /* Fenster: weich einblenden, Hintergrund unscharf */
   @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
@@ -371,12 +382,14 @@
   <div class="card"><h3>Zeiten und Mannschaft</h3><div id="c-zeit"></div></div>
   <div class="card"><h3>Alarme nach Wochentag und Uhrzeit</h3><div id="c-std"></div></div>
   <div class="card"><h3>Einsätze pro Monat</h3><div id="c-mon"></div></div>
-  <div class="card"><h3>Einsatzorte</h3><div id="kwrap"><div id="karte"></div><button type="button" id="kgr" aria-label="Karte groß oder klein">⤢</button></div><div class="mut mz" id="kinfo"></div></div>
+  <div class="card"><h3>Einsatzorte</h3><div id="kwrap"><div id="karte"></div><button type="button" id="kgr" aria-label="Karte groß oder klein">⤢</button><button type="button" id="khy" class="on">Löschwasser</button><div id="kle"></div></div><div class="mut mz" id="kinfo"></div></div>
 </section>
 
 <section id="t-list" class="on">
   <h1>Einsätze</h1>
+  <div class="such"><input type="search" id="lq" placeholder="Suchen: Ort, Straße, Meldebild …" autocomplete="off" enterkeyhint="search" aria-label="Einsätze durchsuchen"></div>
   <div id="lfil" class="lfil"></div>
+  <div id="lchip"></div>
   <div id="elist"></div>
 </section>
 
@@ -690,7 +703,8 @@ function fzBlock(e){
     (rs != null ? `<i style="grid-column:10;grid-row:1 / span 2;transform:translateX(-7px)">·</i><span style="grid-column:11;grid-row:1 / span 2;justify-self:start;transform:translateX(-7px)"><b>${rs}</b> RS</span>` : `<span style="grid-column:10 / span 2;grid-row:1 / span 2"></span>`) +
     `${fzZeile('t', e.t, e.alarm, agt, e)}</div>`;
 }
-let fil = {j: '', sw: '', ort: ''};   // Filter der Einsatzliste: Jahr, Stichwort, innerörtlich (i) / überörtlich (u)
+const FIL0 = {j: '', sw: '', ort: '', q: '', x: null};
+let fil = {...FIL0};   // q = Suchtext, x = {lab, f} aus dem Dashboard; Filter der Einsatzliste: Jahr, Stichwort, innerörtlich (i) / überörtlich (u)
 function pick(titel, opts, cur, cb, cols){   // eigenes Auswahlfenster im App-Design
   const bg = document.createElement('div'); bg.className = 'pk-bg';
   bg.innerHTML = `<div class="pk-card"><h3>${esc(titel)}</h3><div class="pk-grid" style="grid-template-columns:repeat(${cols || 1},1fr)">${opts.map(([v, l]) => `<button type="button" data-v="${esc(v)}"${v === cur ? ' class="on"' : ''}>${esc(l)}</button>`).join('')}</div></div>`;
@@ -706,16 +720,23 @@ function filBar(all){
   $('lfil').innerHTML = `<button class="fb${fil.j ? ' on' : ''}" id="f-j" type="button">${fil.j || 'Jahr'}</button>` +
     `<button class="fb${fil.sw ? ' on' : ''}" id="f-sw" type="button">${fil.sw || 'Einsatzart'}</button>` +
     `<button class="fb${fil.ort ? ' on' : ''}" id="f-o" type="button">${{'': 'Ort', i: 'innerörtlich', u: 'überörtlich'}[fil.ort]}</button>` +
-    (fil.j || fil.sw || fil.ort ? '<button class="fx" id="f-x" type="button" aria-label="Filter zurücksetzen">✕</button>' : '');
+    (fil.j || fil.sw || fil.ort || fil.q || fil.x ? '<button class="fx" id="f-x" type="button" aria-label="Filter zurücksetzen">✕</button>' : '');
   $('f-j').onclick = () => pick('Jahr', [['', 'Alle Jahre'], ...js.map(j => [j, j])], fil.j, v => { fil.j = v; renderList(); }, 3);
   $('f-sw').onclick = () => pick('Einsatzart', swOpt, fil.sw, v => { fil.sw = v; renderList(); });
   $('f-o').onclick = () => pick('Ort', ortOpt, fil.ort, v => { fil.ort = v; renderList(); });
-  if ($('f-x')) $('f-x').onclick = () => { fil = {j: '', sw: '', ort: ''}; renderList(); };
+  if ($('f-x')) $('f-x').onclick = () => { fil = {...FIL0}; $('lq').value = ''; renderList(); };
+  $('lchip').innerHTML = fil.x ? `<button type="button" class="chip">${esc(fil.x.lab)} ✕</button>` : '';
+  if (fil.x) $('lchip').firstChild.onclick = () => { fil.x = null; renderList(); };
 }
+const norm = t => String(t || '').toLowerCase().replace(/ß/g, 'ss').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/str\.(?=\s|$)/g, 'strasse');
+const suchText = e => norm([fmtDat(e.d), wd(e.d), e.sw, e.mb, mbKurz(e.mb), e.ort, e.str, e.anl, e.bem, e.art, INNER.has(e.art) ? 'innerörtlich' : 'überörtlich', (ortVon(e) || [''])[0]].join(' '));
+let lqT; $('lq').oninput = () => { clearTimeout(lqT); lqT = setTimeout(() => { fil.q = $('lq').value.trim(); renderList(); }, 200); };
+$('lq').onkeydown = e => { if (e.key === 'Enter') $('lq').blur(); };
+function zeigeListe(f){ fil = {...FIL0, j: jahrSel === 'alle' ? '' : jahrSel, ...f}; $('lq').value = ''; renderList(); tab('t-list'); }   // vom Dashboard in die gefilterte Liste
 function renderList(){
   const ALL = einsaetze(); filBar(ALL);
-  const aktiv = !!(fil.sw || fil.ort);   // bei Stichwort-/Ortsfilter keine Platzhalter
-  const L = ALL.filter(e => (!fil.j || e.d.startsWith(fil.j)) && (!fil.sw || swGrp(e) === fil.sw) && (!fil.ort || (fil.ort === 'i') === INNER.has(e.art)));
+  const aktiv = !!(fil.sw || fil.ort || fil.q || fil.x), Q = norm(fil.q).split(/\s+/).filter(Boolean);   // bei Stichwort-/Ortsfilter keine Platzhalter
+  const L = ALL.filter(e => (!fil.j || e.d.startsWith(fil.j)) && (!fil.sw || swGrp(e) === fil.sw) && (!fil.ort || (fil.ort === 'i') === INNER.has(e.art)) && (!fil.x || fil.x.f(e)) && (!Q.length || (t => Q.every(q => t.includes(q)))(suchText(e))));
   const HJ = aktiv ? {} : HISTJ_();
   // Jahre vor 2025: nur Anzahl je Art bekannt -> Platzhalter-Zeilen (Datum, Zeiten und Personal kommen später)
   const ph = {};
@@ -729,7 +750,7 @@ function renderList(){
   let h = '';
   for (const j of jahre) {
     const reale = L.filter(e => e.d.startsWith(j)), pl = ph[j] || [];
-    h += `<div class="yh">${j} · ${reale.length + pl.length} Einsätze</div>`;
+    h += `<div class="yh">${j} · ${reale.length + pl.length} ${reale.length + pl.length === 1 ? 'Einsatz' : 'Einsätze'}</div>`;
     const ende = j !== jahre[jahre.length - 1] ? (pl.length ? 'pl' : 'reale') : '';
     for (const [ei, e] of reale.entries()) {
       h += `<div class="ein g${ende === 'reale' && ei === reale.length - 1 ? ' yend' : ''}" data-lp="${esc(e.id)}">` +
@@ -750,7 +771,7 @@ function renderList(){
         `<span class="sw">Details folgen</span>${badge(a)}</div></div>`;
     }
   }
-  $('elist').innerHTML = h || `<div class="mut">${fil.j || fil.sw || fil.ort ? 'Keine Einsätze mit diesem Filter.' : 'Noch keine Einsätze.'}</div>`;
+  $('elist').innerHTML = h || `<div class="mut">${fil.j || fil.sw || fil.ort || fil.q || fil.x ? 'Keine Einsätze mit diesem Filter.' : 'Noch keine Einsätze.'}</div>`;
   anlMessen();
   $('elist').querySelectorAll('[data-lp]').forEach(el => langDruck(el, () => edit(el.dataset.lp), () => ansicht(el.dataset.lp)));
   thStart();
@@ -1059,8 +1080,8 @@ function donut(items, pj){
   const sw = it => it[4] ? `background:${it[2]}` : `border:2px solid ${it[2]};box-sizing:border-box`;   // überörtlich: nur Rahmen
   const cur = donutSvg(items, 1, jahrSel === 'alle' ? 'Alle Jahre' : jahrSel, pj ? 190 : 240);
   const lg = pj
-    ? `<div class="legend lgp"><div class="lg mut"><i></i><span></span><em class="c1">${pj}</em><abbr class="ct"></abbr><b class="c2">${jahrSel}</b></div>${leg.map(it => `<div class="lg"><i style="${sw(it)}"></i><span>${esc(it[0])}</span><em class="c1"><span class="n">${it[3]}</span>${ptot ? `<small class="pc">${Math.round(it[3] / ptot * 100)}%</small>` : ''}</em><abbr class="ct">${it[3] === it[1] ? arw('eq', '#9a9ca4') : arw(it[1] > it[3] ? 'up' : 'down', it[1] > it[3] ? '#ef4444' : '#22c55e')}</abbr><b class="c2"><span class="n">${it[1]}</span><small class="pc">${Math.round(it[1] / tot * 100)}%</small></b></div>`).join('')}</div>`
-    : `<div class="legend l2">${items.filter(i => i[1] > 0).map(it => `<div class="lg"><i style="${sw(it)}"></i><span>${esc(it[0])}</span><b>${it[1]}</b><em>${Math.round(it[1]/tot*100)}%</em></div>`).join('')}</div>`;
+    ? `<div class="legend lgp"><div class="lg mut"><i></i><span></span><em class="c1">${pj}</em><abbr class="ct"></abbr><b class="c2">${jahrSel}</b></div>${leg.map(it => `<div class="lg tip" role="button" tabindex="0" data-art="${esc(it[5])}"><i style="${sw(it)}"></i><span>${esc(it[0])}</span><em class="c1"><span class="n">${it[3]}</span>${ptot ? `<small class="pc">${Math.round(it[3] / ptot * 100)}%</small>` : ''}</em><abbr class="ct">${it[3] === it[1] ? arw('eq', '#9a9ca4') : arw(it[1] > it[3] ? 'up' : 'down', it[1] > it[3] ? '#ef4444' : '#22c55e')}</abbr><b class="c2"><span class="n">${it[1]}</span><small class="pc">${Math.round(it[1] / tot * 100)}%</small></b></div>`).join('')}</div>`
+    : `<div class="legend l2">${items.filter(i => i[1] > 0).map(it => `<div class="lg tip" role="button" tabindex="0" data-art="${esc(it[5])}"><i style="${sw(it)}"></i><span>${esc(it[0])}</span><b>${it[1]}</b><em>${Math.round(it[1]/tot*100)}%</em></div>`).join('')}</div>`;
   return `<div class="dn"><div style="display:flex;gap:8px;width:100%;justify-content:center">${ptot ? donutSvg(items, 3, pj, 190) : ''}${cur}</div>${lg}</div>`;
 }
 function colChart(items, color, pv, labs, yax){
@@ -1175,8 +1196,10 @@ function heat(all){   // Wochentag × 2-Stunden-Block über alle Jahre; das gew�
   const H = Array.from({length: 7}, () => Array(12).fill(0)), J = new Set(); let n = 0;
   all.forEach(e => { const h = parseInt(alarmZ(e)); if (isNaN(h)) return; const t = (new Date(e.d + 'T12:00:00').getDay() + 6) % 7, b = h >> 1; H[t][b]++; n++; if (e.d.startsWith(jahrSel)) J.add(t + '-' + b); });
   const mx = Math.max(1, ...H.flat()), F = ['#1e3354','#24498a','#2f66c4','#7fb0ff'], c = v => v ? F[Math.min(3, Math.ceil(v / mx * 4) - 1)] : '#25282f';
-  $('c-std').innerHTML = `<div class="hm">${H.map((r, t) => `<div class="t">${['Mo','Di','Mi','Do','Fr','Sa','So'][t]}</div>` + r.map((v, b) => `<div${J.has(t + '-' + b) ? ' class="j"' : ''} style="background:${c(v)};color:${c(v) === F[3] ? '#0b1a33' : '#fff'}">${v || ''}</div>`).join('')).join('')}<div></div>${Array.from({length: 12}, (_, i) => `<div class="t">${i * 2}</div>`).join('')}</div>` +
+  $('c-std').innerHTML = `<div class="hm">${H.map((r, t) => `<div class="t">${['Mo','Di','Mi','Do','Fr','Sa','So'][t]}</div>` + r.map((v, b) => `<div${J.has(t + '-' + b) ? ' class="j"' : ''}${v ? ` data-h="${t}-${b}" role="button"` : ''} style="background:${c(v)};color:${c(v) === F[3] ? '#0b1a33' : '#fff'}">${v || ''}</div>`).join('')).join('')}<div></div>${Array.from({length: 12}, (_, i) => `<div class="t">${i * 2}</div>`).join('')}</div>` +
     `<div class="mut mz">Alle Jahre, ${n} Einsätze${jahrSel === 'alle' ? '' : ` · weiß umrandet: ${jahrSel}`}</div>`;
+  $('c-std').querySelectorAll('[data-h]').forEach(el => el.onclick = () => { const [t, b] = el.dataset.h.split('-').map(Number);
+    zeigeListe({j: '', x: {lab: `${['Mo','Di','Mi','Do','Fr','Sa','So'][t]} ${b * 2}–${b * 2 + 2} Uhr`, f: e => (new Date(e.d + 'T12:00:00').getDay() + 6) % 7 === t && parseInt(alarmZ(e)) >> 1 === b}}); });
 }
 
 /* ---------- Karte der Einsatzorte ---------- */
@@ -1205,6 +1228,7 @@ function karte(L){
       KM = L_().map('karte', {zoomControl: false, dragging: false, touchZoom: false, doubleClickZoom: false, scrollWheelZoom: false, zoomSnap: .25}).setView([50.29, 8.07], 12);
       L_().tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(KM);
       KM.attributionControl.setPrefix('Leaflet');
+      KM.on('zoomend', () => hyZeig());
       KM.pkt = L_().layerGroup().addTo(KM); kObs.disconnect(); karteZeichnen();
     } catch(er) { $('kinfo').textContent = 'Karte braucht eine Internetverbindung.'; }
   }, {rootMargin: '200px'});
@@ -1223,10 +1247,44 @@ function karteZeichnen(){
   $('kinfo').innerHTML = 'Ort antippen zeigt die Einsätze, ⤢ öffnet die große Karte' + (fern.length ? `<br>außerhalb: ${fern.map(o => `${o[0]} (${G.get(o).length})`).join(', ')}` : '') + (ohne ? `<br>${ohne} ohne Ortsangabe` : '');
   karteMitte();
 }
+// Hydranten, Löschwasser und Feuerwachen: dieselbe OSM-Datenquelle wie OpenFireMap, über Overpass (OpenFireMap-Kacheln sind für fremde Seiten gesperrt).
+// Abgefragt wird immer derselbe feste Bereich, keine Einsatzdaten.
+const HYA = {u: ['Unterflurhydrant', '#ef4444'], o: ['Überflurhydrant', '#f59e0b'], h: ['Hydrant (Art unbekannt)', '#ec4899'], w: ['Löschwasser', '#22d3ee'], f: ['Feuerwache', '#ffffff']};
+let hyAn = true, hyL = null, hyLauf = false, hyFehler = false;
+async function hyDaten(){
+  const c = await idbOp('get', 'hydranten'); if (c && Date.now() - c.t < 7 * 864e5) return c.d;
+  try {
+    const b = '(50.24,7.98,50.35,8.17)', q = `[out:json][timeout:25];(node["emergency"="fire_hydrant"]${b};nwr["emergency"~"^(water_tank|suction_point|fire_water_pond)$"]${b};nwr["amenity"="fire_station"]${b};);out center tags;`;
+    const x = await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q)); if (!x.ok) throw new Error(x.status);
+    const j = await x.json(); if (j.remark && !(j.elements || []).length) throw new Error(j.remark);
+    const d = j.elements.map(e => { const t = e.tags || {}, p = e.center || e, y = t['fire_hydrant:type'];
+      return {a: p.lat, o: p.lon, k: t.amenity === 'fire_station' ? 'f' : t.emergency !== 'fire_hydrant' ? 'w' : y === 'underground' ? 'u' : y === 'pillar' ? 'o' : 'h', n: t.name || '', dn: t['fire_hydrant:diameter'] || '', v: t['water_tank:volume'] || t['water_volume'] || ''}; }).filter(e => e.a && e.o);
+    await idbOp('put', 'hydranten', {t: Date.now(), d}); return d;
+  } catch(er) { if (c) return c.d; throw er; }   // offline: letzter Stand
+}
+async function hyZeig(){
+  if (!KM) return;
+  const gross = $('kwrap').classList.contains('kvoll'), nah = KM.getZoom() >= 14;
+  $('khy').classList.toggle('on', hyAn); $('khy').setAttribute('aria-pressed', hyAn);
+  if (gross && hyAn && !hyL && !hyLauf && !hyFehler) {
+    hyLauf = true;
+    try {
+      const d = await hyDaten(), R = L_().canvas({padding: .3, tolerance: 8}); hyL = L_().layerGroup();
+      d.forEach(e => L_().circleMarker([e.a, e.o], {renderer: R, radius: e.k === 'f' ? 8 : 5.5, weight: 1.5, color: e.k === 'f' ? '#b91c1c' : '#fff', fillColor: HYA[e.k][1], fillOpacity: 1})
+        .bindPopup(`<b>${HYA[e.k][0]}</b>${e.n ? '<br>' + esc(e.n) : ''}${e.dn ? '<br>DN ' + esc(e.dn) : ''}${e.v ? '<br>Volumen ' + esc(e.v) : ''}`).addTo(hyL));
+    } catch(er) { hyFehler = true; }
+    hyLauf = false; return hyZeig();
+  }
+  if (hyL) { if (gross && hyAn && nah) hyL.addTo(KM); else hyL.remove(); }
+  $('kle').hidden = !hyAn; $('kle').style.display = hyAn ? '' : 'none';
+  $('kle').innerHTML = hyFehler ? 'Hydranten konnten nicht geladen werden. „Löschwasser“ antippen für neuen Versuch.' : hyLauf ? 'Hydranten werden geladen …' : !nah ? 'Für Hydranten weiter hineinzoomen'
+    : Object.values(HYA).map(a => `<div><i style="background:${a[1]}"></i>${a[0]}</div>`).join('') + '<a href="https://openfiremap.org" target="_blank" rel="noopener">OpenFireMap öffnen ↗</a>';
+}
+$('khy').onclick = () => { if (hyFehler) { hyFehler = false; hyAn = true; } else hyAn = !hyAn; hyZeig(); };
 function karteMitte(){ if (!KM) return; const P = KM.pkt.getLayers().map(m => m.getLatLng()).filter((p, i, A) => A.length < 2 || (p.lng > 8.03 && p.lng < 8.12 && p.lat > 50.26 && p.lat < 50.33)); KM.invalidateSize(); if (P.length) KM.fitBounds(P, {paddingTopLeft: [106, 34], paddingBottomRight: [58, 44], maxZoom: 13.5, animate: false}); }
 function karteGross(an){
   if (!KM) return; $('kwrap').classList.toggle('kvoll', an); document.documentElement.style.overflow = an ? 'hidden' : ''; $('kgr').textContent = an ? '✕' : '⤢';
-  ['dragging','touchZoom','doubleClickZoom','scrollWheelZoom'].forEach(x => KM[x][an ? 'enable' : 'disable']()); karteMitte();
+  ['dragging','touchZoom','doubleClickZoom','scrollWheelZoom'].forEach(x => KM[x][an ? 'enable' : 'disable']()); karteMitte(); hyZeig();
 }
 $('kgr').onclick = () => { if (!KM) return; if ($('kwrap').classList.contains('kvoll')) { karteGross(false); ovPop(); } else { karteGross(true); ovPush(); } };
 
@@ -1257,7 +1315,11 @@ function renderDash(){
     [ges && jahrSel !== 'alle' ? fmtN(tage / ges, 1) + '<em>Tage</em>' : '–', 'Ø Abstand', ges && pges ? vj(365 / pges, tage / ges, 1) : ''],
     [nm, '08/44 ausgerückt', detP ? vj(LP.filter(e => e.m && e.m.s3).length, nm) : ''], [nt, '08/19 ausgerückt', detP ? vj(LP.filter(e => e.t && e.t.s3).length, nt) : '']]
     .map(k => `<div class="kpi"><span>${k[1]}:</span><b>${k[0]}</b>${k[2] ? `<small class="vj">${k[2]}</small>` : ''}</div>`).join('');
-  $('c-art').innerHTML = donut(ARTEN.map(k => [ARTLANG(k).replace('Einsatzber.', 'Einsatzbereitschaft').replace('Kreisber.', 'Kreisbereitschaft'), cnt[k] || 0, ARTC[k], pcnt[k] || 0, INNER.has(k)]), hasP ? pj : null);
+  $('c-art').innerHTML = donut(ARTEN.map(k => [ARTLANG(k).replace('Einsatzber.', 'Einsatzbereitschaft').replace('Kreisber.', 'Kreisbereitschaft'), cnt[k] || 0, ARTC[k], pcnt[k] || 0, INNER.has(k), k]), hasP ? pj : null);
+  const tipp = (el, f) => { el.onclick = f; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }; };
+  const faus = k => ({x: {lab: FZ[k] + ' ausgerückt', f: e => !!(e[k] && e[k].s3)}});
+  [{}, {ort: 'i'}, {ort: 'u'}, null, faus('m'), faus('t')].forEach((f, i) => { const el = $('kpis').children[i]; if (f) { el.classList.add('tip'); el.setAttribute('role', 'button'); el.tabIndex = 0; tipp(el, () => zeigeListe(f)); } });
+  $('c-art').querySelectorAll('[data-art]').forEach(el => tipp(el, () => zeigeListe({x: {lab: el.children[1].textContent, f: e => e.art === el.dataset.art}})));
   $('c-jahr').innerHTML = yearChart(yz);
 
   // Zeiten: immer alle Jahre mit Zeiten, unabhängig vom gewählten Zeitraum
