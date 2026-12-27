@@ -1203,7 +1203,7 @@ function heat(all){   // Wochentag × 2-Stunden-Block über alle Jahre; das gew�
 }
 
 /* ---------- Karte der Einsatzorte ---------- */
-// Ortsmittelpunkte, keine Adressen: es wird nichts an einen Suchdienst geschickt
+// Ortsmittelpunkte für Einsätze ohne (gefundene) Adresse
 const ORTE = [['Burgschwalbach', /burgschwalb/i, 50.2832, 8.0803, 'r'], ['Hahnstätten', /hahnst/i, 50.3044, 8.0697], ['Zollhaus', /zollhaus/i, 50.2876, 8.0616, 'l'], ['Schiesheim', /schiesheim/i, 50.2772, 8.0558],
   ['Mudershausen', /mudersh/i, 50.2794, 8.0403, 'l'], ['Kaltenholzhausen', /kaltenholz/i, 50.3017, 8.1072], ['Oberneisen', /oberneisen/i, 50.3256, 8.0772], ['Niederneisen', /niederneisen/i, 50.3389, 8.0558],
   ['Katzenelnbogen', /ka(t)?zenelnb/i, 50.2675, 7.9732], ['Aarbergen', /aarbergen|michelbach|panrod(?!er|erstr)|rückershausen|kettenbach|daisbach/i, 50.25, 8.0667], ['Hünfelden', /hünfelden|kirberg|heringen/i, 50.3333, 8.15],
@@ -1228,25 +1228,85 @@ function karte(L){
       KM = L_().map('karte', {zoomControl: false, dragging: false, touchZoom: false, doubleClickZoom: false, scrollWheelZoom: false, zoomSnap: .25}).setView([50.29, 8.07], 12);
       L_().tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(KM);
       KM.attributionControl.setPrefix('Leaflet');
-      KM.on('zoomend', () => hyZeig());
+      KM.on('zoomend', () => { kPunkte(); hyZeig(); });
       KM.pkt = L_().layerGroup().addTo(KM); kObs.disconnect(); karteZeichnen();
     } catch(er) { $('kinfo').textContent = 'Karte braucht eine Internetverbindung.'; }
   }, {rootMargin: '200px'});
   kObs.observe($('kwrap'));
 }
 const L_ = () => window.L;
-function karteZeichnen(){
-  const G = new Map(); let ohne = 0;
-  KL.forEach(e => { const o = ortVon(e); if (!o) { ohne++; return; } if (!G.has(o)) G.set(o, []); G.get(o).push(e); });
-  KM.pkt.clearLayers();
-  for (const [o, E] of G) {
-    const g = Math.min(46, 23 + Math.sqrt(E.length) * 2.4);
-    L_().marker([o[2], o[3]], {icon: L_().divIcon({className: '', iconSize: [g, g], html: `<div class="kp">${E.length}<span class="${o[4] || ''}">${o[0]}</span></div>`}), title: o[0], zIndexOffset: -E.length}).on('click', () => einsatzListe(`${o[0]} · ${E.length}`, E)).addTo(KM.pkt);
-  }
-  const fern = [...G.keys()].filter(o => Math.abs(o[3] - 8.08) > .2);
-  $('kinfo').innerHTML = 'Ort antippen zeigt die Einsätze, ⤢ öffnet die große Karte' + (fern.length ? `<br>außerhalb: ${fern.map(o => `${o[0]} (${G.get(o).length})`).join(', ')}` : '') + (ohne ? `<br>${ohne} ohne Ortsangabe` : '');
-  karteMitte();
+// Adressen: alle Straßen und Hausnummern der Umgebung einmal aus OpenStreetMap laden und auf dem Gerät vergleichen.
+// So verlässt keine Einsatzadresse das Handy.
+let ADR = null, adrLauf = false, adrFehler = false, KP = [];
+const strKey = t => norm(t).replace(/[^a-z0-9]/g, ''), nrKey = t => String(t || '').toLowerCase().replace(/\s/g, '');
+const kDist = (a, b) => Math.hypot((a[0] - b[0]) * 111.2, (a[1] - b[1]) * 71);   // km, für die Gegend genau genug
+function adrIndex(csv){
+  const M = new Map();
+  csv.split('\n').forEach(z => { const [la, lo, st, nr, nm] = z.split('\t'), k = strKey(st || nm); if (!k || !+la || !+lo) return; if (!M.has(k)) M.set(k, {n: [], w: []}); if (st && nr) M.get(k).n.push([+la, +lo, nrKey(nr)]); else if (nm) M.get(k).w.push([+la, +lo]); });
+  return M;
 }
+async function adrLaden(){
+  if (ADR || adrLauf || adrFehler) return; adrLauf = true;
+  const c = await idbOp('get', 'adressen');
+  try {
+    if (c && Date.now() - c.t < 60 * 864e5) ADR = adrIndex(c.d);
+    else {
+      const b = '(50.24,7.95,50.35,8.18)', q = `[out:csv(::lat,::lon,"addr:street","addr:housenumber","name";false)][timeout:60];(nwr["addr:housenumber"]["addr:street"]${b};way["highway"]["name"]${b};);out center;`;
+      const x = await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q)); if (!x.ok) throw new Error(x.status);
+      const d = await x.text(), M = adrIndex(d); if (M.size < 20) throw new Error('leer');
+      ADR = M; await idbOp('put', 'adressen', {t: Date.now(), d});
+    }
+  } catch(er) { if (c) ADR = adrIndex(c.d); else { adrFehler = true; setTimeout(() => { adrFehler = false; }, 60000); } }
+  adrLauf = false; if (KM) karteZeichnen();
+}
+function adrVon(e, o){   // [lat, lon] der hinterlegten Adresse oder null
+  if (!ADR || !o) return null;
+  const m = String(e.str || '').trim().match(/^(.*?)(?:\s+(\d+\s*[a-z]?)\b.*)?$/i), mitte = [o[2], o[3]], nah = L => L.filter(p => kDist(p, mitte) < 3.5).sort((x, y) => kDist(x, mitte) - kDist(y, mitte));
+  let S = e.str ? ADR.get(strKey(m[1])) : null; const nr = nrKey(e.str && m[2]);
+  if (!e.str && e.ort) for (const t of e.ort.split(',').flatMap(x => x.trim().split(/\s+/).map((_, i, w) => w.slice(i).join(' ')))) { const k = strKey(t); if (k.length > 6 && ADR.has(k) && !o[1].test(t)) { S = ADR.get(k); break; } }   // Straße steht manchmal im Ortsfeld
+  if (!S) return null;
+  if (nr) {
+    const N = nah(S.n), g = N.find(p => p[2] === nr); if (g) return g;
+    const v = N.map(p => [Math.abs(parseInt(p[2]) - parseInt(nr)), p]).filter(x => x[0] <= 10).sort((x, y) => x[0] - y[0])[0]; if (v) return v[1];   // nächste bekannte Hausnummer
+  }
+  let W = nah(S.w); if (!W.length) W = nah(S.n); if (!W.length) return null;
+  W = W.filter(p => kDist(p, W[0]) < 1.5);
+  const q = [0, 1].map(i => W.reduce((x, p) => x + p[i], 0) / W.length); return W.sort((x, y) => kDist(x, q) - kDist(y, q))[0];   // Straßenmitte
+}
+function karteZeichnen(){
+  const G = new Map(), fehlt = []; let ohne = 0; KP = [];
+  KL.forEach(e => {
+    const o = ortVon(e); if (!o) { ohne++; return; }
+    const a = adrVon(e, o); if (a) { KP.push({p: [a[0], a[1]], E: [e]}); return; }
+    if (e.str && ADR) fehlt.push(e);
+    if (!G.has(o)) G.set(o, {p: [o[2], o[3]], E: [], o}); G.get(o).E.push(e);
+  });
+  const adr = KP.length; KP.push(...G.values());
+  const fern = [...G.keys()].filter(o => Math.abs(o[3] - 8.08) > .2);
+  $('kinfo').innerHTML = (ADR ? `Farbig: Adresse (${adr}) · grau: nur Ort bekannt` : adrFehler ? 'Adressen konnten nicht geladen werden, Einsätze je Ort' : 'Adressen werden geladen …') + (fern.length ? `<br>außerhalb: ${fern.map(o => `${o[0]} (${G.get(o).E.length})`).join(', ')}` : '') + (ohne ? `<br>${ohne} ohne Ortsangabe` : '') +
+    (fehlt.length ? `<br><button type="button" class="lnk" id="kfehlt">${fehlt.length} ${fehlt.length === 1 ? 'Adresse' : 'Adressen'} nicht gefunden ›</button>` : '');
+  if (fehlt.length) $('kfehlt').onclick = () => einsatzListe('Adresse nicht gefunden', fehlt);
+  karteMitte(); kPunkte(); adrLaden();
+}
+function kPunkte(){   // Adresspunkte, die sich beim aktuellen Zoom überdecken, werden zusammengefasst
+  if (!KM) return; KM.pkt.clearLayers(); const C = [], z = KM.getZoom();
+  KP.forEach(k => {
+    if (k.o) { C.push({...k, P: [k.p]}); return; }
+    const x = KM.project(k.p, z), c = C.find(c => !c.o && c.x.distanceTo(x) < 26);
+    if (c) { c.E.push(...k.E); c.P.push(k.p); } else C.push({p: k.p, E: [...k.E], P: [k.p], x});
+  });
+  const tief = c => c.o && C.some(d => !d.o && d.x.distanceTo(KM.project(c.p, z)) < 38) ? 40 : 0;   // grauen Ortskreis unter verdeckende Adresspunkte rücken
+  C.forEach(c => {
+    const n = c.E.length, eins = !c.o && n === 1, g = eins ? 20 : Math.min(46, 23 + Math.sqrt(n) * 2.4), arten = new Set(c.E.map(e => ARTC[e.art])), f = c.o ? 'rgba(90,94,105,.92)' : arten.size === 1 ? [...arten][0] : '#2563eb';
+    L_().marker(c.p, {icon: L_().divIcon({className: '', iconSize: [g, g], iconAnchor: [g / 2, g / 2 - tief(c)], html: `<div class="kp" style="background:${f}">${eins ? '' : n}${c.o ? `<span class="${c.o[4] || ''}">${c.o[0]}</span>` : ''}</div>`}), title: c.o ? c.o[0] : eins ? c.E[0].str || '' : n + ' Einsätze', zIndexOffset: c.o ? -500 : 500}).on('click', () => {
+      if (n === 1) { ansicht(c.E[0].id); return; }
+      const weit = c.P.some(p => kDist(p, c.P[0]) > .015);
+      if (weit && $('kwrap').classList.contains('kvoll') && z < 18) { KM.fitBounds(c.P, {padding: [70, 70], maxZoom: 18}); return; }
+      const ein = !c.o && !weit && c.E[0].str; einsatzListe(`${c.o ? c.o[0] : ein || 'Einsätze'} · ${n}`, [...c.E].sort((a, b) => a.d < b.d ? 1 : -1));
+    }).addTo(KM.pkt);
+  });
+}
+function karteMitte(){ if (!KM) return; KM.invalidateSize(); const P = KP.map(k => k.p).filter((p, i, A) => A.length < 2 || (p[1] > 8.03 && p[1] < 8.12 && p[0] > 50.26 && p[0] < 50.33)); if (P.length) KM.fitBounds(P, {paddingTopLeft: [100, 34], paddingBottomRight: [92, 44], maxZoom: 14, animate: false}); }
 // Hydranten, Löschwasser und Feuerwachen: dieselbe OSM-Datenquelle wie OpenFireMap, über Overpass (OpenFireMap-Kacheln sind für fremde Seiten gesperrt).
 // Abgefragt wird immer derselbe feste Bereich, keine Einsatzdaten.
 const HYA = {u: ['Unterflurhydrant', '#ef4444'], o: ['Überflurhydrant', '#f59e0b'], h: ['Hydrant (Art unbekannt)', '#ec4899'], w: ['Löschwasser', '#22d3ee'], f: ['Feuerwache', '#ffffff']};
@@ -1281,7 +1341,6 @@ async function hyZeig(){
     : Object.values(HYA).map(a => `<div><i style="background:${a[1]}"></i>${a[0]}</div>`).join('') + '<a href="https://openfiremap.org" target="_blank" rel="noopener">OpenFireMap öffnen ↗</a>';
 }
 $('khy').onclick = () => { if (hyFehler) { hyFehler = false; hyAn = true; } else hyAn = !hyAn; hyZeig(); };
-function karteMitte(){ if (!KM) return; const P = KM.pkt.getLayers().map(m => m.getLatLng()).filter((p, i, A) => A.length < 2 || (p.lng > 8.03 && p.lng < 8.12 && p.lat > 50.26 && p.lat < 50.33)); KM.invalidateSize(); if (P.length) KM.fitBounds(P, {paddingTopLeft: [106, 34], paddingBottomRight: [58, 44], maxZoom: 13.5, animate: false}); }
 function karteGross(an){
   if (!KM) return; $('kwrap').classList.toggle('kvoll', an); document.documentElement.style.overflow = an ? 'hidden' : ''; $('kgr').textContent = an ? '✕' : '⤢';
   ['dragging','touchZoom','doubleClickZoom','scrollWheelZoom'].forEach(x => KM[x][an ? 'enable' : 'disable']()); karteMitte(); hyZeig();
