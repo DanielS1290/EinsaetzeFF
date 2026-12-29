@@ -355,6 +355,9 @@
   #kle i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 5px 0 0;border:1px solid #fff}
   #kle a{color:#60a5fa}
 
+  #tptxt{width:100%;background:#33353c;box-sizing:border-box;margin:0;text-align:center;font-size:20px;font-weight:700;padding:11px;border-radius:14px;font-variant-numeric:tabular-nums}
+  #tperr{margin:8px 0;min-height:17px;font-size:13px}
+
   /* Fenster: weich einblenden, Hintergrund unscharf */
   @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
   @keyframes dim{from{opacity:0}to{opacity:1}}
@@ -873,22 +876,44 @@ function zahlSwipe(inp){
   inp.addEventListener('touchend', ev => { if (moved) ev.preventDefault(); y0 = null; });
 }
 // Uhrzeit per Auswahl statt Tastatur
+function zeitP(t){   // getippte oder eingefügte Zeit → HH:MM:SS oder null; auch 20:35, 203506, 20.35.06 oder Text mit Datum davor
+  t = String(t || '').trim();
+  const m = t.match(/(?:^|[^\d:])(\d{1,2}):(\d\d)(?::(\d\d))?(?![\d:])/) || t.match(/^(\d{1,2})[.\s](\d\d)(?:[.\s](\d\d))?$/) || t.match(/^(\d\d)(\d\d)(\d\d)?$/);
+  return m && +m[1] < 24 && +m[2] < 60 && +(m[3] || 0) < 60 ? [m[1], m[2], m[3] || '0'].map(x => x.padStart(2, '0')).join(':') : null;
+}
 function zeitWahl(inp){
   inp.readOnly = true; inp.classList.add('zeit'); inp.setAttribute('inputmode', 'none');
   inp.addEventListener('click', () => {
     const m = (inp.value || '').match(/(\d+):(\d+)(?::(\d+))?/), v = m ? [+m[1], +m[2], +(m[3] || 0)] : [0, 0, 0];
     const opt = (n, sel) => Array.from({length: n}, (_, i) => `<option value="${i}"${i === sel ? ' selected' : ''}>${String(i).padStart(2, '0')}</option>`).join('');
     const d = document.createElement('div'); d.id = 'tp';
-    d.innerHTML = `<div class="box"><div class="sheet-t">${esc(inp.previousElementSibling ? inp.previousElementSibling.textContent : 'Uhrzeit')}</div><div class="cols"><select size="6">${opt(24, v[0])}</select><select size="6">${opt(60, v[1])}</select><select size="6">${opt(60, v[2])}</select></div>
+    d.innerHTML = `<div class="box"><div class="sheet-t">${esc(inp.previousElementSibling ? inp.previousElementSibling.textContent : 'Uhrzeit')}</div><input id="tptxt" value="${esc(inp.value)}" placeholder="HH:MM:SS" inputmode="numeric" autocomplete="off" aria-label="Uhrzeit eintippen oder einfügen" aria-describedby="tperr"><div class="g2"><button type="button" data-a="kop">Kopieren</button><button type="button" data-a="ein">Einfügen</button></div><div id="tperr" class="mut mz" aria-live="polite"></div><div class="cols"><select size="6">${opt(24, v[0])}</select><select size="6">${opt(60, v[1])}</select><select size="6">${opt(60, v[2])}</select></div>
       <button class="primary" type="button" data-a="ok">OK</button><div class="g2"><button type="button" data-a="leer">Leeren</button><button type="button" data-a="x">Abbrechen</button></div></div>`;
     document.body.appendChild(d);
-    const sel = d.querySelectorAll('select');
-    sel.forEach(x => { const o = x.options[x.selectedIndex]; if (o) x.scrollTop = Math.max(0, o.offsetTop - 60); });
-    d.onclick = ev => {
+    const sel = d.querySelectorAll('select'), txt = d.querySelector('#tptxt'), info = (t, c) => { const o = d.querySelector('#tperr'); o.textContent = t; o.className = 'mz ' + (c || 'mut'); };
+    const mitte = () => sel.forEach(x => { const o = x.options[x.selectedIndex]; if (o) x.scrollTop = Math.max(0, o.offsetTop - 60); });
+    mitte();
+    const raeder = () => { const z = zeitP(txt.value); if (z) { z.split(':').forEach((v, i) => { sel[i].value = String(+v); }); mitte(); } return z; };
+    txt.oninput = () => { info(''); raeder(); };
+    txt.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); d.querySelector('[data-a=ok]').click(); } };
+    sel.forEach(x => x.onchange = () => { txt.value = [...sel].map(y => String(y.value).padStart(2, '0')).join(':'); info(''); });
+    d.onclick = async ev => {
       const a = ev.target.dataset && ev.target.dataset.a;
       if (ev.target === d || a === 'x') d.remove();
       else if (a === 'leer') { inp.value = ''; d.remove(); }
-      else if (a === 'ok') { inp.value = [...sel].map(x => String(x.value).padStart(2, '0')).join(':'); d.remove(); }
+      else if (a === 'kop') {
+        const z = zeitP(txt.value); if (!z) { info('Keine Zeit zum Kopieren.', 'warn'); return; }
+        try { await navigator.clipboard.writeText(z); info(z + ' kopiert'); } catch(er) { txt.select(); info('Bitte im Feld lange drücken und kopieren.', 'warn'); }
+      }
+      else if (a === 'ein') {
+        let t; try { t = await navigator.clipboard.readText(); } catch(er) { txt.focus(); info('Bitte im Feld lange drücken und einfügen.', 'warn'); return; }
+        const z = zeitP(t); if (z) { txt.value = z; raeder(); info(''); } else info('Keine Uhrzeit in der Zwischenablage.', 'warn');
+      }
+      else if (a === 'ok') {
+        const z = txt.value.trim() ? raeder() : [...sel].map(x => String(x.value).padStart(2, '0')).join(':');
+        if (!z) { info('Zeit nicht erkannt, z. B. 20:35:06', 'warn'); return; }
+        inp.value = z; d.remove();
+      }
     };
   });
 }
