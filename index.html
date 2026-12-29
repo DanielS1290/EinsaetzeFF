@@ -668,8 +668,16 @@ const ersteS4 = e => { const v = ['m','t'].map(k => zdif(e, k, 'al', 's4')).filt
 const alarmZ = e => e.alarm || (e.m && e.m.al) || (e.t && e.t.al) || '';
 const werktags = e => { const t = new Date(e.d + 'T12:00:00').getDay(), h = parseInt(alarmZ(e)); return t >= 1 && t <= 5 && h >= 8 && h < 17; };   // Mo–Fr 08:00–17:00
 const personal = e => ['m','t'].reduce((s, k) => s + (e[k] && e[k].s3 ? e[k].ges || 0 : 0), 0);   // 0 = Stärke nicht bekannt
+// Koordinaten: eigenes Feld e.geo („50.283426, 8.054505“); früher ins Straßenfeld getippte werden ebenso erkannt
+function geoP(t){   // Text → [lat, lon] oder null; auch „50,283426 8,054505“ und vertauschte Reihenfolge
+  const m = String(t || '').trim().match(/^[(\s]*(\d{1,2}[.,]\d{2,})\s*°?\s*[NO]?\s*[,;\s]\s*(\d{1,2}[.,]\d{2,})\s*°?\s*[EON]?[)\s]*$/i); if (!m) return null;
+  let [a, b] = [m[1], m[2]].map(x => parseFloat(x.replace(',', '.'))); if (a < b) [a, b] = [b, a];
+  return a >= 47 && a <= 55.1 && b >= 5.8 && b <= 15.1 ? [a, b] : null;   // nur Deutschland
+}
+const geoVon = e => geoP(e.geo) || geoP(e.str);
+const strT = e => geoP(e.str) ? '' : e.str || '';   // Straße für die Anzeige, nie Koordinaten
 function einsatzListe(titel, L){   // Fenster mit antippbaren Einsätzen
-  openSheet(`<button type="button" class="sheet-x" id="ex">✕</button><div class="sheet-t">${esc(titel)}</div>` + L.map(e => `<button type="button" class="ez" data-id="${esc(e.id)}">${fmtDat(e.d)} · <span style="color:${swCol(e.sw || '')}">${esc(e.sw || '')}</span> ${esc(mbKurz(e.mb))}<small>${esc([e.ort, e.str].filter(Boolean).join(', ') || ARTLANG(e.art))}</small></button>`).join(''));
+  openSheet(`<button type="button" class="sheet-x" id="ex">✕</button><div class="sheet-t">${esc(titel)}</div>` + L.map(e => `<button type="button" class="ez" data-id="${esc(e.id)}">${fmtDat(e.d)} · <span style="color:${swCol(e.sw || '')}">${esc(e.sw || '')}</span> ${esc(mbKurz(e.mb))}<small>${esc([e.ort, strT(e)].filter(Boolean).join(', ') || ARTLANG(e.art))}</small></button>`).join(''));
   $('ex').onclick = closeSheet;
   $('sheetin').querySelectorAll('.ez').forEach(b => b.onclick = () => ansicht(b.dataset.id));
 }
@@ -729,7 +737,7 @@ function filBar(all){
   if (fil.x) $('lchip').firstChild.onclick = () => { fil.x = null; renderList(); };
 }
 const norm = t => String(t || '').toLowerCase().replace(/ß/g, 'ss').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/str\.(?=\s|$)/g, 'strasse');
-const suchText = e => norm([fmtDat(e.d), wd(e.d), e.sw, e.mb, mbKurz(e.mb), e.ort, e.str, e.anl, e.bem, e.art, INNER.has(e.art) ? 'innerörtlich' : 'überörtlich', (ortVon(e) || [''])[0]].join(' '));
+const suchText = e => norm([fmtDat(e.d), wd(e.d), e.sw, e.mb, mbKurz(e.mb), e.ort, strT(e), e.anl, e.bem, e.art, INNER.has(e.art) ? 'innerörtlich' : 'überörtlich', (ortVon(e) || [''])[0]].join(' '));
 let lqT; $('lq').oninput = () => { clearTimeout(lqT); lqT = setTimeout(() => { fil.q = $('lq').value.trim(); renderList(); }, 200); };
 $('lq').onkeydown = e => { if (e.key === 'Enter') $('lq').blur(); };
 function zeigeListe(f){ fil = {...FIL0, j: jahrSel === 'alle' ? '' : jahrSel, ...f}; $('lq').value = ''; renderList(); tab('t-list'); }   // vom Dashboard in die gefilterte Liste
@@ -760,11 +768,11 @@ function renderList(){
         (e.m || e.t
           ? `<div class="anl">${esc(e.anl || '')}</div>` +
             `<div class="klein">${esc((e.ort || '').replace(/Burgschwalbach/g, 'Burgschwalb.'))}</div>` + fzBlock(e) +
-            `<div class="klein">${esc(e.str || '')}</div>${thBox(e)}</div>`
+            `<div class="klein">${esc(strT(e))}</div>${thBox(e)}</div>`
           // ohne Fahrzeugdaten (ältere Jahre): kompakt in 3 Zeilen
           : `<div class="anl">${hpInfo(e)}</div>` +
             `<div class="klein">${esc((e.ort || '').replace(/Burgschwalbach/g, 'Burgschwalb.'))}</div>` +
-            `<div class="anl">${esc([e.str, e.anl].filter(Boolean).join(' · '))}</div>${thBox(e)}</div>`);
+            `<div class="anl">${esc([strT(e), e.anl].filter(Boolean).join(' · '))}</div>${thBox(e)}</div>`);
     }
     for (const [ai, a] of pl.entries()) {
       h += `<div class="ein hist${ende === 'pl' && ai === pl.length - 1 ? ' yend' : ''}"><div class="e1"><span class="dt"><span class="wd"></span>??.??.${j}</span>` +
@@ -901,7 +909,7 @@ function ansicht(id){   // kurzer Druck: Einsatz als Bericht ansehen (nur lesen)
   openSheet(`<button type="button" class="sheet-x" id="ex">✕</button><div class="rep">
     <div style="margin:0 0 8px">${badge(e.art)}</div>
     <div class="rt"><span style="color:${swCol(e.sw || '')}">${esc(e.sw || '')}</span>${e.mb ? `<span style="font-weight:500"> · ${esc(mbKurz(e.mb))}</span>` : ''}</div>
-    <div class="rg">${f1('Datum', wd(e.d) + ', ' + fmtDat(e.d))}${f1('Uhrzeit', e.alarm ? e.alarm.slice(0, 8) : '')}${f1('Ort', e.ort)}${f1('Straße', e.str)}${f1('Meldebild', e.mb, 1)}${f1('Bemerkung', e.anl, 1)}</div>
+    <div class="rg">${f1('Datum', wd(e.d) + ', ' + fmtDat(e.d))}${f1('Uhrzeit', e.alarm ? e.alarm.slice(0, 8) : '')}${f1('Ort', e.ort)}${f1('Straße', strT(e))}${f1('Koordinaten', geoVon(e) ? geoVon(e).join(', ') : '', 1)}${f1('Meldebild', e.mb, 1)}${f1('Bemerkung', e.anl, 1)}</div>
     <div class="fzs">${['m', 't'].map(k => e[k] ? `<div class="fzw">${fz(k)}</div>` : '').join('')}</div>
     ${npListe([e]).length ? '<div class="mut mz"><span class="npx">Durchgestrichen</span>: unplausibel, zählt nicht in der Statistik</div>' : ''}
     ${zeitBalken(e)}
@@ -946,7 +954,8 @@ function edit(id){
   };
   openSheet(`<button type="button" class="sheet-x" id="ex">✕</button><div class="sheet-t">${fmtDat(e.d)}&ensp;·&ensp;${esc(e.sw)}&ensp;·&ensp;<a href="${esc(e.hp && e.hp.url || 'https://www.feuerwehr-burgschwalbach.de/einsatzabteilung/einsaetze/')}" target="_blank" rel="noopener" style="color:#60a5fa;font-size:15px;font-weight:600;white-space:nowrap;text-decoration:none">Einsatz öffnen ↗</a></div>
     <div class="g2"><div><label>Datum</label>${inp('d', e.d, 'date')}</div><div><label>Alarm</label>${inp('alarm', e.alarm)}</div>
-    <div><label>Ort</label>${inp('ort', e.ort)}</div><div><label>Straße</label>${inp('str', e.str)}</div>
+    <div><label>Ort</label>${inp('ort', e.ort)}</div><div><label>Straße</label>${inp('str', strT(e))}</div>
+    <div style="grid-column:1/-1"><label>Koordinaten (für die Karte)</label><input data-f="geo" id="egeo" value="${esc((geoVon(e) || []).join(', '))}" placeholder="z. B. 50.283426, 8.054505" autocomplete="off" aria-describedby="egeoerr"><div id="egeoerr" class="warn" aria-live="polite" style="font-size:13px;margin-top:4px;text-align:center"></div></div>
     <div><label>Stichwort</label>${inp('sw', e.sw)}</div><div><label>Einsatzart</label><div class="wheel nd" id="artw"></div></div>
     <div style="grid-column:1/-1"><label>Meldebild</label>${inp('mb', e.mb)}</div>
     <div style="grid-column:1/-1"><label>Bemerkung</label>${inp('anl', e.anl)}</div></div>
@@ -984,7 +993,11 @@ function edit(id){
     Object.assign(e, {del: true, upd: now()});
     DB.dirty = true; saveDB(); closeSheet(); renderAll(); autoSync();
   };
+  $('egeo').oninput = () => { $('egeoerr').textContent = ''; };
   $('esave').onclick = () => {
+    const sf = $('sheetin').querySelector('[data-f="str"]'), g = $('egeo');
+    if (geoP(sf.value)) { if (!g.value.trim()) g.value = sf.value; sf.value = ''; }   // Koordinaten im Straßenfeld gehören ins eigene Feld
+    if (g.value.trim()) { const k = geoP(g.value); if (!k) { $('egeoerr').textContent = 'Koordinaten nicht erkannt, z. B. 50.283426, 8.054505'; g.scrollIntoView({block: 'center'}); return; } g.value = k.join(', '); }
     const had = {m: !!e.m, t: !!e.t};
     $('sheetin').querySelectorAll('[data-f]').forEach(el => {
       const [a, b] = el.dataset.f.split('.'), v = el.value.trim();
@@ -993,6 +1006,7 @@ function edit(id){
     });
     for (const k of ['m','t']) if (e[k]) delete e[k].ausMeldung;
     for (const k of ['m','t']) { const f = e[k]; if (f && !had[k] && !f.ges && !f.agt && !f.s3 && !f.s4 && !f.al && f.rs == null) delete e[k]; }
+    if (!e.geo) delete e.geo;
     e.rs = e.m ? e.m.rs : null;
     for (const key in npN) { const [k, z] = key.split('.'); if (e[k]) e[k].np = {...(e[k].np || {}), [z]: npN[key]}; }
     e.art = art; e.upd = now();
@@ -1276,6 +1290,7 @@ function adrVon(e, o){   // [lat, lon] der hinterlegten Adresse oder null
 function karteZeichnen(){
   const G = new Map(), fehlt = []; let ohne = 0; KP = [];
   KL.forEach(e => {
+    const k = geoVon(e); if (k) { KP.push({p: k, E: [e]}); return; }   // eingetragene Koordinaten gehen vor
     const o = ortVon(e); if (!o) { ohne++; return; }
     const a = adrVon(e, o); if (a) { KP.push({p: [a[0], a[1]], E: [e]}); return; }
     if (e.str && ADR) fehlt.push(e);
@@ -1283,7 +1298,7 @@ function karteZeichnen(){
   });
   const adr = KP.length; KP.push(...G.values());
   const fern = [...G.keys()].filter(o => Math.abs(o[3] - 8.08) > .2);
-  $('kinfo').innerHTML = (ADR ? `Farbig: Adresse (${adr}) · grau: nur Ort bekannt` : adrFehler ? 'Adressen konnten nicht geladen werden, Einsätze je Ort' : 'Adressen werden geladen …') + (fern.length ? `<br>außerhalb: ${fern.map(o => `${o[0]} (${G.get(o).E.length})`).join(', ')}` : '') + (ohne ? `<br>${ohne} ohne Ortsangabe` : '') +
+  $('kinfo').innerHTML = (ADR ? `Farbig: Adresse oder Koordinaten (${adr}) · grau: nur Ort bekannt` : adrFehler ? 'Adressen konnten nicht geladen werden, Einsätze je Ort' : 'Adressen werden geladen …') + (fern.length ? `<br>außerhalb: ${fern.map(o => `${o[0]} (${G.get(o).E.length})`).join(', ')}` : '') + (ohne ? `<br>${ohne} ohne Ortsangabe` : '') +
     (fehlt.length ? `<br><button type="button" class="lnk" id="kfehlt">${fehlt.length} ${fehlt.length === 1 ? 'Adresse' : 'Adressen'} nicht gefunden ›</button>` : '');
   if (fehlt.length) $('kfehlt').onclick = () => einsatzListe('Adresse nicht gefunden', fehlt);
   karteMitte(); kPunkte(); adrLaden();
@@ -1298,11 +1313,11 @@ function kPunkte(){   // Adresspunkte, die sich beim aktuellen Zoom überdecken,
   const tief = c => c.o && C.some(d => !d.o && d.x.distanceTo(KM.project(c.p, z)) < 38) ? 40 : 0;   // grauen Ortskreis unter verdeckende Adresspunkte rücken
   C.forEach(c => {
     const n = c.E.length, eins = !c.o && n === 1, g = eins ? 20 : Math.min(46, 23 + Math.sqrt(n) * 2.4), arten = new Set(c.E.map(e => ARTC[e.art])), f = c.o ? 'rgba(90,94,105,.92)' : arten.size === 1 ? [...arten][0] : '#2563eb';
-    L_().marker(c.p, {icon: L_().divIcon({className: '', iconSize: [g, g], iconAnchor: [g / 2, g / 2 - tief(c)], html: `<div class="kp" style="background:${f}">${eins ? '' : n}${c.o ? `<span class="${c.o[4] || ''}">${c.o[0]}</span>` : ''}</div>`}), title: c.o ? c.o[0] : eins ? c.E[0].str || '' : n + ' Einsätze', zIndexOffset: c.o ? -500 : 500}).on('click', () => {
+    L_().marker(c.p, {icon: L_().divIcon({className: '', iconSize: [g, g], iconAnchor: [g / 2, g / 2 - tief(c)], html: `<div class="kp" style="background:${f}">${eins ? '' : n}${c.o ? `<span class="${c.o[4] || ''}">${c.o[0]}</span>` : ''}</div>`}), title: c.o ? c.o[0] : eins ? strT(c.E[0]) : n + ' Einsätze', zIndexOffset: c.o ? -500 : 500}).on('click', () => {
       if (n === 1) { ansicht(c.E[0].id); return; }
       const weit = c.P.some(p => kDist(p, c.P[0]) > .015);
       if (weit && $('kwrap').classList.contains('kvoll') && z < 18) { KM.fitBounds(c.P, {padding: [70, 70], maxZoom: 18}); return; }
-      const ein = !c.o && !weit && c.E[0].str; einsatzListe(`${c.o ? c.o[0] : ein || 'Einsätze'} · ${n}`, [...c.E].sort((a, b) => a.d < b.d ? 1 : -1));
+      const ein = !c.o && !weit && strT(c.E[0]); einsatzListe(`${c.o ? c.o[0] : ein || 'Einsätze'} · ${n}`, [...c.E].sort((a, b) => a.d < b.d ? 1 : -1));
     }).addTo(KM.pkt);
   });
 }
