@@ -984,7 +984,8 @@ function edit(id){
   };
   openSheet(`<button type="button" class="sheet-x" id="ex">✕</button><div class="sheet-t">${fmtDat(e.d)}&ensp;·&ensp;${esc(e.sw)}&ensp;·&ensp;<a href="${esc(e.hp && e.hp.url || 'https://www.feuerwehr-burgschwalbach.de/einsatzabteilung/einsaetze/')}" target="_blank" rel="noopener" style="color:#60a5fa;font-size:15px;font-weight:600;white-space:nowrap;text-decoration:none">Einsatz öffnen ↗</a></div>
     <div class="g2"><div><label>Datum</label>${inp('d', e.d, 'date')}</div><div><label>Alarm</label>${inp('alarm', e.alarm)}</div>
-    <div><label>Ort</label>${inp('ort', e.ort)}</div><div><label>Straße</label>${inp('str', strT(e))}</div>
+    <div><label>Ort</label><div class="wheel nd" id="ortw"></div></div><div><label>Ort als Freitext</label>${inp('ort', e.ort)}</div>
+    <div style="grid-column:1/-1"><label>Straße</label>${inp('str', strT(e))}</div>
     <div style="grid-column:1/-1"><label>Koordinaten (für die Karte)</label><input data-f="geo" id="egeo" value="${esc((geoVon(e) || []).join(', '))}" placeholder="z. B. 50.283426, 8.054505" autocomplete="off" aria-describedby="egeoerr"><div id="egeoerr" class="warn" aria-live="polite" style="font-size:13px;margin-top:4px;text-align:center"></div></div>
     <div><label>Stichwort</label>${inp('sw', e.sw)}</div><div><label>Einsatzart</label><div class="wheel nd" id="artw"></div></div>
     <div style="grid-column:1/-1"><label>Meldebild</label>${inp('mb', e.mb)}</div>
@@ -998,6 +999,12 @@ function edit(id){
     <div class="mut" style="margin-top:10px">Homepage: ${e.hp ? `${e.hp.ges ?? '?'} Kräfte (${e.hp.agt ?? '?'} AGT, <b style="color:#fff">${e.hp.rs ?? '?'} RS</b>) · Nr. ${esc(e.hp.nr || '')} · <a href="${esc(e.hp.url)}" target="_blank" rel="noopener" style="color:#60a5fa">öffnen</a>` : 'noch nicht gefunden'}</div>`);
   bilBox(e, true);
   hpBilder(e).then(k => { if (k && bilAkt === e.id && $('bilbox')) bilBox(e, true); });
+  // Ort: Rad mit den üblichen Orten (alphabetisch) füllt das Textfeld; anderer Text stellt das Rad auf „Freitext“
+  const ortF = $('sheetin').querySelector('[data-f="ort"]'), OL = ['Burgschwalbach','Hahnstätten','Mudershausen','Schiesheim','Zollhaus'];
+  const wOrt = makeWheel($('ortw'), v => { if (v) ortF.value = v; });
+  const ortRad = () => wOrt.set(OL.find(o => o.toLowerCase() === ortF.value.trim().toLowerCase()) || '');
+  wOrt.setItems([{v: '', h: '<span style="color:var(--mut);font-weight:500">Freitext</span>'}, ...OL.map(o => ({v: o, h: o}))]); ortRad();
+  ortF.oninput = ortRad;
   let art = e.art;
   const wArt = makeWheel($('artw'), v => { art = v; });
   wArt.setItems(['Brand','überörtlich Brand','BMA','TH','überörtlich TH','Einsatzbereitschaft','Kreisbereitschaft'].map(a => ({v: a, h: ARTBTN[a], c: ARTC[a]})));
