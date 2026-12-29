@@ -117,7 +117,8 @@
   .lgp .n{flex:none;width:20px;text-align:center}
   .pc{font-size:12px;font-weight:400;color:var(--mut);width:32px;text-align:center;margin-left:0}.lgp .c3{flex:none;min-width:0;width:56px;text-align:center}
   .lg span{flex:1}.lg b{min-width:28px;text-align:right}.lg em{min-width:38px;text-align:right;color:var(--mut);font-style:normal}
-  .l2{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
+  .l2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:12px}
+  @media (max-width:439.9px){.legend.l2 .lg{gap:5px;font-size:12.5px}.legend.l2 .lg span{min-width:0;overflow-wrap:anywhere}.legend.l2 .lg b{min-width:20px}.legend.l2 .lg em{min-width:28px}}
   .hb{display:grid;grid-template-columns:150px 1fr 30px;align-items:center;gap:8px;font-size:13.5px;margin:7px 0}
   .hb span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hb div{background:#33353c;border-radius:6px;height:16px}
@@ -334,6 +335,10 @@
   #karte .leaflet-control-attribution{background:rgba(18,19,23,.8);color:#9ca0ab;font-size:10px}
   #karte .leaflet-control-attribution a{color:#9ca0ab}
   #kgr{position:absolute;top:10px;right:10px;width:44px;height:44px;margin:0;padding:0;border-radius:14px;background:rgba(42,45,53,.95);font-size:19px;z-index:2}
+  #krand{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+  #krand button{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;padding:0;border-radius:50%;border:2px solid #fff;font-size:12px;font-weight:800;line-height:1;color:#fff;pointer-events:auto}
+  #krand button::before{content:'';position:absolute;inset:-9px}
+  #krand i{position:absolute;left:50%;top:50%;width:0;height:0;margin:-5px 0 0 -4px;border:5px solid transparent;border-left:8px solid #fff;border-right:0;pointer-events:none}
   .kp{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;background:rgba(37,99,235,.88);border:2px solid #fff;color:#fff;font-weight:800;font-size:13px;position:relative}
   .kp span{position:absolute;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:700;text-shadow:0 0 3px #000,0 0 3px #000,0 0 3px #000}
   .kp span.l{top:50%;left:auto;right:calc(100% + 5px);transform:translateY(-50%)}
@@ -382,7 +387,7 @@
   <div class="card"><h3>Zeiten und Mannschaft</h3><div id="c-zeit"></div></div>
   <div class="card"><h3>Alarme nach Wochentag und Uhrzeit</h3><div id="c-std"></div></div>
   <div class="card"><h3>Einsätze pro Monat</h3><div id="c-mon"></div></div>
-  <div class="card"><h3>Einsatzorte</h3><div id="kwrap"><div id="karte"></div><button type="button" id="kgr" aria-label="Karte groß oder klein">⤢</button><button type="button" id="khy">Löschwasser</button><div id="kle"></div></div><div class="mut mz" id="kinfo"></div></div>
+  <div class="card"><h3>Einsatzorte</h3><div id="kwrap"><div id="karte"></div><div id="krand"></div><button type="button" id="kgr" aria-label="Karte groß oder klein">⤢</button><button type="button" id="khy">Löschwasser</button><div id="kle"></div></div><div class="mut mz" id="kinfo"></div></div>
 </section>
 
 <section id="t-list" class="on">
@@ -1095,7 +1100,7 @@ function donut(items, pj){
   const cur = donutSvg(items, 1, jahrSel === 'alle' ? 'Alle Jahre' : jahrSel, pj ? 190 : 240);
   const lg = pj
     ? `<div class="legend lgp"><div class="lg mut"><i></i><span></span><em class="c1">${pj}</em><abbr class="ct"></abbr><b class="c2">${jahrSel}</b></div>${leg.map(it => `<div class="lg tip" role="button" tabindex="0" data-art="${esc(it[5])}"><i style="${sw(it)}"></i><span>${esc(it[0])}</span><em class="c1"><span class="n">${it[3]}</span>${ptot ? `<small class="pc">${Math.round(it[3] / ptot * 100)}%</small>` : ''}</em><abbr class="ct">${it[3] === it[1] ? arw('eq', '#9a9ca4') : arw(it[1] > it[3] ? 'up' : 'down', it[1] > it[3] ? '#ef4444' : '#22c55e')}</abbr><b class="c2"><span class="n">${it[1]}</span><small class="pc">${Math.round(it[1] / tot * 100)}%</small></b></div>`).join('')}</div>`
-    : `<div class="legend l2">${items.filter(i => i[1] > 0).map(it => `<div class="lg tip" role="button" tabindex="0" data-art="${esc(it[5])}"><i style="${sw(it)}"></i><span>${esc(it[0])}</span><b>${it[1]}</b><em>${Math.round(it[1]/tot*100)}%</em></div>`).join('')}</div>`;
+    : `<div class="legend l2">${items.filter(i => i[1] > 0).map(it => `<div class="lg tip" role="button" tabindex="0" data-art="${esc(it[5])}"><i style="${sw(it)}"></i><span>${esc(it[0]).replace('bereitschaft', '&shy;bereitschaft')}</span><b>${it[1]}</b><em>${Math.round(it[1]/tot*100)}%</em></div>`).join('')}</div>`;
   return `<div class="dn"><div style="display:flex;gap:8px;width:100%;justify-content:center">${ptot ? donutSvg(items, 3, pj, 190) : ''}${cur}</div>${lg}</div>`;
 }
 function colChart(items, color, pv, labs, yax){
@@ -1243,6 +1248,7 @@ function karte(L){
       L_().tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(KM);
       KM.attributionControl.setPrefix('Leaflet');
       KM.on('zoomend', () => { kPunkte(); hyZeig(); });
+      KM.on('move moveend resize', () => { if (!kRandT) kRandT = requestAnimationFrame(() => { kRandT = 0; kRand(); }); });
       KM.pkt = L_().layerGroup().addTo(KM); kObs.disconnect(); karteZeichnen();
     } catch(er) { $('kinfo').textContent = 'Karte braucht eine Internetverbindung.'; }
   }, {rootMargin: '200px'});
@@ -1301,7 +1307,7 @@ function karteZeichnen(){
   $('kinfo').innerHTML = (ADR ? `Farbig: Adresse oder Koordinaten (${adr}) · grau: nur Ort bekannt` : adrFehler ? 'Adressen konnten nicht geladen werden, Einsätze je Ort' : 'Adressen werden geladen …') + (fern.length ? `<br>außerhalb: ${fern.map(o => `${o[0]} (${G.get(o).E.length})`).join(', ')}` : '') + (ohne ? `<br>${ohne} ohne Ortsangabe` : '') +
     (fehlt.length ? `<br><button type="button" class="lnk" id="kfehlt">${fehlt.length} ${fehlt.length === 1 ? 'Adresse' : 'Adressen'} nicht gefunden ›</button>` : '');
   if (fehlt.length) $('kfehlt').onclick = () => einsatzListe('Adresse nicht gefunden', fehlt);
-  karteMitte(); kPunkte(); adrLaden();
+  karteMitte(); kPunkte(); kRand(); adrLaden();
 }
 function kPunkte(){   // Adresspunkte, die sich beim aktuellen Zoom überdecken, werden zusammengefasst
   if (!KM) return; KM.pkt.clearLayers(); const C = [], z = KM.getZoom();
@@ -1319,6 +1325,26 @@ function kPunkte(){   // Adresspunkte, die sich beim aktuellen Zoom überdecken,
       if (weit && $('kwrap').classList.contains('kvoll') && z < 18) { KM.fitBounds(c.P, {padding: [70, 70], maxZoom: 18}); return; }
       const ein = !c.o && !weit && strT(c.E[0]); einsatzListe(`${c.o ? c.o[0] : ein || 'Einsätze'} · ${n}`, [...c.E].sort((a, b) => a.d < b.d ? 1 : -1));
     }).addTo(KM.pkt);
+  });
+}
+let kRandT = 0;
+function kRand(){   // Einsätze außerhalb des Ausschnitts als Punkt am Kartenrand, Pfeil zeigt die Richtung
+  const S = KM.getSize(), gross = $('kwrap').classList.contains('kvoll'), mx = S.x / 2, my = S.y / 2, l = 23, re = S.x - 23, o = 23, u = S.y - 36, R = [];
+  KP.forEach(k => {
+    const p = KM.latLngToContainerPoint(k.p); if (p.x >= 0 && p.x <= S.x && p.y >= 0 && p.y <= S.y) return;
+    const dx = p.x - mx, dy = p.y - my, f = Math.min(dx > 0 ? (re - mx) / dx : dx < 0 ? (l - mx) / dx : Infinity, dy > 0 ? (u - my) / dy : dy < 0 ? (o - my) / dy : Infinity);
+    let x = mx + dx * f, y = my + dy * f;
+    if (y < 72 && (x > S.x - 72 || (gross && x < 150))) { if (x > S.x - 26 || x < 26) y = 72; else x = x > mx ? S.x - 72 : 150; }   // Knöpfe oben frei lassen
+    const g = R.find(g => Math.hypot(g.x - x, g.y - y) < 32); if (g) { g.K.push(k); g.E.push(...k.E); } else R.push({x, y, w: Math.atan2(dy, dx), K: [k], E: [...k.E]});
+  });
+  $('krand').innerHTML = R.map((g, i) => {
+    const arten = new Set(g.E.map(e => ARTC[e.art])), f = g.K.every(k => k.o) ? '#5a5e69' : arten.size === 1 ? [...arten][0] : '#2563eb';
+    return `<button type="button" data-i="${i}" style="left:${g.x}px;top:${g.y}px;background:${f}" aria-label="${g.E.length} ${g.E.length === 1 ? 'Einsatz' : 'Einsätze'} außerhalb der Karte">${g.E.length}<i style="transform:rotate(${g.w}rad) translateX(18px)"></i></button>`;
+  }).join('');
+  $('krand').querySelectorAll('button').forEach(b => b.onclick = () => {
+    const g = R[b.dataset.i];
+    if (!gross) { if (g.E.length === 1) ansicht(g.E[0].id); else einsatzListe(`Außerhalb · ${g.E.length}`, [...g.E].sort((a, b) => a.d < b.d ? 1 : -1)); return; }
+    KM.fitBounds(g.K.map(k => k.p), {padding: [80, 80], maxZoom: Math.max(14, Math.min(KM.getZoom(), 16))});   // große Karte: dorthin springen
   });
 }
 function karteMitte(){ if (!KM) return; KM.invalidateSize(); const P = KP.map(k => k.p).filter((p, i, A) => A.length < 2 || (p[1] > 8.03 && p[1] < 8.12 && p[0] > 50.26 && p[0] < 50.33)); if (P.length) KM.fitBounds(P, {paddingTopLeft: [100, 34], paddingBottomRight: [92, 44], maxZoom: 14, animate: false}); }
@@ -1588,16 +1614,17 @@ const odLoad = () => { try { return JSON.parse(localStorage.getItem('ff_od') || 
 const odMsg = (t, c) => { const o = $('odstat'); o.textContent = t; o.className = 'mut' + (c ? ' ' + c : ''); };   // ok = grün, act = blau (läuft), err = rot
 const odStatus = () => { const v = !!odLoad().rt; odMsg(v ? 'Mit OneDrive verbunden.' : 'Nicht verbunden.', v ? 'ok' : ''); $('odlogin').textContent = v ? 'Verbindung trennen' : 'Mit OneDrive verbinden'; };
 const b64u = a => btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-async function odLogin(){   // Anmeldung mit PKCE, ohne Geheimnis in der App
+async function odLogin(zurueck){   // Anmeldung mit PKCE, ohne Geheimnis in der App
   const ver = b64u(crypto.getRandomValues(new Uint8Array(48))), st = b64u(crypto.getRandomValues(new Uint8Array(16)));
   const chal = b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ver)));
   localStorage.setItem('od_ver', ver); localStorage.setItem('od_state', st);
+  if (zurueck) localStorage.setItem('od_back', zurueck); else localStorage.removeItem('od_back');   // Einsatz, der nach der Anmeldung wieder aufgeht
   location.href = OD.auth + '/authorize?' + new URLSearchParams({client_id: OD.cid, response_type: 'code', redirect_uri: OD.redirect, response_mode: 'query', scope: OD.scope, state: st, code_challenge: chal, code_challenge_method: 'S256', prompt: 'select_account'});
 }
 async function odTokenReq(p){
   const r = await fetch(OD.auth + '/token', {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: new URLSearchParams({client_id: OD.cid, scope: OD.scope, ...p})});
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error('Microsoft: ' + String(j.error_description || j.error || r.status).split('\r')[0].slice(0, 160));
+  if (!r.ok) throw Object.assign(new Error('Microsoft: ' + String(j.error_description || j.error || r.status).split('\r')[0].slice(0, 160)), {abgelaufen: r.status === 400 || r.status === 401});
   localStorage.setItem('ff_od', JSON.stringify({at: j.access_token, exp: Date.now() + (j.expires_in - 60) * 1000, rt: j.refresh_token || odLoad().rt}));
 }
 async function odRueckkehr(){   // Rückkehr von der Microsoft-Anmeldung (?code=...)
@@ -1615,7 +1642,8 @@ async function odToken(){
   const t = odLoad(); if (t.at && t.exp > Date.now()) return t.at;
   if (!t.rt) throw new Error('Nicht verbunden. In den Einstellungen mit OneDrive verbinden.');
   try { await odTokenReq({grant_type: 'refresh_token', refresh_token: t.rt}); }
-  catch(e) { localStorage.removeItem('ff_od'); odStatus(); throw new Error('Anmeldung abgelaufen. Bitte neu mit OneDrive verbinden.'); }
+  catch(e) { if (!e.abgelaufen) throw e;   // nur offline oder gestört: angemeldet bleiben
+    localStorage.removeItem('ff_od'); odStatus(); throw new Error('Anmeldung abgelaufen. Bitte neu mit OneDrive verbinden.'); }
   return odLoad().at;
 }
 async function odFetch(path, opt = {}){
@@ -1623,7 +1651,7 @@ async function odFetch(path, opt = {}){
   if (!r.ok) { let m = ''; try { m = (await r.json()).error.message; } catch(e) {} throw new Error('OneDrive ' + r.status + (m ? ': ' + String(m).slice(0, 140) : '')); }
   return r;
 }
-$('odlogin').onclick = () => { if (odLoad().rt) { localStorage.removeItem('ff_od'); odStatus(); } else odLogin().catch(e => odMsg(e.message, 'err')); };   // ein Knopf: verbinden / trennen
+$('odlogin').onclick = () => { if (odLoad().rt) { localStorage.removeItem('ff_od'); odStatus(); } else odLogin('').catch(e => odMsg(e.message, 'err')); };   // ein Knopf: verbinden / trennen
 async function hpFotosAlle(){   // Homepage-Fotos aller Einsätze nach OneDrive übernehmen
   if (!odLoad().rt) { odMsg('Fotos nicht übernommen: nicht mit OneDrive verbunden.', 'err'); return; }
   odMsg('Homepage-Fotos werden übernommen …', 'act'); let n = 0;
@@ -1729,7 +1757,11 @@ function bilBox(e, bearb){
     (bearb ? '<button type="button" id="bilplus" style="margin-top:10px">Foto hinzufügen</button><input type="file" id="bilfile" accept="image/*" multiple hidden>' : '');
   box.querySelectorAll('.b').forEach(d => {
     const n = d.dataset.n;
-    bilBlob(bfd(e), n).then(b => { const im = new Image(); im.alt = ''; im.src = URL.createObjectURL(b); im.onclick = () => bilGross(e, alle, alle.indexOf(n)); d.firstChild.replaceWith(im); }).catch(() => { d.firstChild.textContent = 'nicht ladbar'; });
+    bilBlob(bfd(e), n).then(b => { const im = new Image(); im.alt = ''; im.src = URL.createObjectURL(b); im.onclick = () => bilGross(e, alle, alle.indexOf(n)); d.firstChild.replaceWith(im); }).catch(() => { d.firstChild.textContent = 'nicht ladbar';
+      if (odLoad().rt || bilAkt !== e.id || !box.isConnected || $('odlink')) return;
+      box.insertAdjacentHTML('beforeend', '<button type="button" class="lnk" id="odlink">Mit OneDrive verbinden ›</button>');
+      $('odlink').onclick = () => { if (bearb && !confirm('Nicht gespeicherte Änderungen gehen verloren. Trotzdem anmelden?')) return; odLogin(e.id).catch(er => { $('odlink').textContent = er.message; }); };
+    });
     const x = d.querySelector('.x');
     if (x) x.onclick = async () => {
       if (!confirm('Foto löschen?')) return;
@@ -1806,7 +1838,7 @@ function renderAll(){
   const ok = !!needCfg();
   document.body.classList.toggle('locked', !ok);
   if (ok) { bmaErgaenzen(); renderList(); renderDash(); }
-  else { $('elist').innerHTML = ''; ['kpis','c-art','c-jahr','c-zeit','c-hf','c-tv','c-std','c-mon','kinfo','ires'].forEach(i => $(i).innerHTML = ''); if (KM) KM.pkt.clearLayers(); }
+  else { $('elist').innerHTML = ''; ['kpis','c-art','c-jahr','c-zeit','c-hf','c-tv','c-std','c-mon','kinfo','ires'].forEach(i => $(i).innerHTML = ''); if (KM) { KP = []; KM.pkt.clearLayers(); kRand(); } }
   zeigeStand();
 }
 const TABS = ['t-dash','t-list','t-set'];   // Wischreihenfolge; t-imp hat keinen Nav-Button und wird über die Einstellungen geöffnet
@@ -1863,7 +1895,9 @@ $('fsauto').onchange = () => saveCfg({vollbild: $('fsauto').checked});
   pdfKnopf();
   renderAll();
   tab(localStorage.getItem('ff_tab') || 't-list');
-  odStatus(); odRueckkehr().then(b => { if (b) tab('t-set'); });
+  odStatus(); odRueckkehr().then(b => { if (!b) return;
+    const id = localStorage.getItem('od_back'); localStorage.removeItem('od_back');
+    if (id && odLoad().rt && needCfg() && DB.items.some(e => e.id === id && !e.del)) { odStatus(); ansicht(id); } else tab('t-set'); });
   autoSync();
 })();
 </script>
