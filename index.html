@@ -355,6 +355,11 @@
   #kle i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 5px 0 0;border:1px solid #fff}
   #kle a{color:#60a5fa}
 
+  .g2>div{min-width:0}
+  .ortb{position:relative}
+  .ortb input{position:absolute;inset:0;height:100%;margin:0;box-sizing:border-box;opacity:0;pointer-events:none}
+  .ortb input:focus{opacity:1;pointer-events:auto}
+  .ortb .wi span{overflow:hidden;text-overflow:ellipsis;padding:0 8px}
   #tptxt{width:100%;background:#33353c;box-sizing:border-box;margin:0;text-align:center;font-size:20px;font-weight:700;padding:11px;border-radius:14px;font-variant-numeric:tabular-nums}
   #tperr{margin:8px 0;min-height:17px;font-size:13px}
 
@@ -984,8 +989,7 @@ function edit(id){
   };
   openSheet(`<button type="button" class="sheet-x" id="ex">✕</button><div class="sheet-t">${fmtDat(e.d)}&ensp;·&ensp;${esc(e.sw)}&ensp;·&ensp;<a href="${esc(e.hp && e.hp.url || 'https://www.feuerwehr-burgschwalbach.de/einsatzabteilung/einsaetze/')}" target="_blank" rel="noopener" style="color:#60a5fa;font-size:15px;font-weight:600;white-space:nowrap;text-decoration:none">Einsatz öffnen ↗</a></div>
     <div class="g2"><div><label>Datum</label>${inp('d', e.d, 'date')}</div><div><label>Alarm</label>${inp('alarm', e.alarm)}</div>
-    <div><label>Ort</label><div class="wheel nd" id="ortw"></div></div><div><label>Ort als Freitext</label>${inp('ort', e.ort)}</div>
-    <div style="grid-column:1/-1"><label>Straße</label>${inp('str', strT(e))}</div>
+    <div><label>Ort</label><div class="ortb"><div class="wheel nd" id="ortw"></div>${inp('ort', e.ort)}</div></div><div><label>Straße</label>${inp('str', strT(e))}</div>
     <div style="grid-column:1/-1"><label>Koordinaten (für die Karte)</label><input data-f="geo" id="egeo" value="${esc((geoVon(e) || []).join(', '))}" placeholder="z. B. 50.283426, 8.054505" autocomplete="off" aria-describedby="egeoerr"><div id="egeoerr" class="warn" aria-live="polite" style="font-size:13px;margin-top:4px;text-align:center"></div></div>
     <div><label>Stichwort</label>${inp('sw', e.sw)}</div><div><label>Einsatzart</label><div class="wheel nd" id="artw"></div></div>
     <div style="grid-column:1/-1"><label>Meldebild</label>${inp('mb', e.mb)}</div>
@@ -999,12 +1003,19 @@ function edit(id){
     <div class="mut" style="margin-top:10px">Homepage: ${e.hp ? `${e.hp.ges ?? '?'} Kräfte (${e.hp.agt ?? '?'} AGT, <b style="color:#fff">${e.hp.rs ?? '?'} RS</b>) · Nr. ${esc(e.hp.nr || '')} · <a href="${esc(e.hp.url)}" target="_blank" rel="noopener" style="color:#60a5fa">öffnen</a>` : 'noch nicht gefunden'}</div>`);
   bilBox(e, true);
   hpBilder(e).then(k => { if (k && bilAkt === e.id && $('bilbox')) bilBox(e, true); });
-  // Ort: Rad mit den üblichen Orten (alphabetisch) füllt das Textfeld; anderer Text stellt das Rad auf „Freitext“
+  // Ort: ein Feld für beides. Drehen wählt einen üblichen Ort, Antippen öffnet das Textfeld für Freitext
   const ortF = $('sheetin').querySelector('[data-f="ort"]'), OL = ['Burgschwalbach','Hahnstätten','Mudershausen','Schiesheim','Zollhaus'];
-  const wOrt = makeWheel($('ortw'), v => { if (v) ortF.value = v; });
-  const ortRad = () => wOrt.set(OL.find(o => o.toLowerCase() === ortF.value.trim().toLowerCase()) || '');
-  wOrt.setItems([{v: '', h: '<span style="color:var(--mut);font-weight:500">Freitext</span>'}, ...OL.map(o => ({v: o, h: o}))]); ortRad();
-  ortF.oninput = ortRad;
+  ortF.setAttribute('aria-label', 'Ort'); ortF.autocomplete = 'off'; ortF.enterKeyHint = 'done';
+  const wOrt = makeWheel($('ortw'), v => { ortF.value = v; });
+  let frei = '';   // eigener Text bleibt als erster Eintrag im Rad
+  const ortRad = () => {
+    const v = ortF.value.trim(), o = OL.find(o => o.toLowerCase() === v.toLowerCase());
+    if (o) ortF.value = o; else frei = v;
+    wOrt.setItems([{v: frei, h: `<span>${esc(frei) || '–'}</span>`}, ...OL.map(o => ({v: o, h: o}))]); wOrt.set(o || frei);
+  };
+  ortRad();
+  $('ortw').addEventListener('click', ev => { ev.stopPropagation(); ortF.focus(); ortF.select(); }, true);
+  ortF.onblur = ortRad; ortF.onkeydown = ev => { if (ev.key === 'Enter') ortF.blur(); };
   let art = e.art;
   const wArt = makeWheel($('artw'), v => { art = v; });
   wArt.setItems(['Brand','überörtlich Brand','BMA','TH','überörtlich TH','Einsatzbereitschaft','Kreisbereitschaft'].map(a => ({v: a, h: ARTBTN[a], c: ARTC[a]})));
