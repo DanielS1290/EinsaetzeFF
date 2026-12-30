@@ -682,9 +682,21 @@ const alarmZ = e => e.alarm || (e.m && e.m.al) || (e.t && e.t.al) || '';
 const werktags = e => { const t = new Date(e.d + 'T12:00:00').getDay(), h = parseInt(alarmZ(e)); return t >= 1 && t <= 5 && h >= 8 && h < 17; };   // Mo–Fr 08:00–17:00
 const personal = e => ['m','t'].reduce((s, k) => s + (e[k] && e[k].s3 ? e[k].ges || 0 : 0), 0);   // 0 = Stärke nicht bekannt
 // Koordinaten: eigenes Feld e.geo („50.283426, 8.054505“); früher ins Straßenfeld getippte werden ebenso erkannt
+function plusP(t){   // Plus Code aus Google Maps („73MH+9F8 Burgschwalbach“ oder lang „9F2C73MH+9F8“) → [lat, lon] oder null
+  const m = String(t || '').trim().match(/^([2-9CFGHJMPQRVWX]{4}|[2-9CFGHJMPQRVWX]{8})\+([2-9CFGHJMPQRVWX]{2,7})(?:[\s,]+(.*))?$/i); if (!m) return null;
+  const A = '23456789CFGHJMPQRVWX', o = ORTE.find(o => o[1].test(m[3] || '')) || ORTE[0], ref = [o[2], o[3]];   // kurzer Code gilt relativ zum genannten Ort
+  let c = (m[1] + m[2]).toUpperCase(); const kurz = m[1].length === 4;
+  if (kurz) { const a = ref[0] + 90, b = ref[1] + 180; c = A[Math.floor(a / 20)] + A[Math.floor(b / 20)] + A[Math.floor(a % 20)] + A[Math.floor(b % 20)] + c; }
+  let la = -90, lo = -180, h = 20, w = 20;
+  for (let i = 0; i < 10; i += 2) { if (i) { h /= 20; w /= 20; } la += A.indexOf(c[i]) * h; lo += A.indexOf(c[i + 1]) * w; }
+  for (const z of c.slice(10)) { h /= 5; w /= 4; const n = A.indexOf(z); la += Math.floor(n / 4) * h; lo += n % 4 * w; }
+  la += h / 2; lo += w / 2;
+  if (kurz) { if (la - ref[0] > .5) la--; else if (ref[0] - la > .5) la++; if (lo - ref[1] > .5) lo--; else if (ref[1] - lo > .5) lo++; }
+  return [+la.toFixed(6), +lo.toFixed(6)];
+}
 function geoP(t){   // Text → [lat, lon] oder null; auch „50,283426 8,054505“ und vertauschte Reihenfolge
-  const m = String(t || '').trim().match(/^[(\s]*(\d{1,2}[.,]\d{2,})\s*°?\s*[NO]?\s*[,;\s]\s*(\d{1,2}[.,]\d{2,})\s*°?\s*[EON]?[)\s]*$/i); if (!m) return null;
-  let [a, b] = [m[1], m[2]].map(x => parseFloat(x.replace(',', '.'))); if (a < b) [a, b] = [b, a];
+  const m = String(t || '').trim().match(/^[(\s]*(\d{1,2}[.,]\d{2,})\s*°?\s*[NO]?\s*[,;\s]\s*(\d{1,2}[.,]\d{2,})\s*°?\s*[EON]?[)\s]*$/i), pc = m ? null : plusP(t); if (!m && !pc) return null;
+  let [a, b] = pc || [m[1], m[2]].map(x => parseFloat(x.replace(',', '.'))); if (a < b) [a, b] = [b, a];
   return a >= 47 && a <= 55.1 && b >= 5.8 && b <= 15.1 ? [a, b] : null;   // nur Deutschland
 }
 const geoVon = e => geoP(e.geo) || geoP(e.str);
@@ -990,7 +1002,7 @@ function edit(id){
   openSheet(`<button type="button" class="sheet-x" id="ex">✕</button><div class="sheet-t">${fmtDat(e.d)}&ensp;·&ensp;${esc(e.sw)}&ensp;·&ensp;<a href="${esc(e.hp && e.hp.url || 'https://www.feuerwehr-burgschwalbach.de/einsatzabteilung/einsaetze/')}" target="_blank" rel="noopener" style="color:#60a5fa;font-size:15px;font-weight:600;white-space:nowrap;text-decoration:none">Einsatz öffnen ↗</a></div>
     <div class="g2"><div><label>Datum</label>${inp('d', e.d, 'date')}</div><div><label>Alarm</label>${inp('alarm', e.alarm)}</div>
     <div><label>Ort</label><div class="ortb"><div class="wheel nd" id="ortw"></div>${inp('ort', e.ort)}</div></div><div><label>Straße</label>${inp('str', strT(e))}</div>
-    <div style="grid-column:1/-1"><label>Koordinaten (für die Karte)</label><input data-f="geo" id="egeo" value="${esc((geoVon(e) || []).join(', '))}" placeholder="z. B. 50.283426, 8.054505" autocomplete="off" aria-describedby="egeoerr"><div id="egeoerr" class="warn" aria-live="polite" style="font-size:13px;margin-top:4px;text-align:center"></div></div>
+    <div style="grid-column:1/-1"><label>Koordinaten (für die Karte)</label><input data-f="geo" id="egeo" value="${esc((geoVon(e) || []).join(', '))}" placeholder="Koordinaten oder Plus Code aus Maps" autocomplete="off" aria-describedby="egeoerr"><div id="egeoerr" class="warn" aria-live="polite" style="font-size:13px;margin-top:4px;text-align:center"></div></div>
     <div><label>Stichwort</label>${inp('sw', e.sw)}</div><div><label>Einsatzart</label><div class="wheel nd" id="artw"></div></div>
     <div style="grid-column:1/-1"><label>Meldebild</label>${inp('mb', e.mb)}</div>
     <div style="grid-column:1/-1"><label>Bemerkung</label>${inp('anl', e.anl)}</div></div>
@@ -1042,10 +1054,11 @@ function edit(id){
     DB.dirty = true; saveDB(); closeSheet(); renderAll(); autoSync();
   };
   $('egeo').oninput = () => { $('egeoerr').textContent = ''; };
+  $('egeo').onchange = () => { const k = geoP($('egeo').value); if (k) $('egeo').value = k.join(', '); };   // Plus Code gleich umrechnen
   $('esave').onclick = () => {
     const sf = $('sheetin').querySelector('[data-f="str"]'), g = $('egeo');
     if (geoP(sf.value)) { if (!g.value.trim()) g.value = sf.value; sf.value = ''; }   // Koordinaten im Straßenfeld gehören ins eigene Feld
-    if (g.value.trim()) { const k = geoP(g.value); if (!k) { $('egeoerr').textContent = 'Koordinaten nicht erkannt, z. B. 50.283426, 8.054505'; g.scrollIntoView({block: 'center'}); return; } g.value = k.join(', '); }
+    if (g.value.trim()) { const k = geoP(g.value); if (!k) { $('egeoerr').textContent = 'Nicht erkannt, z. B. 50.283426, 8.054505 oder 73MH+9F8 Burgschwalbach'; g.scrollIntoView({block: 'center'}); return; } g.value = k.join(', '); }
     const had = {m: !!e.m, t: !!e.t};
     $('sheetin').querySelectorAll('[data-f]').forEach(el => {
       const [a, b] = el.dataset.f.split('.'), v = el.value.trim();
