@@ -55,7 +55,6 @@
   table.zt td.zr,table.zt th.zr{position:sticky;left:0;background:var(--card);width:22px!important;min-width:22px;max-width:22px;padding:0!important;text-align:left;vertical-align:middle;z-index:2}
   table.zt td.zl0{left:21px;z-index:3}
   .zs{display:inline-block;transform:translateX(-21px);margin-right:-21px}
-  .bis{display:inline-block;width:21px}
   table.zt td.zr0{z-index:1}
   table.zt tr.lw td,table.zt td.lw{border-bottom-color:#5a5e69}
   table.zt tr.nb td{border-bottom:none}
@@ -291,6 +290,12 @@
   #t-set .card label:first-of-type{margin-top:0}
   #t-set .card input:not([type=checkbox]),#t-set .card button:not(.primary):not(.red){background:var(--soft)}
   #t-set .card button:last-child{margin-bottom:0}
+  #t-set summary{list-style:none;position:relative;cursor:pointer;margin:-16px;padding:16px;-webkit-tap-highlight-color:transparent}
+  #t-set summary::-webkit-details-marker{display:none}
+  #t-set .card summary h2{margin:0}
+  #t-set summary::after{content:'';position:absolute;right:22px;top:50%;width:8px;height:8px;margin-top:-7px;border:solid var(--mut);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);transition:transform .2s}
+  #t-set details[open] summary::after{transform:rotate(225deg);margin-top:-2px}
+  #t-set details[open] summary{margin-bottom:0;padding-bottom:12px}
   #t-set .card label.chk{margin:14px 0 4px}
   #t-set .card h2+label.chk{margin-top:0}
   input[type=checkbox]{-webkit-appearance:none;appearance:none;position:relative;width:44px;height:26px;padding:0;border-radius:999px;background:#3a3e49;cursor:pointer;transition:background-color .2s}
@@ -413,15 +418,14 @@
 
 <section id="t-set">
   <h1>Einstellungen</h1>
-  <div class="card">
+  <div class="card"><button id="goimp" type="button" style="margin:0">Import öffnen</button></div>
+
+  <details class="card" id="ghbox"><summary><h2>GitHub-Zugang</h2></summary>
   <label>Daten-Repo (Besitzer/Name)</label>
   <input id="repo" placeholder="DanielS1290/EinsaetzeFF_data">
   <label>GitHub-Token</label>
   <input id="token" type="password" placeholder="github_pat_...">
-
-  <button id="goimp" type="button" style="margin:14px 0 6px">Import öffnen</button>
-
-  </div>
+  </details>
 
   <div class="card">
   <h2>Anzeige</h2>
@@ -430,11 +434,10 @@
 
   </div>
 
-  <div class="card">
-  <h2>Jahresbericht</h2>
+  <details class="card"><summary><h2>Jahresbericht</h2></summary>
   <button type="button" id="pdfjahr" style="margin-top:0"></button>
   <button type="button" class="primary" id="pdfbtn">Als PDF speichern</button>
-  </div>
+  </details>
 
   <div class="card">
   <h2>Repository</h2>
@@ -455,10 +458,9 @@
 
   </div>
 
-  <div class="card">
-  <h2>Lokale Daten</h2>
+  <details class="card"><summary><h2>Lokale Daten</h2></summary>
   <button id="reset" class="red">Lokale Daten löschen und neu aus dem Repo laden</button>
-  </div>
+  </details>
   <div class="mut" style="margin-top:16px;text-align:center" id="ver"></div>
 </section>
 
@@ -471,7 +473,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.30-3';
+const VERSION = '26.12.30-4';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -1208,16 +1210,13 @@ function kennzahlen(L){   // wie „Ber.Übersicht“ in der Excel; k.n = Anzahl
   setz(PWERK, LP.filter(werktags).map(personal), fmt1);
   setz('RS', L.map(rsGes), fmt1);
   k['Einsatzdauer'] = hhmm(L.reduce((s, e) => s + Math.max(...['m','t'].map(x => e[x] && !np(e, x, 'al') && !np(e, x, 's2') ? dif(alarmZ(e), e[x].s2) || 0 : 0)), 0));
-  // S4 bis S1 des Fahrzeugs, das am längsten vor Ort war; „–“, wenn bei über der Hälfte der Einsätze S1 fehlt
-  const V = L.filter(e => ['m','t'].some(x => e[x] && e[x].s4)), D = V.map(e => Math.max(...['m','t'].map(x => zdif(e, x, 's4', 's1') || 0))).filter(d => d > 0);
-  k['Einsatzstelle'] = D.length && D.length * 2 >= V.length ? hhmm(D.reduce((s, d) => s + d, 0)) : '–';
   return k;
 }
 const PWERK = 'P. Werkt. 08:00 - 17:00';
-const ZLAB = {'→ S3': 'bis S3', '→ S4 IN': 'bis S4', '→ S4 ÜB': 'bis S4', 'Anfahrt IN': 'S3 → S4', 'Anfahrt ÜB': 'S3 → S4', 'Einsatzdauer': 'Einsatzdauer (h)', 'Einsatzstelle': 'An Einsatzstelle (h)'};
+const ZLAB = {'→ S3': 'bis S3', '→ S4 IN': 'bis S4', '→ S4 ÜB': 'bis S4', 'Anfahrt IN': 'S3 → S4', 'Anfahrt ÜB': 'S3 → S4', 'Einsatzdauer': 'Einsatzdauer (h)'};
 const zlab = n => esc(ZLAB[n] || n).replace(/S3/g, '<span class="s3">S3</span>').replace(/S4/g, '<span class="s4">S4</span>').replace(/→/g, '<span class="ar">→</span>');
 const zv = v => { if (typeof v !== 'string') return null; const m = v.match(/^(\d+):(\d+)/); if (m) return +m[1] * 60 + +m[2]; const x = parseFloat(v.replace(/\./g, '').replace(',', '.')); return isNaN(x) ? null : x; };
-const zdir = n => /^Einsatz(dauer|stelle)/.test(n) ? 0 : /→ S|Anfahrt/.test(n) ? -1 : 1;   // -1: weniger ist besser (Zeiten), +1: mehr ist besser (Mannschaft)
+const zdir = n => /^Einsatzdauer/.test(n) ? 0 : /→ S|Anfahrt/.test(n) ? -1 : 1;   // -1: weniger ist besser (Zeiten), +1: mehr ist besser (Mannschaft)
 const ztrend = (n, a, b) => { const x = zv(a), y = zv(b), d = zdir(n); if (x == null || y == null || !d) return ''; if (x === y) return arw('eq', '#9a9ca4'); return arw(y > x ? 'up' : 'down', (y - x) * d > 0 ? '#22c55e' : '#ef4444'); };
 function zfit(){   // Fahrzeug-Zeilen in der Mitte halten, Tabelle beim ersten Anzeigen ganz rechts
   const c = $('c-zeit'), t = c.querySelector('.tscroll'); if (!t || !t.clientWidth) return;
@@ -1459,11 +1458,11 @@ function renderDash(){
   // Zeiten: immer alle Jahre mit Zeiten, unabhängig vom gewählten Zeitraum
   const cols = [...new Set(all.map(e => e.d.slice(0,4)))].sort();
   const K = cols.map(j => kennzahlen(all.filter(e => e.d.startsWith(j))));
-  const grp = {'08/44 (MLF)': n => n.startsWith('MLF'), '08/19 (MTF)': n => n.startsWith('MTF'), 'Gesamt': n => !/^M[LT]F/.test(n)};
+  const grp = {'08/44 (MLF)': n => n.startsWith('MLF'), '08/19 (MTF)': n => n.startsWith('MTF'), 'Gesamt an Einsatzstelle': n => !/^M[LT]F/.test(n)};
   const names = K.length ? Object.keys(K[0]) : [];
   $('c-zeit').innerHTML = K.length ? `<div class="tscroll"><table class="zt"><tr><th class="zr"></th><th class="zl"></th>${cols.map((j, i) => (i ? '<th class="ta"></th>' : '') + `<th${j === jahrSel ? ' style="color:#fff"' : ''}>${j}</th>`).join('')}</tr>` +
     Object.entries(grp).map(([g, f]) => `<tr class="grp"><td colspan="${cols.length * 2 + 1}"><div class="gv">${g}</div></td></tr>` +
-      names.filter(f).map(n => `<tr${/→ S3$|→ S4 (IN|ÜB)$/.test(n) ? ' class="lw"' : /Besatzung$/.test(n) ? ' class="nb"' : ''}>${/Anfahrt IN$/.test(n) ? '<td class="zr lw" rowspan="2"><span class="rot">innerö.</span></td>' : /Anfahrt ÜB$/.test(n) ? '<td class="zr lw" rowspan="2"><span class="rot">überö.</span></td>' : /→ S4 (IN|ÜB)$/.test(n) ? '' : /→ S4 (IN|ÜB)$/.test(n) ? '' : '<td class="zr zr0"></td>'}<td class="zl${/(Anfahrt|→ S4) (IN|ÜB)$/.test(n) ? '' : ' zl0'}">${/(Anfahrt|→ S4) (IN|ÜB)$/.test(n) ? zlab(n.replace(/^M[LT]F /, '')) : '<span class="zs">' + zlab(n.replace(/^M[LT]F /, '')).replace(/^bis /, '<span class="bis">bis</span>') + '</span>'}</td>${K.map((k, i) => (i ? `<td class="ta">${ztrend(n, K[i - 1][n], k[n])}</td>` : '') + `<td>${k[n].replace(/ h$/, '')}</td>`).join('')}</tr>`).join('')).join('') +
+      names.filter(f).map(n => `<tr${/→ S3$|→ S4 (IN|ÜB)$/.test(n) ? ' class="lw"' : /Besatzung$/.test(n) ? ' class="nb"' : ''}>${/Anfahrt IN$/.test(n) ? '<td class="zr lw" rowspan="2"><span class="rot">innerö.</span></td>' : /Anfahrt ÜB$/.test(n) ? '<td class="zr lw" rowspan="2"><span class="rot">überö.</span></td>' : /→ S4 (IN|ÜB)$/.test(n) ? '' : /→ S4 (IN|ÜB)$/.test(n) ? '' : '<td class="zr zr0"></td>'}<td class="zl${/^M[LT]F /.test(n) ? '' : ' zl0'}">${/^M[LT]F /.test(n) ? zlab(n.replace(/^M[LT]F /, '')) : '<span class="zs">' + zlab(n.replace(/^M[LT]F /, ''))+ '</span>'}</td>${K.map((k, i) => (i ? `<td class="ta">${ztrend(n, K[i - 1][n], k[n])}</td>` : '') + `<td>${k[n].replace(/ h$/, '')}</td>`).join('')}</tr>`).join('')).join('') +
     '</table></div>' : '<div class="mut">Keine Daten</div>';
   const NP = npListe(L);
   if (NP.length) { $('c-zeit').insertAdjacentHTML('beforeend', `<button type="button" class="lnk" id="npbtn">${NP.length} ${NP.length === 1 ? 'Einsatz' : 'Einsätze'} mit nicht gewerteten Zeiten (${jahrSel === 'alle' ? 'alle Jahre' : jahrSel}) ›</button>`); $('npbtn').onclick = () => einsatzListe('Nicht gewertete Zeiten', NP); }
@@ -1927,6 +1926,7 @@ $('fsauto').onchange = () => saveCfg({vollbild: $('fsauto').checked});
   saveDB();
   $('ver').textContent = 'Version ' + VERSION;
   pdfKnopf();
+  if (!c.token) $('ghbox').open = true;   // ohne Token gleich sichtbar
   renderAll();
   tab(localStorage.getItem('ff_tab') || 't-list');
   odStatus(); odRueckkehr().then(b => { if (!b) return;
