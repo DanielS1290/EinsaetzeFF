@@ -1458,7 +1458,7 @@ function renderDash(){
   // Zeiten: immer alle Jahre mit Zeiten, unabhängig vom gewählten Zeitraum
   const cols = [...new Set(all.map(e => e.d.slice(0,4)))].sort();
   const K = cols.map(j => kennzahlen(all.filter(e => e.d.startsWith(j))));
-  const grp = {'08/44 (MLF)': n => n.startsWith('MLF'), '08/19 (MTF)': n => n.startsWith('MTF'), 'Gesamt an Einsatzstelle': n => !/^M[LT]F/.test(n)};
+  const grp = {'08/44 (MLF)': n => n.startsWith('MLF'), '08/19 (MTF)': n => n.startsWith('MTF'), 'An Einsatzstelle': n => !/^M[LT]F/.test(n)};
   const names = K.length ? Object.keys(K[0]) : [];
   $('c-zeit').innerHTML = K.length ? `<div class="tscroll"><table class="zt"><tr><th class="zr"></th><th class="zl"></th>${cols.map((j, i) => (i ? '<th class="ta"></th>' : '') + `<th${j === jahrSel ? ' style="color:#fff"' : ''}>${j}</th>`).join('')}</tr>` +
     Object.entries(grp).map(([g, f]) => `<tr class="grp"><td colspan="${cols.length * 2 + 1}"><div class="gv">${g}</div></td></tr>` +
