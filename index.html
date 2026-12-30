@@ -1212,7 +1212,7 @@ function kennzahlen(L){   // wie „Ber.Übersicht“ in der Excel; k.n = Anzahl
   k['Einsatzdauer'] = hhmm(L.reduce((s, e) => s + Math.max(...['m','t'].map(x => e[x] && !np(e, x, 'al') && !np(e, x, 's2') ? dif(alarmZ(e), e[x].s2) || 0 : 0)), 0));
   return k;
 }
-const PWERK = 'P. Werkt. 08:00 - 17:00';
+const PWERK = 'Pers. werktags 08-17';
 const ZLAB = {'→ S3': 'bis S3', '→ S4 IN': 'bis S4', '→ S4 ÜB': 'bis S4', 'Anfahrt IN': 'S3 → S4', 'Anfahrt ÜB': 'S3 → S4', 'Einsatzdauer': 'Einsatzdauer (h)'};
 const zlab = n => esc(ZLAB[n] || n).replace(/S3/g, '<span class="s3">S3</span>').replace(/S4/g, '<span class="s4">S4</span>').replace(/→/g, '<span class="ar">→</span>');
 const zv = v => { if (typeof v !== 'string') return null; const m = v.match(/^(\d+):(\d+)/); if (m) return +m[1] * 60 + +m[2]; const x = parseFloat(v.replace(/\./g, '').replace(',', '.')); return isNaN(x) ? null : x; };
