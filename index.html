@@ -477,7 +477,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.29-4';
+const VERSION = '26.12.30-1';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -944,7 +944,7 @@ function ansicht(id){   // kurzer Druck: Einsatz als Bericht ansehen (nur lesen)
   openSheet(`<button type="button" class="sheet-x" id="ex">✕</button><div class="rep">
     <div style="margin:0 0 8px">${badge(e.art)}</div>
     <div class="rt"><span style="color:${swCol(e.sw || '')}">${esc(e.sw || '')}</span>${e.mb ? `<span style="font-weight:500"> · ${esc(mbKurz(e.mb))}</span>` : ''}</div>
-    <div class="rg">${f1('Datum', wd(e.d) + ', ' + fmtDat(e.d))}${f1('Uhrzeit', e.alarm ? e.alarm.slice(0, 8) : '')}${f1('Ort', e.ort)}${f1('Straße', strT(e))}${f1('Koordinaten', geoVon(e) ? geoVon(e).join(', ') : '', 1)}${f1('Meldebild', e.mb, 1)}${f1('Bemerkung', e.anl, 1)}</div>
+    <div class="rg">${f1('Datum', wd(e.d) + ', ' + fmtDat(e.d))}${f1('Uhrzeit', e.alarm ? e.alarm.slice(0, 8) : '')}${f1('Ort', e.ort)}${f1('Straße', strT(e))}${f1('Meldebild', e.mb, 1)}${f1('Bemerkung', e.anl, 1)}</div>
     <div class="fzs">${['m', 't'].map(k => e[k] ? `<div class="fzw">${fz(k)}</div>` : '').join('')}</div>
     ${npListe([e]).length ? '<div class="mut mz"><span class="npx">Durchgestrichen</span>: unplausibel, zählt nicht in der Statistik</div>' : ''}
     ${zeitBalken(e)}
@@ -1425,11 +1425,17 @@ async function hyZeig(){
     : Object.values(HYA).map(a => `<div><i style="background:${a[1]}"></i>${a[0]}</div>`).join('') + '<a href="https://openfiremap.org" target="_blank" rel="noopener">OpenFireMap öffnen ↗</a>';
 }
 $('khy').onclick = () => { if (hyFehler) { hyFehler = false; hyAn = true; } else hyAn = !hyAn; hyZeig(); };
+let kScroll = 0;
 function karteGross(an){
-  if (!KM) return; $('kwrap').classList.toggle('kvoll', an); document.documentElement.style.overflow = an ? 'hidden' : ''; $('kgr').textContent = an ? '✕' : '⤢';
+  if (!KM) return; if (an) kScroll = scrollY; $('kwrap').classList.toggle('kvoll', an); if (!an) { scrollTo(0, kScroll); setTimeout(() => scrollTo(0, kScroll), 60); }   // Dashboard bleibt an derselben Stelle
+  document.documentElement.style.overflow = an ? 'hidden' : ''; $('kgr').textContent = an ? '✕' : '⤢';
   ['dragging','touchZoom','doubleClickZoom','scrollWheelZoom'].forEach(x => KM[x][an ? 'enable' : 'disable']()); karteMitte(); hyZeig();
 }
-$('kgr').onclick = () => { if (!KM) return; if ($('kwrap').classList.contains('kvoll')) { karteGross(false); ovPop(); } else { karteGross(true); ovPush(); } };
+$('kwrap').addEventListener('click', ev => {   // kleine Karte: jedes Antippen öffnet das Vollbild
+  if (!KM || $('kwrap').classList.contains('kvoll') || ev.target.closest('#kgr, a')) return;
+  ev.stopPropagation(); ev.preventDefault(); ovPush(); karteGross(true);
+}, true);
+$('kgr').onclick = () => { if (!KM) return; if ($('kwrap').classList.contains('kvoll')) { karteGross(false); ovPop(); } else { ovPush(); karteGross(true); } };
 
 function renderDash(){
   const all = einsaetze(), yz = zaehlJahre();
