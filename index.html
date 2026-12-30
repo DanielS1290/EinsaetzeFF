@@ -51,10 +51,11 @@
   .gv{position:sticky;left:0;width:var(--tw,100%);text-align:center}
   table.zt td.ta,table.zt th.ta{padding:3px 2px;text-align:center;font-weight:800;font-size:15px}
   .s3{color:#f97316}.s4{color:#22c55e}
-  table.zt td.zl,table.zt th.zl{text-align:left!important;position:sticky;left:16px;background:var(--card);padding-left:0;padding-right:0;z-index:1}
-  table.zt td.zr,table.zt th.zr{position:sticky;left:0;background:var(--card);width:16px!important;min-width:16px;max-width:16px;padding:0!important;text-align:left;vertical-align:middle;z-index:2}
-  table.zt td.zl0{left:16px;z-index:3}
-  .zs{display:inline-block;transform:translateX(-16px);margin-right:-16px}
+  table.zt td.zl,table.zt th.zl{text-align:left!important;position:sticky;left:21px;background:var(--card);padding-left:0;padding-right:0;z-index:1}
+  table.zt td.zr,table.zt th.zr{position:sticky;left:0;background:var(--card);width:22px!important;min-width:22px;max-width:22px;padding:0!important;text-align:left;vertical-align:middle;z-index:2}
+  table.zt td.zl0{left:21px;z-index:3}
+  .zs{display:inline-block;transform:translateX(-21px);margin-right:-21px}
+  .bis{display:inline-block;width:21px}
   table.zt td.zr0{z-index:1}
   table.zt tr.lw td,table.zt td.lw{border-bottom-color:#5a5e69}
   table.zt tr.nb td{border-bottom:none}
@@ -312,16 +313,11 @@
   .ths span{width:64px;height:46px;border-radius:10px;overflow:hidden;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;color:var(--mut);flex:none}
   .ths img{width:100%;height:100%;object-fit:cover;display:block}
   .kpi b em{font-style:normal;font-size:14px;font-weight:600;letter-spacing:0;margin-left:4px;color:var(--mut)}
-  .tv2{display:grid;grid-template-columns:1fr 1fr;gap:16px;text-align:center}
-  .tv2 b{display:block;font-size:28px;font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums}
-  .bal{height:8px;border-radius:4px;background:#223250;overflow:hidden;margin:9px 0 6px}
-  .bal i{display:block;height:100%;background:#3b82f6}
   .mz{text-align:center;margin-top:8px}
   .hm{display:grid;grid-template-columns:24px repeat(12,minmax(0,1fr));gap:2px;font-size:11px;text-align:center;font-variant-numeric:tabular-nums}
   .hm div{height:24px;line-height:24px;border-radius:5px}
   .hm .t{color:var(--mut)}
   .hm .j{box-shadow:inset 0 0 0 2px #fff}
-  table.zt td sup{position:absolute;margin-left:1px;font-size:8.5px;color:var(--mut);line-height:1;transform:translateY(-1px);vertical-align:top}
   .lnk{background:transparent!important;color:#60a5fa;font-size:13px;font-weight:600;padding:8px;margin:6px 0 0}
   .ez{display:block;margin:6px 0 0;padding:11px 12px;text-align:left;font-size:14px;font-weight:600}
   .ez small{display:block;font-size:12.5px;font-weight:400;color:var(--mut);margin-top:2px}
@@ -390,8 +386,6 @@
   <div class="kpis" id="kpis"></div>
   <div class="card"><h3 id="t-art">Einsatzarten</h3><div id="c-art"></div></div>
   <div class="card"><h3 id="t-jahr">Einsätze pro Jahr</h3><div id="c-jahr"></div></div>
-  <div class="card"><h3>Hilfsfrist 10 Minuten</h3><div id="c-hf"></div></div>
-  <div class="card"><h3>Tagesverfügbarkeit</h3><div id="c-tv"></div></div>
   <div class="card"><h3>Zeiten und Mannschaft</h3><div id="c-zeit"></div></div>
   <div class="card"><h3>Alarme nach Wochentag und Uhrzeit</h3><div id="c-std"></div></div>
   <div class="card"><h3>Einsätze pro Monat</h3><div id="c-mon"></div></div>
@@ -477,7 +471,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.30-2';
+const VERSION = '26.12.30-3';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -641,7 +635,7 @@ function bmaErgaenzen(){   // alle BMA-Einsätze: Ort und Straße der Seniorenre
 const sek = t => { if (!t) return null; const [h,m,s] = t.split(':').map(Number); return h*3600 + m*60 + (s || 0); };
 const dif = (a, b) => { const x = sek(a), y = sek(b); if (x == null || y == null) return null; let d = y - x; if (d < 0) d += 86400; return d; };
 const mmss = s => { if (s == null || isNaN(s)) return '–'; s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
-const hhmm = s => s == null || isNaN(s) ? '–' : `${Math.floor(s/3600)}:${String(Math.round(s % 3600 / 60)).padStart(2,'0')} h`;
+const hhmm = s => s == null || isNaN(s) ? '–' : (m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2,'0')} h`)(Math.round(s / 60));
 const wd = d => new Date(d + 'T12:00:00').toLocaleDateString('de-DE', {weekday:'short'}).replace('.','');
 const fmtDat = d => d.slice(8,10) + '.' + d.slice(5,7) + '.' + d.slice(0,4);
 
@@ -676,7 +670,6 @@ function npAuto(e, k, z){
 const np = (e, k, z) => { const f = e[k], v = f && f.np ? f.np[z] : undefined; return v === undefined ? npAuto(e, k, z) : v; };
 const zdif = (e, k, von, bis) => { const f = e[k]; if (!f || np(e, k, von) || np(e, k, bis)) return null; return dif(von === 'al' ? f.al || e.alarm : f[von], f[bis]); };   // Dauer nur aus gewerteten Zeiten
 const npListe = L => L.filter(e => ['m','t'].some(k => ['al','s3','s4','s1','s2'].some(z => np(e, k, z))));
-const hatS4 = e => ['m','t'].some(k => e[k] && e[k].s4);
 const ersteS4 = e => { const v = ['m','t'].map(k => zdif(e, k, 'al', 's4')).filter(x => x != null); return v.length ? Math.min(...v) : null; };   // Alarm bis S4 des ersten Fahrzeugs
 const alarmZ = e => e.alarm || (e.m && e.m.al) || (e.t && e.t.al) || '';
 const werktags = e => { const t = new Date(e.d + 'T12:00:00').getDay(), h = parseInt(alarmZ(e)); return t >= 1 && t <= 5 && h >= 8 && h < 17; };   // Mo–Fr 08:00–17:00
@@ -1215,13 +1208,16 @@ function kennzahlen(L){   // wie „Ber.Übersicht“ in der Excel; k.n = Anzahl
   setz(PWERK, LP.filter(werktags).map(personal), fmt1);
   setz('RS', L.map(rsGes), fmt1);
   k['Einsatzdauer'] = hhmm(L.reduce((s, e) => s + Math.max(...['m','t'].map(x => e[x] && !np(e, x, 'al') && !np(e, x, 's2') ? dif(alarmZ(e), e[x].s2) || 0 : 0)), 0));
+  // S4 bis S1 des Fahrzeugs, das am längsten vor Ort war; „–“, wenn bei über der Hälfte der Einsätze S1 fehlt
+  const V = L.filter(e => ['m','t'].some(x => e[x] && e[x].s4)), D = V.map(e => Math.max(...['m','t'].map(x => zdif(e, x, 's4', 's1') || 0))).filter(d => d > 0);
+  k['Einsatzstelle'] = D.length && D.length * 2 >= V.length ? hhmm(D.reduce((s, d) => s + d, 0)) : '–';
   return k;
 }
 const PWERK = 'P. Werkt. 08:00 - 17:00';
-const ZLAB = {'→ S3': 'bis S3', '→ S4 IN': 'bis S4', '→ S4 ÜB': 'bis S4', 'Anfahrt IN': 'S3 → S4', 'Anfahrt ÜB': 'S3 → S4', 'Einsatzdauer': 'Einsatzdauer (h)'};
+const ZLAB = {'→ S3': 'bis S3', '→ S4 IN': 'bis S4', '→ S4 ÜB': 'bis S4', 'Anfahrt IN': 'S3 → S4', 'Anfahrt ÜB': 'S3 → S4', 'Einsatzdauer': 'Einsatzdauer (h)', 'Einsatzstelle': 'An Einsatzstelle (h)'};
 const zlab = n => esc(ZLAB[n] || n).replace(/S3/g, '<span class="s3">S3</span>').replace(/S4/g, '<span class="s4">S4</span>').replace(/→/g, '<span class="ar">→</span>');
 const zv = v => { if (typeof v !== 'string') return null; const m = v.match(/^(\d+):(\d+)/); if (m) return +m[1] * 60 + +m[2]; const x = parseFloat(v.replace(/\./g, '').replace(',', '.')); return isNaN(x) ? null : x; };
-const zdir = n => /^Einsatzdauer/.test(n) ? 0 : /→ S|Anfahrt/.test(n) ? -1 : 1;   // -1: weniger ist besser (Zeiten), +1: mehr ist besser (Mannschaft)
+const zdir = n => /^Einsatz(dauer|stelle)/.test(n) ? 0 : /→ S|Anfahrt/.test(n) ? -1 : 1;   // -1: weniger ist besser (Zeiten), +1: mehr ist besser (Mannschaft)
 const ztrend = (n, a, b) => { const x = zv(a), y = zv(b), d = zdir(n); if (x == null || y == null || !d) return ''; if (x === y) return arw('eq', '#9a9ca4'); return arw(y > x ? 'up' : 'down', (y - x) * d > 0 ? '#22c55e' : '#ef4444'); };
 function zfit(){   // Fahrzeug-Zeilen in der Mitte halten, Tabelle beim ersten Anzeigen ganz rechts
   const c = $('c-zeit'), t = c.querySelector('.tscroll'); if (!t || !t.clientWidth) return;
@@ -1242,31 +1238,7 @@ function zfit(){   // Fahrzeug-Zeilen in der Mitte halten, Tabelle beim ersten A
 }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const t = document.querySelector('#c-zeit .tscroll'); if (!t) return; const ende = t.scrollLeft + t.clientWidth >= t.scrollWidth - 2; zfit(); if (ende) t.scrollLeft = t.scrollWidth; });
 window.addEventListener('resize', () => { const t = document.querySelector('#c-zeit .tscroll'); if (!t) return; const ende = t.scrollLeft + t.clientWidth >= t.scrollWidth - 2; zfit(); if (ende) t.scrollLeft = t.scrollWidth; });
-const HF = 600;   // Hilfsfrist: 10 Minuten ab Alarm bis S4 des ersten Fahrzeugs, nur innerörtlich
-function hilfsfrist(L){
-  const S = L.filter(e => INNER.has(e.art) && hatS4(e)), W = S.map(e => [ersteS4(e), e]).filter(x => x[0] != null).sort((a, b) => a[0] - b[0]);
-  const ohne = S.length - W.length, z = $('c-hf');
-  if (!W.length) { z.innerHTML = '<div class="mut mz">Keine innerörtlichen Einsätze mit gewerteter S4-Zeit</div>'; return; }
-  const ok = W.filter(x => x[0] <= HF).length, M = Math.max(720, Math.ceil(W[W.length - 1][0] / 120) * 120), X = s => 12 + s / M * 316, st = M > 1200 ? 300 : 120, voll = {};
-  const pkt = W.map(([s, e]) => { const b = Math.round(X(s) / 11), h = voll[b] = (voll[b] || 0) + 1; return [X(s), h, s, e]; }), hoch = Math.max(...pkt.map(p => p[1])), B = hoch * 13 + 16;
-  let g = `<line x1="12" x2="328" y1="${B}" y2="${B}" stroke="#4a4e59"/>`;
-  for (let s = 0; s <= M; s += st) g += `<text x="${X(s)}" y="${B + 14}" text-anchor="middle" fill="#9ca0ab" font-size="10">${s / 60}</text>`;
-  g += `<line x1="${X(HF)}" x2="${X(HF)}" y1="12" y2="${B}" stroke="#fff" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${X(HF)}" y="9" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">10 min</text>`;
-  pkt.forEach(p => g += `<circle cx="${p[0]}" cy="${B - p[1] * 13 + 5}" r="5" fill="${p[2] <= HF ? '#22c55e' : '#ef4444'}"/>`);
-  const zu = W.filter(x => x[0] > HF).map(x => x[1]);
-  z.innerHTML = `<div style="text-align:center"><b style="font-size:28px;font-weight:800">${ok} von ${W.length}</b> <span class="mut">eingehalten</span></div><svg viewBox="0 0 340 ${B + 18}" width="100%" style="display:block;margin-top:6px">${g}</svg>` +
-    `<div class="mut mz">Innerörtlich, Minuten vom Alarm bis S4 des ersten Fahrzeugs${ohne ? `<br>${ohne} ohne Wertung (Zeit unplausibel)` : ''}</div>` +
-    (zu.length ? `<button type="button" class="lnk" id="hfbtn">Nicht eingehalten: ${zu.length} ›</button>` : '');
-  if (zu.length) $('hfbtn').onclick = () => einsatzListe('Hilfsfrist nicht eingehalten', zu);
-}
-function tagesverf(L, V, pj){   // Mo–Fr 08–17 Uhr gegen die übrige Zeit
-  const teil = (titel, f) => {
-    const A = L.filter(e => personal(e) > 0 && f(e)), P = V.filter(e => personal(e) > 0 && f(e)), M = A.filter(e => e.m && e.m.s3 && e.m.ges > 0), s6 = M.filter(e => e.m.ges >= 6).length;
-    return `<div><div class="mut">${titel}</div><b>${fmt1(avg(A.map(personal)))}</b><div class="mut">Kräfte · ${A.length} ${A.length === 1 ? 'Einsatz' : 'Einsätze'}${P.length ? `<br>${pj}: ${fmt1(avg(P.map(personal)))}` : ''}</div>` +
-      (M.length ? `<div class="bal"><i style="width:${s6 / M.length * 100}%"></i></div><div class="mut">08/44 mit mind. 6:<br>${s6} von ${M.length}</div>` : '') + '</div>';
-  };
-  $('c-tv').innerHTML = L.some(e => personal(e) > 0) ? `<div class="tv2">${teil('Mo–Fr 08–17 Uhr', werktags)}${teil('übrige Zeit', e => !werktags(e))}</div>` : '<div class="mut mz">Keine Personaldaten</div>';
-}
+const HF = 600;   // Hilfsfrist: 10 Minuten ab Alarm bis S4 des ersten Fahrzeugs, nur innerörtlich (im Jahresbericht)
 function heat(all){   // Wochentag × 2-Stunden-Block über alle Jahre; das gewählte Jahr ist weiß umrandet
   const H = Array.from({length: 7}, () => Array(12).fill(0)), J = new Set(); let n = 0;
   all.forEach(e => { const h = parseInt(alarmZ(e)); if (isNaN(h)) return; const t = (new Date(e.d + 'T12:00:00').getDay() + 6) % 7, b = h >> 1; H[t][b]++; n++; if (e.d.startsWith(jahrSel)) J.add(t + '-' + b); });
@@ -1491,12 +1463,12 @@ function renderDash(){
   const names = K.length ? Object.keys(K[0]) : [];
   $('c-zeit').innerHTML = K.length ? `<div class="tscroll"><table class="zt"><tr><th class="zr"></th><th class="zl"></th>${cols.map((j, i) => (i ? '<th class="ta"></th>' : '') + `<th${j === jahrSel ? ' style="color:#fff"' : ''}>${j}</th>`).join('')}</tr>` +
     Object.entries(grp).map(([g, f]) => `<tr class="grp"><td colspan="${cols.length * 2 + 1}"><div class="gv">${g}</div></td></tr>` +
-      names.filter(f).map(n => `<tr${/→ S3$|→ S4 (IN|ÜB)$/.test(n) ? ' class="lw"' : /Besatzung$/.test(n) ? ' class="nb"' : ''}>${/Anfahrt IN$/.test(n) ? '<td class="zr lw" rowspan="2"><span class="rot">innerö.</span></td>' : /Anfahrt ÜB$/.test(n) ? '<td class="zr lw" rowspan="2"><span class="rot">überö.</span></td>' : /→ S4 (IN|ÜB)$/.test(n) ? '' : /→ S4 (IN|ÜB)$/.test(n) ? '' : '<td class="zr zr0"></td>'}<td class="zl${/(Anfahrt|→ S4) (IN|ÜB)$/.test(n) ? '' : ' zl0'}">${/(Anfahrt|→ S4) (IN|ÜB)$/.test(n) ? zlab(n.replace(/^M[LT]F /, '')) : '<span class="zs">' + zlab(n.replace(/^M[LT]F /, '')) + '</span>'}</td>${K.map((k, i) => (i ? `<td class="ta">${ztrend(n, K[i - 1][n], k[n])}</td>` : '') + `<td>${k[n].replace(/ h$/, '')}${k.n[n] ? `<sup>${k.n[n]}</sup>` : ''}</td>`).join('')}</tr>`).join('')).join('') +
-    '</table></div><div class="mut mz">Kleine Zahl: gewertete Einsätze</div>' : '<div class="mut">Keine Daten</div>';
+      names.filter(f).map(n => `<tr${/→ S3$|→ S4 (IN|ÜB)$/.test(n) ? ' class="lw"' : /Besatzung$/.test(n) ? ' class="nb"' : ''}>${/Anfahrt IN$/.test(n) ? '<td class="zr lw" rowspan="2"><span class="rot">innerö.</span></td>' : /Anfahrt ÜB$/.test(n) ? '<td class="zr lw" rowspan="2"><span class="rot">überö.</span></td>' : /→ S4 (IN|ÜB)$/.test(n) ? '' : /→ S4 (IN|ÜB)$/.test(n) ? '' : '<td class="zr zr0"></td>'}<td class="zl${/(Anfahrt|→ S4) (IN|ÜB)$/.test(n) ? '' : ' zl0'}">${/(Anfahrt|→ S4) (IN|ÜB)$/.test(n) ? zlab(n.replace(/^M[LT]F /, '')) : '<span class="zs">' + zlab(n.replace(/^M[LT]F /, '')).replace(/^bis /, '<span class="bis">bis</span>') + '</span>'}</td>${K.map((k, i) => (i ? `<td class="ta">${ztrend(n, K[i - 1][n], k[n])}</td>` : '') + `<td>${k[n].replace(/ h$/, '')}</td>`).join('')}</tr>`).join('')).join('') +
+    '</table></div>' : '<div class="mut">Keine Daten</div>';
   const NP = npListe(L);
   if (NP.length) { $('c-zeit').insertAdjacentHTML('beforeend', `<button type="button" class="lnk" id="npbtn">${NP.length} ${NP.length === 1 ? 'Einsatz' : 'Einsätze'} mit nicht gewerteten Zeiten (${jahrSel === 'alle' ? 'alle Jahre' : jahrSel}) ›</button>`); $('npbtn').onclick = () => einsatzListe('Nicht gewertete Zeiten', NP); }
   $('c-zeit').dataset.fresh = '1'; zfit();
-  hilfsfrist(L); tagesverf(L, detP ? LP : [], pj); heat(all); karte(L);
+  heat(all); karte(L);
 
   const mon = Array(12).fill(0), mb = {}, pmon = Array(12).fill(0), pmb = {};
   L.forEach(e => { mon[+e.d.slice(5,7) - 1]++; const k = (e.mb || e.sw || '?').trim(); mb[k] = (mb[k] || 0) + 1; });
@@ -1900,7 +1872,7 @@ function renderAll(){
   const ok = !!needCfg();
   document.body.classList.toggle('locked', !ok);
   if (ok) { bmaErgaenzen(); renderList(); renderDash(); }
-  else { $('elist').innerHTML = ''; ['kpis','c-art','c-jahr','c-zeit','c-hf','c-tv','c-std','c-mon','kinfo','ires'].forEach(i => $(i).innerHTML = ''); if (KM) { KP = []; KM.pkt.clearLayers(); kRand(); } }
+  else { $('elist').innerHTML = ''; ['kpis','c-art','c-jahr','c-zeit','c-std','c-mon','kinfo','ires'].forEach(i => $(i).innerHTML = ''); if (KM) { KP = []; KM.pkt.clearLayers(); kRand(); } }
   zeigeStand();
 }
 const TABS = ['t-dash','t-list','t-set'];   // Wischreihenfolge; t-imp hat keinen Nav-Button und wird über die Einstellungen geöffnet
