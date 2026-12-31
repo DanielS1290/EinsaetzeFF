@@ -6,9 +6,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#121317">
 <title>Einsätze FF</title>
-<link rel="icon" href="icon-192.png?v=4">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
-<link rel="manifest" href="manifest.webmanifest?v=4">
+<link rel="icon" href="icon-192.png?v=5">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
+<link rel="manifest" href="manifest.webmanifest?v=5">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/rubik@5/index.css">
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -364,6 +364,16 @@
   #tptxt{width:100%;background:#33353c;box-sizing:border-box;margin:0;text-align:center;font-size:20px;font-weight:700;padding:11px;border-radius:14px;font-variant-numeric:tabular-nums}
   #tperr{margin:8px 0;min-height:17px;font-size:13px}
 
+  /* Bilder für WhatsApp */
+  .wal{margin:12px 0 4px}
+  .waz{display:flex;align-items:center;gap:14px;padding:6px 0;border-bottom:1px solid var(--line)}
+  .waz.ohne{opacity:.4}
+  .waz img:not([src]){visibility:hidden}
+  .waz img{width:44px;height:55px;border-radius:8px;background:var(--soft);object-fit:cover;flex:none;cursor:pointer}
+  .waz label{flex:1;margin:0;font-size:15px;font-weight:600;color:#fff;cursor:pointer}
+  .waz input{flex:none;margin:0}
+  #sheet button:disabled{opacity:.45}
+
   /* Fenster: weich einblenden, Hintergrund unscharf */
   @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
   @keyframes dim{from{opacity:0}to{opacity:1}}
@@ -439,6 +449,8 @@
   <button type="button" class="primary" id="pdfbtn">Als PDF speichern</button>
   </details>
 
+  <div class="card"><button id="wabtn" type="button" style="margin:0">Bilder für WhatsApp</button></div>
+
   <div class="card">
   <h2>Repository</h2>
   <button class="primary" id="sync" style="margin-top:0">Jetzt synchronisieren</button>
@@ -473,7 +485,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.31-1';
+const VERSION = '26.12.31-2';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
@@ -1865,6 +1877,145 @@ function jahresPdf(j){   // A4 hell zum Drucken; Einsatzliste ohne Straßen
   const n = D.getNumberOfPages(); for (let i = 1; i <= n; i++) { D.setPage(i); T(`Seite ${i} von ${n}`, 195, 291, {s: 8, c: '#5b606b', a: 'right'}); }
   return D;
 }
+
+/* ---------- Bilder für WhatsApp ---------- */
+// 1080 × 1350 in den Wappenfarben. Keine Straßen und keine Karte: der Kanal ist öffentlich.
+const WF = {n: '#202140', g: '#fcdd09', r: '#da121a', b: '#8f94cf', h: '#eeeff7', m: '#585b80', v: '#b9bbd6'};
+const WNAM = {'Brand': 'Brand', 'TH': 'Technische Hilfe', 'Einsatzbereitschaft': 'Einsatzbereitschaft', 'überörtlich Brand': 'Brand überörtlich', 'BMA': 'Brandmeldeanlage', 'überörtlich TH': 'Technische Hilfe überörtlich', 'Kreisbereitschaft': 'Kreisbereitschaft'};
+const WCOL = {'Brand': WF.r, 'TH': WF.n, 'Einsatzbereitschaft': WF.b, 'überörtlich Brand': WF.r, 'BMA': WF.g, 'überörtlich TH': WF.n, 'Kreisbereitschaft': WF.b};
+const WVOLL = a => INNER.has(a);   // Jahresdiagramm: innerörtlich gefüllt, überörtlich nur Rahmen
+const MONL = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+let waW = null; const WFZ = {m: null, t: null};   // Wappen (freigestelltes App-Icon) und Fahrzeugfotos
+const waLaden = async () => {
+  const lade = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Bild fehlt: ' + src)); i.src = src; });
+  await Promise.all([...[400, 500, 700, 800].map(w => document.fonts.load(`${w} 40px "Rubik Variable"`)), waW || lade('icon-512.png?v=5').then(i => { waW = i; }),
+    ...[['m', 'mlf.webp'], ['t', 'mtf.webp']].map(([k, f]) => WFZ[k] || lade(f).then(i => { WFZ[k] = i; }, () => {}))]);   // ohne Fahrzeugfoto geht es auch
+};
+const WFN = {m: ['MLF', 'Löschfahrzeug'], t: ['MTF', 'Mannschaftswagen']};   // Abkürzung und Erklärung
+function waAuto(Z, k, X, Y, w, h){   // Fahrzeug in den Kasten einpassen, mittig und unten aufsitzend
+  const i = WFZ[k]; if (!i) return; const f = Math.min(w / i.width, h / i.height); Z.x.drawImage(i, X + (w - i.width * f) / 2, Y + h - i.height * f, i.width * f, i.height * f);
+}
+function waDaten(j){
+  const all = einsaetze(), vj = String(+j - 1), L = all.filter(e => e.d.startsWith(j)), V = all.filter(e => e.d.startsWith(vj)), Y = zaehlJahre();
+  const cnt = Y[j] || {}, pc = Y[vj] || {}, sum = o => ARTEN.reduce((s, a) => s + (o[a] || 0), 0), inn = o => [...INNER].reduce((s, a) => s + (o[a] || 0), 0), fz = X => X.some(e => ['m', 't'].some(k => e[k] && e[k].s3));   // fz: gibt es Fahrzeugzeiten? (ältere Jahre nicht)
+  return {j, vj, all, L, V, Y, cnt, pc, n: sum(cnt), pn: sum(pc), inn: inn(cnt), pinn: inn(pc), hv: sum(pc) > 0, det: V.length > 0, fz: fz(L), vfz: fz(V)};
+}
+function waBild(titel, zeile, malen, d){
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
+  const x = c.getContext('2d'), Z = {x};
+  Z.f = (s, w) => { x.font = `${w || 400} ${s}px "Rubik Variable", system-ui, sans-serif`; };
+  Z.t = (t, X, Y, s, w, col, a, sp) => { Z.f(s, w); if ('letterSpacing' in x) x.letterSpacing = (sp || 0) + 'px'; x.fillStyle = col || WF.n; x.textAlign = a || 'left'; x.fillText(t, X, Y); const b = x.measureText(t).width; if ('letterSpacing' in x) x.letterSpacing = '0px'; return b; };
+  Z.passt = (t, b, s, w) => { do { Z.f(s, w); } while (x.measureText(t).width > b && --s > 20); return s; };   // größte Schrift, die in die Breite b passt
+  Z.r = (X, Y, w, h, r, col, rahmen) => { if (w <= 0 || h <= 0) return; x.beginPath(); x.roundRect(X, Y, w, h, Math.min(r, w / 2, h / 2)); if (rahmen) { x.strokeStyle = col; x.lineWidth = rahmen; x.stroke(); } else { x.fillStyle = col; x.fill(); } };
+  x.fillStyle = '#fff'; x.fillRect(0, 0, 1080, 1350);
+  [[16, WF.g], [0, WF.n]].forEach(([o, col]) => { x.beginPath(); x.moveTo(0, 0); x.lineTo(1080, 0); x.lineTo(1080, 220 + o); x.bezierCurveTo(1000, 280 + o, 780, 310 + o, 540, 310 + o); x.bezierCurveTo(300, 310 + o, 80, 280 + o, 0, 220 + o); x.closePath(); x.fillStyle = col; x.fill(); });
+  Z.t(titel, 64, zeile ? 136 : 162, Z.passt(titel, 740, 72, 800), 800, '#fff', 'left', -1.4);   // ohne Unterzeile mittig zum Wappen
+  if (zeile) Z.t(zeile, 64, 194, Z.passt(zeile, 760, 36), 400, '#fff');
+  x.imageSmoothingQuality = 'high'; x.drawImage(waW, 838, 32, 208, 208);
+  malen(Z, d);
+  Z.t('feuerwehr-burgschwalbach.de', 64, 1318, 30, 500, WF.m);
+  if (d.j === String(new Date().getFullYear())) Z.t('Stand ' + new Date().toLocaleDateString('de-DE', {day: '2-digit', month: '2-digit', year: 'numeric'}), 1016, 1318, 30, 500, WF.m, 'right');
+  return c;
+}
+const waKopf = (Z, y, d, hv) => { Z.t(d.j, 1016, y, 34, 700, WF.n, 'right'); if (hv) Z.t(d.vj, 880, y, 34, 400, WF.m, 'right'); };
+const WBILD = {
+  ueber: ['Überblick', d => waBild('Unser Jahr ' + d.j, '', (Z, d) => {
+    const f = d.fz && d.n > 0, G = f ? 680 : 770, g = f ? 330 : 360, b = Z.t(d.n, 56, G, g, 800, WF.r, 'left', -g / 25); Z.t(d.n === 1 ? 'Einsatz' : 'Einsätze', 56 + b + 24, G, 62, 700);
+    if (d.hv) Z.t(`${d.vj}: ${d.pn}`, 1016, G, 38, 400, WF.m, 'right');
+    [['innerörtlich', d.inn, d.pinn], ['überörtlich', d.n - d.inn, d.pn - d.pinn]].forEach(([l, a, p], i) => {
+      const X = 64 + i * 488, Y = f ? 752 : 890, h = f ? 212 : 280; Z.r(X, Y, 464, h, 40, WF.h);
+      Z.t(l, X + 40, Y + (f ? 58 : 72), f ? 36 : 42, 400, WF.m); Z.t(a, X + 36, Y + h - (f ? 34 : 50), f ? 106 : 150, 800); if (d.hv) Z.t(`${d.vj}: ${p}`, X + 424, Y + h - (f ? 34 : 50), f ? 34 : 38, 400, WF.m, 'right'); });
+    if (!f) return;   // Fakten nur, wenn Besatzung und Zeiten bekannt sind
+    const je = w => d.L.reduce((s, e) => s + ['m', 't'].reduce((q, k) => q + (e[k] && e[k].ges ? e[k].ges * w(e, k) : 0), 0), 0);
+    const std = je((e, k) => np(e, k, 'al') || np(e, k, 's2') ? 0 : dif(e[k].al || alarmZ(e), e[k].s2) || 0) / 3600;   // Besatzung × Zeit von Alarm bis Einsatzende
+    const ende = d.j === String(new Date().getFullYear()) ? new Date() : new Date(+d.j, 11, 31, 12), tage = Math.round((ende - new Date(+d.j, 0, 1)) / 864e5 + .5) / d.n, T = Math.max(1, Math.round(tage));
+    [[Math.round(std).toLocaleString('de-DE'), 'Einsatzstunden', 'aller Einsatzkräfte'], [`${T} ${T === 1 ? 'Tag' : 'Tage'}`, 'im Schnitt zwischen', 'zwei Einsätzen'], [je(() => 1).toLocaleString('de-DE'), 'Einsatzkräfte', 'über alle Einsätze']].forEach(([a, ...zeilen], i) => {
+      const X = 64 + i * 325.5, Y = 988; Z.r(X, Y, 301, 250, 40, WF.n); Z.t(a, X + 150.5, Y + 118, Z.passt(a, 250, 72, 800), 800, WF.g, 'center'); zeilen.forEach((t, n) => Z.t(t, X + 150.5, Y + 168 + n * 36, 28, 500, '#fff', 'center')); });
+  }, d)],
+  arten: ['Einsatzarten', d => waBild('Einsatzarten ' + d.j, '', (Z, d) => {
+    const A = ARTEN.filter(a => d.cnt[a] || d.pc[a]), mx = Math.max(1, ...A.map(a => d.cnt[a] || 0)), h = Math.min(132, 840 / Math.max(1, A.length));
+    waKopf(Z, 400, d, d.hv);
+    A.forEach((a, i) => { const y = 418 + i * h, v = d.cnt[a] || 0; Z.t(WNAM[a], 64, y + 48, 37); Z.t(v, 1016, y + 50, 50, 800, WF.n, 'right'); if (d.hv) Z.t(d.pc[a] || 0, 880, y + 48, 37, 400, WF.m, 'right');
+      Z.r(64, y + 64, 952, 36, 10, WF.h); Z.r(64, y + 64, v / mx * 952, 36, 10, WCOL[a]); });
+  }, d)],
+  jahre: ['Einsätze pro Jahr', d => waBild('Einsätze pro Jahr', '', (Z, d) => {
+    const J = Object.keys(d.Y).filter(j => j <= d.j).sort(), tot = j => ARTEN.reduce((s, a) => s + (d.Y[j][a] || 0), 0), mx = Math.max(1, ...J.map(tot)), st = 952 / J.length, bw = Math.min(54, st * .74), u = 580 / mx, G = 990, s = Math.min(32, st * .46);
+    J.forEach((j, i) => { const X = 64 + i * st + (st - bw) / 2, akt = j === d.j; let y = G;
+      ARTEN.forEach(a => { const h = (d.Y[j][a] || 0) * u; if (!h) return; y -= h; if (WVOLL(a)) Z.r(X, y + 2, bw, h - 4, 7, WCOL[a]); else Z.r(X + 3, y + 5, bw - 6, h - 10, 5, WCOL[a], 6); });
+      Z.t(tot(j), X + bw / 2, y - 14, akt ? s * 1.25 : s, akt ? 800 : 700, akt ? WF.r : WF.n, 'center'); Z.t("'" + j.slice(2), X + bw / 2, G + 44, s, akt ? 800 : 400, akt ? WF.r : WF.m, 'center'); });
+    ARTEN.filter(a => J.some(j => d.Y[j][a])).forEach((a, i) => { const X = 64 + i % 2 * 488, y = 1066 + (i >> 1) * 48; if (WVOLL(a)) Z.r(X, y, 32, 32, 9, WCOL[a]); else Z.r(X + 3, y + 3, 26, 26, 6, WCOL[a], 6); Z.t(WNAM[a].replace('Hilfe überörtlich', 'Hilfe überörtl.'), X + 48, y + 27, 32); });
+  }, d)],
+  monate: ['Einsätze pro Monat', d => waBild('Einsätze pro Monat', '', (Z, d) => {
+    const m = X => Array.from({length: 12}, (_, i) => X.filter(e => +e.d.slice(5, 7) === i + 1).length), A = m(d.L), B = m(d.V), mx = Math.max(1, ...A, ...B), G = 1110, st = 952 / 12, b = d.det ? 32 : 46;
+    Z.r(64, G, 952, 3, 0, WF.v);
+    A.forEach((v, i) => { const c = 64 + i * st + st / 2, saeule = (n, X, col, tc, w) => { if (!n) return; const h = n / mx * 670; Z.x.beginPath(); Z.x.roundRect(X, G - h, b, h, [8, 8, 0, 0]); Z.x.fillStyle = col; Z.x.fill(); Z.t(n, X + b / 2, G - h - 14, 34, w, tc, 'center'); };
+      if (d.det) saeule(B[i], c - b - 2, WF.v, WF.m, 500); saeule(v, d.det ? c + 2 : c - b / 2, WF.n, WF.n, 800); Z.t(MONL[i].slice(0, 3), c, G + 46, 31, 400, WF.m, 'center'); });
+    const l1 = `${d.vj}: ${d.pn}`, l2 = `${d.j}: ${d.n}`; Z.f(38, 400); const b1 = d.det ? 48 + Z.x.measureText(l1).width + 56 : 0; Z.f(38, 700); let X = 540 - (b1 + 48 + Z.x.measureText(l2).width) / 2;
+    if (d.det) { Z.r(X, 1207, 32, 32, 9, WF.v); Z.t(l1, X + 48, 1237, 38, 400, WF.m); X += b1; } Z.r(X, 1207, 32, 32, 9, WF.n); Z.t(l2, X + 48, 1237, 38, 700);
+  }, d)],
+  zeit: ['Wochentag und Uhrzeit', d => {
+    const H = Array.from({length: 7}, () => Array(12).fill(0)), T = ['Mo','Di','Mi','Do','Fr','Sa','So'], A = d.L; let n = 0;
+    A.forEach(e => { const h = parseInt(alarmZ(e)); if (isNaN(h)) return; H[(new Date(e.d + 'T12:00:00').getDay() + 6) % 7][h >> 1]++; n++; });
+    const mx = Math.max(1, ...H.flat());
+    return waBild('Wann ging der Melder?', `${n} ${n === 1 ? 'Alarm' : 'Alarme'} im Jahr ${d.j}`, Z => {
+      const F = ['#dfe1f1','#b3b6da','#5f64a3',WF.n], cw = 74, ch = 112;
+      H.forEach((z, r) => { Z.t(T[r], 64, 362 + r * ch + 68, 34, 500, WF.m); z.forEach((v, c) => { const k = Math.min(3, Math.ceil(v / mx * 4) - 1), X = 128 + c * cw, Y = 362 + r * ch; Z.r(X + 3, Y + 3, cw - 6, ch - 6, 14, v ? F[k] : '#f6f6fb'); if (v) Z.t(v, X + cw / 2, Y + 69, 37, 700, k > 1 ? '#fff' : WF.n, 'center'); }); });
+      for (let c = 0; c < 12; c++) Z.t(c * 2, 128 + c * cw + cw / 2, 1188, 31, 400, WF.m, 'center');
+      Z.t('Uhrzeit der Alarmierung', 572, 1240, 31, 400, WF.m, 'center');
+    }, d); }],
+  orte: ['Einsatzorte', d => waBild('Einsatzorte ' + d.j, '', (Z, d) => {
+    const z = X => { const o = {}; X.forEach(e => { const k = (ortVon(e) || ['Ort nicht bekannt'])[0]; o[k] = (o[k] || 0) + 1; }); return o; }, A = z(d.L), B = z(d.V);
+    let R = Object.entries(A).sort((a, b) => b[1] - a[1] || (B[b[0]] || 0) - (B[a[0]] || 0)).map(([o, n]) => [o, n, B[o] || 0]);
+    if (R.length > 7) { const w = R.slice(6); R = [...R.slice(0, 6), [`${w.length} weitere Orte`, w.reduce((s, x) => s + x[1], 0), w.reduce((s, x) => s + x[2], 0)]]; }
+    const mx = Math.max(1, ...R.map(r => r[1])), h = Math.min(148, 890 / Math.max(1, R.length));
+    R.forEach(([o, n, p], i) => { const y = 366 + i * h; Z.t(o, 64, y + 50, 42, 700); Z.t(n, 1016, y + 52, 56, 800, WF.n, 'right'); if (d.det) Z.t(`${d.vj}: ${p}`, 904, y + 50, 32, 400, WF.m, 'right'); Z.r(64, y + 68, 952, 36, 12, WF.h); Z.r(64, y + 68, n / mx * 952, 36, 12, WF.n); });
+  }, d)],
+  kraefte: ['Zeiten und Mannschaft', d => waBild('Zeiten & Mannschaft', 'Durchschnitt, Zeiten ab Alarm in Minuten', (Z, d) => {
+    const K = kennzahlen(d.L), P = kennzahlen(d.V), zt = k => [[k + ' → S3', 'ausgerückt'], [k + ' → S4 IN', 'vor Ort innerörtlich'], [k + ' → S4 ÜB', 'vor Ort überörtlich'], [k + ' Besatzung', 'Besatzung']]; let y = 344;
+    [[WFN.m[0], zt('MLF'), 'm'], [WFN.t[0], zt('MTF'), 't'], ['Mannschaft je Einsatz', [['Personal', 'Einsatzkräfte'], ['AGT bei B-Einsätzen', 'mit Atemschutz bei Bränden']]]].forEach(([t, R, k]) => {
+      const auto = k && WFZ[k], h = k ? 336 : 194, L = auto ? 424 : 104; Z.r(64, y, 952, h, 40, WF.h);
+      if (auto) { waAuto(Z, k, 88, y + 46, 304, 190); Z.t(WFN[k][1], 240, y + h - 46, 30, 500, WF.m, 'center'); }
+      Z.t(t, L, y + 58, 38, 700, WF.r); const Y0 = y + 56;
+      Z.t(d.j, 976, Y0, 30, 700, WF.n, 'right'); if (d.vfz) Z.t(d.vj, 822, Y0, 30, 400, WF.m, 'right');
+      R.forEach(([q, l], i) => { const Y = Y0 + (k ? 60 : 58) + i * (k ? 58 : 58) + (i === 3 ? 14 : 0); if (i === 3) Z.r(L, Y - 48, 976 - L, 2, 0, WF.v); Z.t(l, L, Y, 32); Z.t(K[q], 976, Y, 46, 800, WF.n, 'right'); if (d.vfz) Z.t(P[q], 822, Y, 34, 400, WF.m, 'right'); }); y += h + 22; });
+  }, d), d => d.fz]   // nur wenn Zeiten vorhanden sind
+};
+let waJ = '', waB = {}, waLauf = 0, waDa = false;
+const waAn = () => cfg().waBilder || ['ueber', 'arten', 'jahre', 'monate'];
+const waDateien = () => Object.keys(WBILD).filter(k => waAn().includes(k) && waB[k]).map((k, i) => new File([waB[k]], `FF_Burgschwalbach_${waJ}_${i + 1}_${k}.png`, {type: 'image/png'}));
+function waKnopf(){ const n = waAn().filter(k => waB[k]).length, da = waDa; $('wateil').textContent = da ? `${n} ${n === 1 ? 'Bild' : 'Bilder'} teilen` : 'Bilder werden erstellt …'; $('waspei').disabled = $('wateil').disabled = !da || !n; }
+async function waZeichnen(){   // alle Bilder vorab erzeugen: Teilen geht nur direkt nach dem Antippen
+  const lauf = ++waLauf; waB = {}; waDa = false; $('waj').textContent = waJ; waKnopf();
+  const js = waJahre(); $('wazur').disabled = js.indexOf(waJ) >= js.length - 1; $('wavor').disabled = js.indexOf(waJ) <= 0;
+  try {
+    await waLaden(); const d = waDaten(waJ), neu = {};
+    for (const k in WBILD) { const geht = !WBILD[k][2] || WBILD[k][2](d); $('wc-' + k).closest('.waz').classList.toggle('ohne', !geht); $('wc-' + k).disabled = !geht; if (!geht) { $('wa-' + k).removeAttribute('src'); continue; }
+      const c = WBILD[k][1](d), b = await new Promise(ok => c.toBlob(ok, 'image/png')); if (lauf !== waLauf || !$('waj')) return; neu[k] = b; const i = $('wa-' + k); if (i.src) URL.revokeObjectURL(i.src); i.src = URL.createObjectURL(b); }
+    waB = neu; waDa = true; waKnopf();
+  } catch(er) { say('Bilder: ' + er.message, 'err'); }
+}
+const waJahre = () => [...new Set(einsaetze().map(e => e.d.slice(0, 4)))].sort().reverse();
+function waGross(src){
+  const o = document.createElement('div'); o.className = 'gross'; o.innerHTML = '<img alt="Vorschau">'; o.firstChild.src = src;
+  o.onclick = () => { o.remove(); ovPop(); }; document.body.appendChild(o); ovPush();
+}
+$('wabtn').onclick = () => {
+  const js = waJahre(); if (!js.length) { say('Noch keine Einsätze vorhanden.', 'err'); return; } if (!js.includes(waJ)) waJ = js[0];
+  openSheet(`<button type="button" class="sheet-x" id="ex" aria-label="Schließen">✕</button><div class="sheet-t">Bilder für WhatsApp</div>
+    <div class="jahr"><button type="button" class="pf" id="wazur" aria-label="Älteres Jahr">‹</button><button type="button" id="waj"></button><button type="button" class="pf" id="wavor" aria-label="Neueres Jahr">›</button></div>
+    <div class="wal">${Object.entries(WBILD).map(([k, [l]]) => `<div class="waz"><img id="wa-${k}" alt="Vorschau ${l}" role="button" tabindex="0"><label for="wc-${k}">${l}</label><input type="checkbox" id="wc-${k}" data-k="${k}"${waAn().includes(k) ? ' checked' : ''}></div>`).join('')}</div>
+    <button type="button" class="primary" id="wateil"></button><button type="button" id="waspei">Auf dem Handy speichern</button>`);
+  $('ex').onclick = closeSheet;
+  const j = s => { const js = waJahre(); waJ = js[Math.max(0, Math.min(js.length - 1, js.indexOf(waJ) + s))]; waZeichnen(); };
+  $('wazur').onclick = () => j(1); $('wavor').onclick = () => j(-1); $('waj').onclick = () => pick('Jahr', waJahre().map(x => [x, x]), waJ, v => { waJ = v; waZeichnen(); }, 3);
+  $('sheetin').querySelectorAll('.waz input').forEach(c => c.onchange = () => { saveCfg({waBilder: [...$('sheetin').querySelectorAll('.waz input:checked')].map(x => x.dataset.k)}); waKnopf(); });
+  $('sheetin').querySelectorAll('.waz img').forEach(i => { i.onclick = () => { if (i.src) waGross(i.src); }; i.onkeydown = e => { if (e.key === 'Enter') i.click(); }; });
+  $('waspei').onclick = async () => { const F = waDateien(); for (const f of F) { const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); await new Promise(ok => setTimeout(ok, 350)); } say(`${F.length} ${F.length === 1 ? 'Bild' : 'Bilder'} gespeichert.`, 'ok'); };
+  $('wateil').onclick = async () => { const files = waDateien();
+    if (!navigator.canShare || !navigator.canShare({files})) { say('Teilen geht in diesem Browser nicht. Bitte „Auf dem Handy speichern“ nehmen.', 'err'); return; }
+    try { await navigator.share({files}); } catch(er) { if (er.name !== 'AbortError') say('Teilen: ' + er.message, 'err'); } };
+  waZeichnen();
+};
 
 /* ---------- Tabs & Wischen ---------- */
 function renderAll(){
