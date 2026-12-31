@@ -365,6 +365,8 @@
   #tperr{margin:8px 0;min-height:17px;font-size:13px}
 
   /* Bilder für WhatsApp */
+  #expbox .ext{margin:18px 0 8px;font-size:13px;font-weight:600;color:var(--mut)}
+  #expbox button{margin:0}
   .wal{margin:12px 0 4px}
   .waz{display:flex;align-items:center;gap:14px;padding:6px 0;border-bottom:1px solid var(--line)}
   .waz.ohne{opacity:.4}
@@ -444,12 +446,12 @@
 
   </div>
 
-  <details class="card"><summary><h2>Jahresbericht</h2></summary>
-  <button type="button" id="pdfjahr" style="margin-top:0"></button>
-  <button type="button" class="primary" id="pdfbtn">Als PDF speichern</button>
+  <details class="card" id="expbox"><summary><h2>Export</h2></summary>
+  <div class="ext" style="margin-top:0">Jahresbericht</div>
+  <div class="g2"><button type="button" id="pdfjahr"></button><button type="button" class="primary" id="pdfbtn">PDF speichern</button></div>
+  <div class="ext">Bilder für WhatsApp</div>
+  <button type="button" class="primary" id="wabtn">Bilder auswählen</button>
   </details>
-
-  <div class="card"><button id="wabtn" type="button" style="margin:0">Bilder für WhatsApp</button></div>
 
   <div class="card">
   <h2>Repository</h2>
@@ -485,7 +487,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.31-2';
+const VERSION = '26.12.31-3';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
