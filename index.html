@@ -453,8 +453,7 @@
   <button type="button" class="primary" id="wabtn">Bilder auswählen</button>
   </details>
 
-  <div class="card">
-  <h2>Repository</h2>
+  <details class="card" id="repobox"><summary><h2>Repository</h2></summary>
   <button class="primary" id="sync" style="margin-top:0">Jetzt synchronisieren</button>
   <button id="rssync">Homepage-Daten holen</button>
   <label class="chk"><input id="auto" type="checkbox"> Beim Öffnen und nach dem Import automatisch synchronisieren</label>
@@ -462,8 +461,7 @@
   <button id="repoopen" type="button">Repo öffnen</button>
   <div class="mut" style="margin-top:14px;line-height:1.6" id="stand"></div>
   <div class="mut" style="margin-top:8px">Die Einsätze liegen in <code>data/einsaetze.json</code>.</div>
-
-  </div>
+  </details>
 
   <div class="card">
   <h2>OneDrive (Bilder)</h2>
@@ -487,7 +485,7 @@
 </nav>
 
 <script>
-const VERSION = '26.12.31-3';
+const VERSION = '26.12.31-4';
 // Keine Daten in dieser (öffentlichen) Datei: alles kommt per Token aus dem privaten Daten-Repo
 
 /* ===== PARSER (BKS-Portal) – PARSE_START ===== */
