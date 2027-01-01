@@ -1303,7 +1303,7 @@ function punktWahl(start, e, fertig){
   const info = (t, c) => { const i = d.querySelector('#gwi'); i.textContent = t; i.className = c || 'mut'; };
   const setz = (q, hin) => {
     p = q; ok.disabled = !p; if (p) info('Punkt ziehen oder neu tippen zum Verschieben'); if (!M || !p) return;
-    if (!mk) { mk = L_().marker(p, {draggable: true, icon: L_().divIcon({className: '', iconSize: [26, 26], html: '<div class="kp" style="background:#ef4444"></div>'})}).addTo(M); mk.on('dragend', () => { const q = mk.getLatLng(); setz([+q.lat.toFixed(6), +q.lng.toFixed(6)]); }); }
+    if (!mk) { mk = L_().marker(p, {draggable: true, icon: L_().divIcon({className: '', iconSize: [26, 26], html: `<div class="kp" style="background:${ARTC[e.art] || '#2563eb'}"></div>`})}).addTo(M); mk.on('dragend', () => { const q = mk.getLatLng(); setz([+q.lat.toFixed(6), +q.lng.toFixed(6)]); }); }
     mk.setLatLng(p); if (hin) M.setView(p, Math.max(M.getZoom(), 17), {animate: false});
   };
   d.querySelector('#gwt').oninput = ev => { const v = ev.target.value.trim(), q = geoP(v); if (q) setz(q, true); else if (v) info('Noch nicht erkannt', 'warn'); else if (p) setz(p); else info('Auf die Karte tippen, um den Punkt zu setzen'); };
