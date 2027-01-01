@@ -332,9 +332,9 @@
   #kwrap{position:relative;height:320px;border-radius:16px;overflow:hidden;background:#17191e}
   #kwrap.kvoll{position:fixed;inset:0;height:auto;border-radius:0;z-index:40}
   #karte{position:absolute;inset:0;background:#17191e;z-index:0}
-  #karte .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.88) saturate(.5)}
-  #karte .leaflet-control-attribution{background:rgba(18,19,23,.8);color:#9ca0ab;font-size:10px}
-  #karte .leaflet-control-attribution a{color:#9ca0ab}
+  :is(#karte,.dkarte) .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.88) saturate(.5)}
+  :is(#karte,.dkarte) .leaflet-control-attribution{background:rgba(18,19,23,.8);color:#9ca0ab;font-size:10px}
+  :is(#karte,.dkarte) .leaflet-control-attribution a{color:#9ca0ab}
   #kgr{position:absolute;top:10px;right:10px;width:44px;height:44px;margin:0;padding:0;border-radius:14px;background:rgba(42,45,53,.95);font-size:19px;z-index:2}
   #krand{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
   #krand button{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;padding:0;border-radius:50%;border:2px solid #fff;font-size:12px;font-weight:800;line-height:1;color:#fff;pointer-events:auto}
@@ -361,6 +361,14 @@
   .ortb input{position:absolute;inset:0;height:100%;margin:0;box-sizing:border-box;opacity:0;pointer-events:none}
   .ortb input:focus{opacity:1;pointer-events:auto}
   .ortb .wi span{overflow:hidden;text-overflow:ellipsis;padding:0 8px}
+  #gw{position:fixed;inset:0;z-index:60;background:#17191e;display:flex;flex-direction:column}
+  #gwk{flex:1;min-height:0;background:#17191e}
+  #gwk .leaflet-bar a{background:#2a2d35;color:#fff;border-color:#454851}
+  .gwb{padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:var(--card);text-align:center;font-size:13.5px}
+  .gwb input{width:100%;box-sizing:border-box;margin:10px 0;text-align:center;font-size:16px;padding:11px;border-radius:14px;background:#33353c}
+  .gwb .g2 button{margin:0}
+  .gwb .g2 button:not(.primary){background:#3a3d45}
+  .gwb button:disabled{opacity:.4}
   #tptxt{width:100%;background:#33353c;box-sizing:border-box;margin:0;text-align:center;font-size:20px;font-weight:700;padding:11px;border-radius:14px;font-variant-numeric:tabular-nums}
   #tperr{margin:8px 0;min-height:17px;font-size:13px}
 
@@ -830,6 +838,7 @@ window.addEventListener('popstate', () => {
   if (ovIgn > 0) { ovIgn--; return; }
   const g = document.querySelector('.gross');
   if (g) { g.remove(); return; }
+  if ($('gw')) { $('gw').remove(); return; }
   if (!$('sheet').hidden) { $('sheet').hidden = true; ueberlauf(); return; }
   if ($('kwrap').classList.contains('kvoll')) karteGross(false);
 });
@@ -1009,7 +1018,7 @@ function edit(id){
   openSheet(`<button type="button" class="sheet-x" id="ex">✕</button><div class="sheet-t">${fmtDat(e.d)}&ensp;·&ensp;${esc(e.sw)}&ensp;·&ensp;<a href="${esc(e.hp && e.hp.url || 'https://www.feuerwehr-burgschwalbach.de/einsatzabteilung/einsaetze/')}" target="_blank" rel="noopener" style="color:#60a5fa;font-size:15px;font-weight:600;white-space:nowrap;text-decoration:none">Einsatz öffnen ↗</a></div>
     <div class="g2"><div><label>Datum</label>${inp('d', e.d, 'date')}</div><div><label>Alarm</label>${inp('alarm', e.alarm)}</div>
     <div><label>Ort</label><div class="ortb"><div class="wheel nd" id="ortw"></div>${inp('ort', e.ort)}</div></div><div><label>Straße</label>${inp('str', strT(e))}</div>
-    <div style="grid-column:1/-1"><label>Koordinaten (für die Karte)</label><input data-f="geo" id="egeo" value="${esc((geoVon(e) || []).join(', '))}" placeholder="Koordinaten oder Plus Code aus Maps" autocomplete="off" aria-describedby="egeoerr"><div id="egeoerr" class="warn" aria-live="polite" style="font-size:13px;margin-top:4px;text-align:center"></div></div>
+    <div style="grid-column:1/-1"><label>Punkt auf der Karte</label><input type="hidden" data-f="geo" id="egeo" value="${esc((geoVon(e) || []).join(', '))}"><button type="button" id="egeob"></button></div>
     <div><label>Stichwort</label>${inp('sw', e.sw)}</div><div><label>Einsatzart</label><div class="wheel nd" id="artw"></div></div>
     <div style="grid-column:1/-1"><label>Meldebild</label>${inp('mb', e.mb)}</div>
     <div style="grid-column:1/-1"><label>Bemerkung</label>${inp('anl', e.anl)}</div></div>
@@ -1060,12 +1069,15 @@ function edit(id){
     Object.assign(e, {del: true, upd: now()});
     DB.dirty = true; saveDB(); closeSheet(); renderAll(); autoSync();
   };
-  $('egeo').oninput = () => { $('egeoerr').textContent = ''; };
-  $('egeo').onchange = () => { const k = geoP($('egeo').value); if (k) $('egeo').value = k.join(', '); };   // Plus Code gleich umrechnen
+  const geoKnopf = () => { $('egeob').textContent = $('egeo').value ? '📍 Punkt gesetzt · ändern' : 'Auf Karte wählen'; };
+  geoKnopf();
+  $('egeob').onclick = () => {
+    const f = x => $('sheetin').querySelector(`[data-f="${x}"]`).value.trim();
+    punktWahl(geoP($('egeo').value), {ort: f('ort'), str: f('str'), art}, v => { $('egeo').value = v ? v.join(', ') : ''; geoKnopf(); });
+  };
   $('esave').onclick = () => {
     const sf = $('sheetin').querySelector('[data-f="str"]'), g = $('egeo');
-    if (geoP(sf.value)) { if (!g.value.trim()) g.value = sf.value; sf.value = ''; }   // Koordinaten im Straßenfeld gehören ins eigene Feld
-    if (g.value.trim()) { const k = geoP(g.value); if (!k) { $('egeoerr').textContent = 'Nicht erkannt, z. B. 50.283426, 8.054505 oder 73MH+9F8 Burgschwalbach'; g.scrollIntoView({block: 'center'}); return; } g.value = k.join(', '); }
+    if (geoP(sf.value)) { if (!g.value.trim()) g.value = geoP(sf.value).join(', '); sf.value = ''; }   // Koordinaten im Straßenfeld gehören ins eigene Feld
     const had = {m: !!e.m, t: !!e.t};
     $('sheetin').querySelectorAll('[data-f]').forEach(el => {
       const [a, b] = el.dataset.f.split('.'), v = el.value.trim();
@@ -1073,9 +1085,11 @@ function edit(id){
       if (b) { e[a] = e[a] || leerFz(); e[a][b] = val; } else e[a] = val;
     });
     for (const k of ['m','t']) if (e[k]) delete e[k].ausMeldung;
-    for (const k of ['m','t']) { const f = e[k]; if (f && !had[k] && !f.ges && !f.agt && !f.s3 && !f.s4 && !f.al && f.rs == null) delete e[k]; }
+    const leer = k => e[k] && !had[k] && !e[k].ges && !e[k].agt && !['al','s3','s4','s1','s2'].some(z => e[k][z]);
+    const nurRs = ['m','t'].every(k => !e[k] || leer(k)) ? ['m','t'].map(k => e[k] && e[k].rs).filter(v => v != null) : [];   // nur RS eingetragen: Zahl am Einsatz merken, kein leeres Fahrzeug anlegen
+    for (const k of ['m','t']) if (leer(k) && (nurRs.length || e[k].rs == null)) delete e[k];
     if (!e.geo) delete e.geo;
-    e.rs = e.m ? e.m.rs : null;
+    e.rs = e.m ? e.m.rs : nurRs.length ? nurRs.reduce((x, y) => x + y, 0) : null;
     for (const key in npN) { const [k, z] = key.split('.'); if (e[k]) e[k].np = {...(e[k].np || {}), [z]: npN[key]}; }
     e.art = art; e.upd = now();
     DB.dirty = true; saveDB(); closeSheet(); renderAll(); say('Gespeichert.', 'ok'); autoSync();
@@ -1273,6 +1287,37 @@ function ortVon(e){   // zuerst genannter Ort zählt
 }
 const ladeSkript = {};
 const lade = src => ladeSkript[src] = ladeSkript[src] || new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete ladeSkript[src]; s.remove(); no(new Error('Keine Verbindung.')); }; document.head.appendChild(s); });
+async function ladeKarte(){
+  const B = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/';
+  if (!$('lcss')) { const l = document.createElement('link'); l.id = 'lcss'; l.rel = 'stylesheet'; l.href = B + 'leaflet.css'; document.head.prepend(l); }
+  await lade(B + 'leaflet.js');
+}
+const kacheln = () => L_().tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'});
+// Punkt für einen Einsatz auf der Karte wählen: antippen setzt ihn, ziehen verschiebt ihn. fertig([lat, lon]) oder fertig(null) = entfernt
+function punktWahl(start, e, fertig){
+  const d = document.createElement('div'); d.id = 'gw';
+  d.innerHTML = `<div id="gwk" class="dkarte"></div><div class="gwb"><div class="mut" id="gwi" aria-live="polite"></div><input id="gwt" placeholder="oder Koordinaten / Plus Code einfügen" autocomplete="off" aria-label="Koordinaten oder Plus Code"><div class="g2"><button type="button" data-a="x">Abbrechen</button><button type="button" class="primary" data-a="ok">Übernehmen</button></div>${start ? '<button type="button" class="lnk" data-a="weg">Punkt entfernen</button>' : ''}</div>`;
+  document.body.appendChild(d); ovPush();
+  let p = start, M = null, mk = null; const ok = d.querySelector('[data-a=ok]');
+  const zu = () => { d.remove(); ovPop(); };
+  const info = (t, c) => { const i = d.querySelector('#gwi'); i.textContent = t; i.className = c || 'mut'; };
+  const setz = (q, hin) => {
+    p = q; ok.disabled = !p; if (p) info('Punkt ziehen oder neu tippen zum Verschieben'); if (!M || !p) return;
+    if (!mk) { mk = L_().marker(p, {draggable: true, icon: L_().divIcon({className: '', iconSize: [26, 26], html: '<div class="kp" style="background:#ef4444"></div>'})}).addTo(M); mk.on('dragend', () => { const q = mk.getLatLng(); setz([+q.lat.toFixed(6), +q.lng.toFixed(6)]); }); }
+    mk.setLatLng(p); if (hin) M.setView(p, Math.max(M.getZoom(), 17), {animate: false});
+  };
+  d.querySelector('#gwt').oninput = ev => { const v = ev.target.value.trim(), q = geoP(v); if (q) setz(q, true); else if (v) info('Noch nicht erkannt', 'warn'); else if (p) setz(p); else info('Auf die Karte tippen, um den Punkt zu setzen'); };
+  d.onclick = ev => { const b = ev.target.closest('[data-a]'), a = b && b.dataset.a; if (!a || b.disabled) return; if (a === 'ok') fertig(p); if (a === 'weg') fertig(null); zu(); };
+  info('Karte wird geladen …'); ok.disabled = !p;
+  ladeKarte().then(async () => {
+    if (!d.isConnected) return;
+    const o = ortVon(e), a = start || adrVon(e, o);
+    M = L_().map('gwk', {zoomSnap: .5}).setView(a ? [a[0], a[1]] : o ? [o[2], o[3]] : [ORTE[0][2], ORTE[0][3]], a ? 17 : o ? 15 : 13);
+    M.attributionControl.setPrefix('Leaflet'); kacheln().addTo(M);
+    M.on('click', ev => setz([+ev.latlng.lat.toFixed(6), +ev.latlng.lng.toFixed(6)]));
+    if (p) setz(p); else info('Auf die Karte tippen, um den Punkt zu setzen');
+  }).catch(() => info('Die Karte braucht eine Internetverbindung.', 'warn'));
+}
 let KM = null, KL = [], kObs = null;
 function karte(L){
   KL = L; if (KM) { karteZeichnen(); return; }
@@ -1280,11 +1325,9 @@ function karte(L){
   kObs = new IntersectionObserver(async es => {   // Karte erst laden, wenn sie ins Bild kommt
     if (KM || !es.some(x => x.isIntersecting)) return;
     try {
-      const B = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/';
-      if (!$('lcss')) { const l = document.createElement('link'); l.id = 'lcss'; l.rel = 'stylesheet'; l.href = B + 'leaflet.css'; document.head.prepend(l); }
-      await lade(B + 'leaflet.js'); if (KM) return;
+      await ladeKarte(); if (KM) return;
       KM = L_().map('karte', {zoomControl: false, dragging: false, touchZoom: false, doubleClickZoom: false, scrollWheelZoom: false, zoomSnap: .25}).setView([50.29, 8.07], 12);
-      L_().tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(KM);
+      kacheln().addTo(KM);
       KM.attributionControl.setPrefix('Leaflet');
       KM.on('zoomend', () => { kPunkte(); hyZeig(); });
       KM.on('move moveend resize', () => { if (!kRandT) kRandT = requestAnimationFrame(() => { kRandT = 0; kRand(); }); });
